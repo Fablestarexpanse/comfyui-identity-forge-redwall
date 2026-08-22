@@ -1,116 +1,75 @@
-# Creature node — design notes & known limitations
+# Species node — design notes & known limitations
 
-Reference notes for the **Identity Forge Creature** node. These are intentional
-trade-offs, not bugs — recorded so behaviour is predictable and future changes are
-informed.
+Reference notes for the node that ships hybrids, monsters and feral forms. These are
+intentional trade-offs, not bugs — recorded so behaviour is predictable and future
+changes are informed.
+
+> **On the name.** The node id is still `IdentityForgeCreature` and the data module is
+> still `data/creatures.py`, both deliberately — see [redwall-pivot.md](redwall-pivot.md).
+
+## What it is for, now that species is a field
+
+The main node has a `species` **field**: pick "otter" from a dropdown and you get an
+otter, with its anatomy, its noun, its weapons and its dialect. So what is this node for?
+
+Three things a field pool cannot do:
+
+1. **Hybrids.** Graft a badger's head onto a heron's legs with an adder's tail. The
+   slots are free-form prose and are deliberately *not* validated against
+   `data/fields.py`, which is exactly what frees them from the field pools.
+2. **Monsters and one-offs.** The Wearet, the Deepcoiler, a giant adder — beasts with
+   no field vocabulary at all.
+3. **Feral forms.** A real horse, a real pike, Asmodeus: an *animal* rather than a
+   beast, with garb, gear and adornment suppressed.
+
+**A wired Species node wins over the `species` field.** It is the more specific
+statement, and it is how you say "not one of the forty".
 
 ## How it works
 
-The Creature node emits a grouped-JSON document with a **`Species & Anatomy`** group
-(a `{slot: prose}` map) plus a `_meta` block carrying the `form` and the
-`suppress_groups` / `suppress_fields` lists. It wires into Identity Forge's
-`archetype_json` socket like the other preset nodes. Identity Forge renders the
-anatomy through a dedicated **species prose path** and **suppresses** the human fields
-the creature replaces — generalizing the cosplayer `covers_face` mechanism.
+The node emits a grouped-JSON document with a **`Species & Anatomy`** group (a
+`{slot: prose}` map) plus a `_meta` block carrying the `form` and the
+`suppress_groups` / `suppress_fields` lists. The engine renders the anatomy through
+the species prose path and suppresses the fields the creature replaces.
 
-A creature is stored as anatomy **slots**: `head`, `eyes`, `integument` (skin / fur /
-scales / chitin / shell), and optional `arms`, `hands`, `legs_feet`, `tail`, `wings`,
-`extras`. Picking one creature fills every slot it defines; each slot can also be
-overridden to **Follow base / Random / a specific creature**, so a praying-mantis body
-with a sloth's head is `creature = praying mantis` + `head = sloth`.
+The forty entries are **derived from `data/species.py`**, not duplicated: the same
+table feeds the `species` field, the constraint generator and this node. A typo fixed
+in the mole's digging claws is fixed everywhere at once.
 
-### Only one vs mix everything
+### The three forms
 
-The **`creature`** dropdown is the whole scoping control:
+- **Anthropomorphic** (default) — the standard Redwall beast. Walks upright, wears
+  clothes, holds a sword. Suppresses the Beast group, since the creature *is* the beast.
+- **Feral** — a real animal. Additionally suppresses Garb, Arms & Gear and Adornment,
+  and the bearing fields that assume an upright beast: a pike is not "square-shouldered"
+  and a real horse is not "soft from Abbey living". Shape stays (`build`, `stature`);
+  bearing and lifestyle go.
+- **Subtle** — a beast with one wrong feature. Keeps the field-side description and
+  only *adds* what the fields lack (limbs, wings, tail, extras); the conflicting
+  replacers (head, eyes, integument) are dropped so it never describes two heads.
 
-- `None` — node off (emits `{}`, passes its upstream through).
-- `Random — any` — pick across **every** class.
-- `Random — <class>` — stay within one class (only a monster / only an insect / only
-  an alien / …). The nine classes are Mammals, Birds, Reptiles & Amphibians, Insects
-  & Arachnids, Marine Life, Monsters, Aliens, Mythic & Fantasy, Plant & Fungal.
-- a specific creature name.
+## Curation rules
 
-### Forms & suppression
-
-`form` decides how much of the human is replaced:
-
-- **Anthropomorphic** (default) — humanoid silhouette, so a wired costume still fits.
-  Drops the human **Demographics**; a creature head additionally hides **Face / Hair /
-  Makeup**, an integument hides the **skin** fields. Build / height / proportions stay.
-- **Feral / full creature** — a true beast. Also drops **Clothing / Makeup / Jewellery**
-  and the humanoid proportions (bust / waist / hips / shoulders / neck / posture); build,
-  height and fitness remain.
-- **Subtle hybrid** — keeps the human and *adds* what humans lack (creature limbs,
-  wings, tail, extras). The conflicting replacers (head, eyes, integument) are dropped
-  so the result is never a human face described next to a creature face. Suppresses
-  nothing.
-- **Random** — rolls one of the three with the seed.
-
-### Detail & free text
-
-`palette` recolours the integument: **Auto** uses the creature's own colour — except
-colour-variable species (most of the roster: dragons, wolves, parrots, chameleons,
-demons, blobs…), which ship a `palette_pool` and draw a **seed-varied** hue from it,
-so they aren't the same colour every run; **Random** rolls any colour with the seed; or
-pick a specific colour. `integument_finish` adds a surface (matte / glossy / iridescent /
-slimy / bioluminescent…); `size_scale` scales the subject (tiny … towering). The
-**`more_features`** box takes `slot: phrase` lines (override a slot verbatim) or bare
-lines (extra features), for unlimited detail without more widgets.
-
-### Layout & bulk slot buttons
-
-The headline `creature` / `form` / `seed` widgets sit on top, with the eight hybrid-slot
-dropdowns and the detail dropdowns under collapsible **`Hybrid slots`** / **`Detail`**
-headers (click a header to collapse it). The sections start **expanded** — collapsing a
-widget on first paint can desync the DOM-positioned widgets below it (a detail combo could
-render outside the node frame until a relayout), so the node is shown fully laid-out up
-front. The `Hybrid slots` group also carries two bulk-set buttons, **`Slots: all Follow base`**
-and **`Slots: all Random`**, to set all eight overrides at once (Follow base stays the default).
-
-### Chaining presets
-
-The node has an optional **`upstream`** input, so it chains with the others. The node
-closest to Identity Forge wins on overlap. The headline combo is **Cosplayer →
-Creature → Identity Forge**: the costume (a different JSON group) survives, the body
-becomes the creature, and the prose reads *Cosplaying as Superman: an anthropomorphic
-praying-mantis hybrid with a sloth's head, …*. Order barely matters — costume and
-anatomy live in different groups, and the suppression flags simply union (a masked
-cosplayer + an integument creature drop both the face and the skin).
+- **Slots are prose-ready phrases**, voiced after "It has …". A singular slot carries
+  its article ("a broad flat head"); a mass or plural slot does not ("sleek fur").
+- **The integument is colour-free.** The hue lives in `palette` and is prepended at
+  render, so recolouring does not mean fighting baked-in text. This catches real bugs:
+  the fox's integument used to read "thick red fur" and rendered as "foxy red thick red
+  fur".
+- **`palette` must lead `palette_pool`** so the iconic colour stays reachable, and every
+  palette value must be a real `pelt_color` option — otherwise the species colour bias
+  silently finds no intersection and falls back to the full spectrum.
+- **`furred` is explicit, not inferred.** "Legends & Monsters" holds both a Bloodwrath
+  badger and a giant adder; inferring furriness from the class gave the adder whiskers.
 
 ## Known limitations
 
-1. **Slot text is not validated against the human fields.** The species group has its
-   own prose path, so slot phrases are free-form (this is what frees non-humans from
-   the human option pools). `tests/validate_data.py` checks structure, not wording.
-
-2. **Hybrid coherence is the author's job.** Nothing stops a chimera that reads oddly
-   (a jellyfish head on crab legs); the slots are combined as given. That freedom is
-   the point.
-
-3. **Render quality varies by model.** Anthropomorphic and hybrid forms are harder for
-   some checkpoints than realistic humans. Lean on a checkpoint that knows the
-   creature, and use `form`/`palette` to steer.
-
-4. **Feral form vs a wired costume.** Feral drops Clothing, so a costume wired in front
-   of a feral creature is intentionally discarded (a feral dragon is not wearing a
-   suit). Use **Anthropomorphic** to keep the costume.
-
-5. **Subtle drops the head/eyes/integument you may have picked.** By design — Subtle is
-   a light accent pass. Use **Anthropomorphic** when you want a creature head or skin.
-
-6. **One preset socket on Identity Forge.** As with the other presets, chain through
-   the `upstream` inputs rather than competing for the single `archetype_json` socket.
-
-## Extending the creature set
-
-Add your own without editing the source (survives `git pull`) via the `creatures`
-section of `user_options.json` — see `user_options.example.json`. Required keys:
-`class` (one of the nine), `palette`, and the core slots `head` / `eyes` /
-`integument`; the limb / tail / wing / extras slots are optional. Leave the colour
-**out** of `integument` (the `palette` is prepended onto it, so a recolour stays
-clean). Keep slot text plain ASCII (no em dashes / smart quotes) so text-to-image
-tokenizers don't mangle it. Run `python tests/validate_data.py` to check the
-structure.
-
-Contributions are welcome, too: open an issue or PR suggesting a creature for the
-built-in set.
+1. **Slot text is not validated.** Free-form is the point. A hybrid that reads badly is
+   the author's problem, not the engine's.
+2. **Hybrid coherence is the author's job.** Nothing stops you grafting wings onto a
+   mole. Sometimes that is what you wanted.
+3. **Feral discards a wired costume** by design. Use Anthropomorphic to keep clothing.
+4. **Subtle drops head, eyes and integument** by design, so it cannot be used to
+   recolour a beast — lock `pelt_color` on the main node for that.
+5. **The bestiary is 40 entries.** Growth to ~55, and the Redwall monsters that deserve
+   their own entries, is Phase 5 of the pivot.

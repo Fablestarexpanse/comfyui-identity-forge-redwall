@@ -1,5 +1,5 @@
 {
-  "name": "comfyui-identity-forge-frontend-tests",
+  "name": "comfyui-redwall-forge-frontend-tests",
   "private": true,
   "type": "module",
   "description": "Dev-only harness for tests/frontend/*.test.mjs. Not part of the shipped pack (see .comfyignore).",

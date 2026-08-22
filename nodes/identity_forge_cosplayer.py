@@ -54,6 +54,7 @@ from typing import Any
 
 # Dual import: package-relative inside ComfyUI, absolute when run standalone.
 try:
+    from ..data.species import SIDE_BY_SPECIES
     from ..data.cosplayers import (
         COSPLAYERS, get_cosplayer, get_cosplayer_names,
         get_cosplayer_categories,
@@ -61,6 +62,7 @@ try:
     from ..data.fields import FIELD_DEFINITIONS
     from .identity_forge import group_fields, merge_preset_documents
 except ImportError:  # pragma: no cover — standalone/test context
+    from data.species import SIDE_BY_SPECIES
     from data.cosplayers import (
         COSPLAYERS, get_cosplayer, get_cosplayer_names,
         get_cosplayer_categories,
@@ -119,37 +121,67 @@ def _scope_is_masked(entry: dict) -> bool:
     return bool(entry.get("covers_face"))
 
 
-def _scope_is_nonhuman(entry: dict) -> bool:
-    override = entry.get("body_paint")
-    if override is not None:
-        return bool(override)
-    if entry.get("skin"):
-        return True
-    return bool(_BODY_PAINT_RE.search(entry.get("costume", "")))
+def _scope_is_vermin(entry: dict) -> bool:
+    """A vermin beast: rat, searat, fox, stoat, weasel, ferret, wildcat, sable.
 
-
-def _scope_is_mascot(entry: dict) -> bool:
-    """A full head-and-body covering: a person inside a mascot/creature suit.
-
-    0.82.0, proposed in docs/suggested-additions.md and finally built. Derived
-    from the two flags rather than a new schema key, so it counts
-    ``user_options.json`` additions and self-maintains as the roster grows -- and
-    because it is a *filter over the existing pool* it adds no entries and cannot
-    shift any field's distribution. Bias-free by construction.
-
-    It earns its place on discoverability: ~90 entries carry both flags (Pikachu,
-    the TMNT, Bugs Bunny, Godzilla, Moogle, Teemo, ...) and there was no way to
-    find them short of luck.
+    Reads the species table rather than a per-entry flag so a redeemed vermin
+    (Veil, Blaggut, Romsca) can be moved by editing one field, and so a species
+    added later is classified without touching the roster.
     """
-    return bool(entry.get("covers_body")) and bool(entry.get("covers_face"))
+    return SIDE_BY_SPECIES.get(entry.get("species", "")) == "vermin"
 
+
+def _scope_is_goodbeast(entry: dict) -> bool:
+    """A goodbeast: mouse, otter, squirrel, mole, hare, badger, hedgehog, shrew."""
+    return SIDE_BY_SPECIES.get(entry.get("species", "")) == "goodbeast"
+
+
+def _scope_is_warrior(entry: dict) -> bool:
+    """Carries a weapon and holds a martial office.
+
+    Derived from the entry rather than a new schema key, so it counts
+    ``user_options.json`` additions and self-maintains as the roster grows.
+    """
+    signature = entry.get("signature") or {}
+    role = signature.get("role", "")
+    return bool(entry.get("prop")) and role in _MARTIAL_ROLES
+
+
+def _scope_is_abbeybeast(entry: dict) -> bool:
+    """Sworn to Redwall Abbey."""
+    return (entry.get("signature") or {}).get("allegiance") == "Redwall Abbey"
+
+
+def _scope_is_longpatrol(entry: dict) -> bool:
+    """Long Patrol or Salamandastron -- the mountain and its hares."""
+    allegiance = (entry.get("signature") or {}).get("allegiance")
+    return allegiance in ("the Long Patrol", "Salamandastron")
+
+
+def _scope_is_searaider(entry: dict) -> bool:
+    """Corsairs, searats and anything else off a ship."""
+    allegiance = (entry.get("signature") or {}).get("allegiance")
+    return allegiance in ("a corsair ship", "a searat crew")
+
+
+#: Roles that make a beast a warrior for scope purposes.
+_MARTIAL_ROLES: frozenset[str] = frozenset({
+    "warrior", "Abbey Champion", "Badger Lord", "Badger Mother",
+    "Long Patrol Colonel", "Long Patrol runner", "galloper",
+    "Skipper of Otters", "Guosim Log-a-Log", "vermin warlord",
+    "horde captain", "searat corsair", "assassin", "slavemaster",
+})
 
 _SPECIAL_SCOPES: "dict[str, Any]" = {
-    "Giant characters": _scope_is_giant,
-    "Tiny characters": _scope_is_tiny,
-    "Non-human / colored": _scope_is_nonhuman,
+    "Badger Lords and giants": _scope_is_giant,
+    "Dibbuns and tiny beasts": _scope_is_tiny,
+    "Vermin": _scope_is_vermin,
+    "Goodbeasts": _scope_is_goodbeast,
+    "Warriors": _scope_is_warrior,
     "Masked": _scope_is_masked,
-    "Mascot / full-suit": _scope_is_mascot,
+    "Redwall Abbey": _scope_is_abbeybeast,
+    "Long Patrol and Salamandastron": _scope_is_longpatrol,
+    "Searats and corsairs": _scope_is_searaider,
 }
 
 #: Minimum roster size for a franchise to earn its own Random scope. The nine
@@ -246,16 +278,12 @@ _BODY_PAINT_RE = re.compile(
 #: ``_is_body_paint`` is true; plain runs, archetypes and unpainted cosplayers are
 #: byte-identical. Verified by previewing Lobo at seeds 0/2 before and after.
 _BODY_PAINT_SUPPRESS: dict[str, str] = {
-    "skin_tone": "None",
-    "ethnicity": "None",
-    "complexion": "None",
-    "skin_details": "None",
-    "freckles_density": "None",
-    "skin_finish": "None",
-    "makeup_style": "no makeup",
-    "blush": "no blush",
-    "contour": "none",
-    "highlight": "none",
+    # An entry that states its own pelt ("smoke grey", "filthy grey-brown")
+    # must not also get a randomized pelt pattern or condition fighting it.
+    "pelt_color": "None",
+    "pelt_pattern": "None",
+    "pelt_condition": "None",
+    "markings": "None",
 }
 
 
@@ -312,19 +340,17 @@ def _body_paint_skin_color(entry: dict, costume: str) -> str | None:
 #: alone (bald + beard is natural); "clean-shaven" handles that separately below.
 _BALD_RE = re.compile(r"\bbald\b", re.IGNORECASE)
 _BALD_SUPPRESS: dict[str, str] = {
-    "hair_color": "None",
-    "hair_length": "None",
-    "hair_texture": "None",
-    "hair_style": "None",
-    "hair_part": "None",
-    "hair_highlights": "None",
-    "hair_accessory": "None",
+    # A costume that states the head is covered suppresses the head features,
+    # the same way a mask does. Kept under the old name because the mechanism
+    # and its call sites are unchanged; only the field list is Redwall's.
+    "ears": "None",
+    "headgear": "None",
 }
 
 #: "clean-shaven" / "clean shaven" in the costume locks ``facial_hair`` absent so a
 #: random beard does not sprout on a face the costume explicitly calls bare.
 _CLEAN_SHAVEN_RE = re.compile(r"clean[ -]?shaven", re.IGNORECASE)
-_CLEAN_SHAVEN_SUPPRESS: dict[str, str] = {"facial_hair": "clean shaven"}
+_CLEAN_SHAVEN_SUPPRESS: dict[str, str] = {"whiskers": "no whiskers to speak of"}
 
 # Size-scale entries ("giant"/"tiny") pair with a hand-authored ``scale_prose``
 # phrase that REPLACES the human ``height`` value (applied in build_cosplayer_json).
@@ -579,6 +605,12 @@ def build_cosplayer_json(
     # The costume drives IdentityForge's hidden outfit_description override; the
     # signature look (hair/eyes) is always applied; physique only in Full mode.
     fields: dict[str, str] = {"outfit_description": costume}
+    # The species is the whole point of a canon beast: Cluny is a rat and
+    # Matthias is a mouse, and everything the constraint engine knows about
+    # their weapons, dialect and allegiance keys off it. Locked in BOTH look
+    # levels -- "Costume only" drops the physique, not the beast.
+    if entry.get("species"):
+        fields["species"] = entry["species"]
     fields.update(entry.get("signature", {}))
     # Free-text canonical eye-colour override for characters whose eyes fall outside
     # the believable-people eye_color pool (e.g. "crimson", "golden cat-slit pupils").
@@ -590,7 +622,7 @@ def build_cosplayer_json(
         fields.update(entry.get("physique", {}))
     # Signature held prop → hidden held_item lock (opt-in; off by default).
     if include_prop and entry.get("prop"):
-        fields["held_item"] = entry["prop"]
+        fields["prop"] = entry["prop"]
 
     document: "OrderedDict[str, Any]" = OrderedDict()
     document["_meta"] = OrderedDict([
@@ -656,7 +688,7 @@ def build_cosplayer_json(
     # contradictory "very tall"/"petite". override=True beats any physique.height
     # lock. Validator guarantees scale_prose accompanies size_scale.
     if entry.get("size_scale"):
-        _apply_suppress(document, {"height": entry["scale_prose"]}, override=True)
+        _apply_suppress(document, {"stature": entry["scale_prose"]}, override=True)
     return json.dumps(document, indent=2)
 
 
@@ -669,7 +701,7 @@ if _COMFY_AVAILABLE:
         def define_schema(cls) -> "io.Schema":
             return io.Schema(
                 node_id="IdentityForgeCosplayer",
-                display_name="Identity Forge Cosplayer",
+                display_name="Redwall Forge Cosplayer",
                 category="conditioning/character",
                 description="Pick or randomize a fictional character and emit JSON to "
                             "seed an IdentityForge node — a random (optionally cross-"

@@ -61,10 +61,17 @@ _ESSENTIALS = "Essentials"
 _FULL = "Full preset"
 
 #: In "Essentials" mode only fields from these groups (plus gender) are sent —
-#: the styled "look". Demographics / Body / Face are dropped so the person
-#: underneath randomizes freely.
+#: the role's recognisable identity. Species & Anatomy, Bearing and Head &
+#: Features are dropped so the beast underneath randomizes freely: two Foremoles
+#: differ in pelt, build and muzzle but are both unmistakably Foremoles.
+#:
+#: **Beast is essential, unlike the human pack's Demographics.** There, age and
+#: ethnicity were the varying "person underneath" and were deliberately dropped.
+#: Here the group holds ``species``, and a Badger Lord who is not a badger is
+#: not a Badger Lord — it shipped exactly that way until a gallery render of
+#: "Badger Lord" came back a rat in a purple habit.
 _ESSENTIAL_GROUPS: frozenset[str] = frozenset({
-    "Hair", "Makeup", "Jewelry & Nails", "Clothing", "Setting & Shot",
+    "Beast", "Garb", "Arms & Gear", "Adornment", "Manner", "Setting & Shot",
 })
 
 
@@ -184,7 +191,7 @@ if _COMFY_AVAILABLE:
         def define_schema(cls) -> "io.Schema":
             return io.Schema(
                 node_id="IdentityForgeArchetype",
-                display_name="Identity Forge Archetype",
+                display_name="Redwall Forge Archetype",
                 category="conditioning/character",
                 description="Pick or randomize a themed character archetype (knight, "
                             "sorceress, pirate, pop star, …) and emit JSON to seed an "

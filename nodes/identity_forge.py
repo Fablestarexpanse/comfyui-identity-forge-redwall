@@ -9,7 +9,7 @@ This module is split in two halves:
 
 Design notes
 ------------
-* ``gender`` and ``hair_color_scope`` are *control* fields (``"control": True``
+* ``gender`` and ``pelt_color_scope`` are *control* fields (``"control": True``
   in :data:`data.fields.FIELD_DEFINITIONS`). They are read straight from their
   widgets, never randomized, and never emitted as descriptive text — they steer
   the option pools instead.
@@ -30,23 +30,31 @@ from typing import Any
 try:
     from ..data.fields import (
         FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
-        SKIN_TONE_BANDS, ETHNICITY_REGION, OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
-        HAIR_DEPENDENT_POSES, GARMENT_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
+        OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
+        WEAPON_DEPENDENT_POSES, FACE_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
         FURNITURE_DEPENDENT_POSES,
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
         SHOE_RE, COLOUR_WORD_RE, PATTERN_WORD_RE, LEADING_ARTICLE_RE,
     )
     from ..data.constraints import CONSTRAINT_RULES
+    from ..data.species import (
+        SPECIES, SCALE_BY_SPECIES, FURRED_BY_SPECIES, nouns_for,
+        PELT_NOUN_BY_SPECIES,
+    )
 except ImportError:  # pragma: no cover — standalone/test context
     from data.fields import (
         FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
-        SKIN_TONE_BANDS, ETHNICITY_REGION, OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
-        HAIR_DEPENDENT_POSES, GARMENT_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
+        OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
+        WEAPON_DEPENDENT_POSES, FACE_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
         FURNITURE_DEPENDENT_POSES,
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
         SHOE_RE, COLOUR_WORD_RE, PATTERN_WORD_RE, LEADING_ARTICLE_RE,
     )
     from data.constraints import CONSTRAINT_RULES
+    from data.species import (
+        SPECIES, SCALE_BY_SPECIES, FURRED_BY_SPECIES, nouns_for,
+        PELT_NOUN_BY_SPECIES,
+    )
 
 # ---------------------------------------------------------------------------
 # ComfyUI V3 API import — guarded so the engine helpers remain importable
@@ -63,11 +71,11 @@ except ImportError:  # pragma: no cover — exercised only outside ComfyUI
 # ---------------------------------------------------------------------------
 
 #: Fields that never get a user-facing widget (engine-generated).
-_HIDDEN_FIELDS: frozenset[str] = frozenset({"outfit_description", "held_item"})
+_HIDDEN_FIELDS: frozenset[str] = frozenset({"outfit_description", "prop"})
 
 #: Hidden fields that are nonetheless honoured as preset-supplied locks (a costume
 #: override and a cosplayer's signature prop). Everything else hidden is engine-only.
-_PRESET_HIDDEN_FIELDS: frozenset[str] = frozenset({"outfit_description", "held_item"})
+_PRESET_HIDDEN_FIELDS: frozenset[str] = frozenset({"outfit_description", "prop"})
 
 #: Fields drawn AFTER the main randomization loop, because their pool depends on the
 #: finished ``outfit_description`` -- and for a randomly generated character that
@@ -88,7 +96,7 @@ _PRESET_HIDDEN_FIELDS: frozenset[str] = frozenset({"outfit_description", "held_i
 #: after the last pre-existing one, so an identical seed yields an identical
 #: character plus the new clauses. Verified, not assumed: see the seed-stability
 #: check in tests/test_engine.py.
-_DEFERRED_FIELDS: frozenset[str] = frozenset({"tattoos", "legwear", "tattoo_placement"})
+_DEFERRED_FIELDS: frozenset[str] = frozenset({"battle_scars", "scar_placement"})
 
 #: The one shot_type value that occupies a hand (holding the camera at arm's length),
 #: same as a held prop. Read by _performable_poses so a selfie never draws a
@@ -275,9 +283,9 @@ _SPECIES_SLOT_ORDER: tuple[str, ...] = (
 #: buns under the Boushh helmet. Honouring ``locked_clean`` here is therefore a
 #: regression, not a fix; honouring ``widget_locked`` changes **no** shipped entry until
 #: a user deliberately moves a widget.
-_CONCEALED_FACE_GROUPS: frozenset[str] = frozenset({"Face", "Hair", "Makeup"})
+_CONCEALED_FACE_GROUPS: frozenset[str] = frozenset({"Head & Features"})
 #: Individual head-worn fields (outside the above groups) a full mask also hides.
-_CONCEALED_FACE_FIELDS: frozenset[str] = frozenset({"earrings", "piercings"})
+_CONCEALED_FACE_FIELDS: frozenset[str] = frozenset({"ear_rings", "piercings"})
 
 #: Fields a full mask hides that are dropped **only when not explicitly locked** (0.83.0).
 #:
@@ -311,21 +319,25 @@ _CONCEALED_FACE_SOFT_FIELDS: frozenset[str] = frozenset({"expression"})
 #: jewellery or nails, so a randomized necklace/bracelet/ring/polish would only
 #: render on top of the shell. Body and demographics stay (there is still a body,
 #: and the silhouette has a height/build).
-_CONCEALED_BODY_GROUPS: frozenset[str] = frozenset({"Jewelry & Nails"})
+_CONCEALED_BODY_GROUPS: frozenset[str] = frozenset({"Adornment"})
 
 #: Individual fields dropped alongside ``_CONCEALED_BODY_GROUPS`` for a full shell:
 #: ``accessories`` and ``bag`` (Clothing group) are worn/carried *on* the person —
 #: sunglasses, a belt, a rattan bag — so a randomized draw would only render on top
 #: of a mascot suit / armour shell (the sunglasses-on-Michelin-Man bug). The rest of
 #: the Clothing group stays (the costume itself lives there via outfit_description).
-_CONCEALED_BODY_FIELDS: frozenset[str] = frozenset({"accessories", "bag"})
+_CONCEALED_BODY_FIELDS: frozenset[str] = frozenset({"girdle", "cloak"})
 
 #: Field groups suppressed when a cosplayer sets ``covers_hair`` — a hood / cowl /
 #: helmet-liner (or alien head-tails) fully encloses the scalp while the face still
 #: shows, so a randomized "Her hair is ..." line would only contradict the covering.
 #: Narrower than ``covers_face`` (which also drops Face + Makeup): here the face is
 #: visible, so only the Hair group goes.
-_CONCEALED_HAIR_GROUPS: frozenset[str] = frozenset({"Hair"})
+_CONCEALED_HAIR_GROUPS: frozenset[str] = frozenset()
+
+#: Named instead of grouped: a hood hides the ears and the headgear slot, but
+#: the rest of "Species & Anatomy" (pelt, tail, paws) is still visible.
+_CONCEALED_HAIR_FIELDS: frozenset[str] = frozenset({"ears", "headgear"})
 
 #: Scalp-hair fields dropped when ``hair_length`` resolves to "bald" — there is no
 #: hair for a colour/texture/style/part/highlight/accessory to describe, so any of
@@ -349,7 +361,8 @@ _BALD_SCALP_FIELDS: tuple[str, ...] = (
 #: Salacious Crumb, 2-1B, ...) mentioning it only risks biasing the render toward a
 #: visible human trait with nothing left to attach it to. An explicit user lock on
 #: either field is respected, same as every other suppression in this module.
-_CONCEALED_SHELL_SKIN_FIELDS: frozenset[str] = frozenset({"skin_tone", "ethnicity"})
+_CONCEALED_SHELL_SKIN_FIELDS: frozenset[str] = frozenset(
+    {"pelt_color", "pelt_pattern", "markings"})
 
 #: Control fields: read from their toggle, never randomized, never described.
 _CONTROL_FIELDS: frozenset[str] = frozenset(
@@ -360,14 +373,18 @@ _CONTROL_FIELDS: frozenset[str] = frozenset(
 #: right after Demographics — it sets the substrate the rest is rendered on, and a
 #: Modifier node can target the whole group by this name (it reads ``_GROUP_ORDER``).
 _GROUP_ORDER: tuple[str, ...] = (
-    "Demographics", _SPECIES_GROUP, "Body", "Face", "Hair", "Makeup",
-    "Jewelry & Nails", "Clothing", "Setting & Shot",
+    "Beast", _SPECIES_GROUP, "Bearing", "Head & Features", "Garb",
+    "Arms & Gear", "Adornment", "Manner", "Setting & Shot",
 )
 
 #: Pronoun maps keyed by gender.
 _SUBJ = {"Female": "She", "Male": "He", "Any": "They"}
 _POSS = {"Female": "Her", "Male": "His", "Any": "Their"}
-_GENDER_NOUN = {"Female": "woman", "Male": "man", "Any": "person"}
+#: Fallback only. The real noun comes from ``data/species.py`` via
+#: :func:`~data.species.nouns_for`, because Redwall is sexed at the noun:
+#: mousemaid, molewife, haremaid, Badger Lord. This map covers the case where
+#: no species is resolved at all (a bare Creature-node hybrid).
+_GENDER_NOUN = {"Female": "beastmaid", "Male": "beast", "Any": "beast"}
 
 #: Values that read as "absent" and are skipped in prose.
 _ABSENCE_EXACT: frozenset[str] = frozenset({
@@ -431,10 +448,8 @@ _GLOVE_ACCESSORY_VALUES: frozenset[str] = frozenset({
 #: spelling (202 vs 32), but the regex stays spelling-agnostic because
 #: user_options.json is free text and no validator can reach it.
 _FULL_COVER_RE = re.compile(
-    r"exoskeleton|carapace|\bdroid\b|\brobot\b|android|"
-    r"power(?:ed)?[ -]armou?r|powered exosuit|\bexosuit\b|armou?red bodysuit|"
-    r"plate armou?r|armou?r plating|beskar|mjolnir|bio-armou?r|"
-    r"suit of .{0,40}?armou?r",
+    r"\b(?:banded plate|plate armou?r|full plate|ring-mail|mail shirt|"
+    r"breastplate|scale corselet|war harness)\b",
     re.IGNORECASE,
 )
 
@@ -471,12 +486,6 @@ _FOOTWEAR_CLAUSES: dict[str, str] = {"bare feet": "barefoot"}
 #: unperformable here as under
 #: a full hard shell and get dropped the same way. Conservative: only garments that
 #: clearly lack both (never a "suit"/"shirt"/"dress", which may have pockets).
-_POCKETLESS_GARMENT_RE = re.compile(
-    r"\b(?:swimsuit|swimwear|swim trunks|board shorts|trunks|bikini|monokini|"
-    r"one-piece|speedo|wetsuit|leotard|unitard|bodysuit|catsuit|gown|toga|"
-    r"loincloth|bedlah|tutu)s?\b",
-    re.IGNORECASE,
-)
 
 #: Maximum constraint-propagation passes before giving up (cycle guard).
 _MAX_CONSTRAINT_ITERATIONS: int = 12
@@ -504,13 +513,18 @@ _SIZE_SCALE_AUTO: str = "Auto"
 #:   * Never "insect-sized" / "three apples high" for the same reason.
 #:   * Giant tiers pair scale with mass ("hulking", "dwarfing"), because a plain
 #:     "very tall" reads as a tall human rather than a change of scale.
+#: Redwall scale is canonical rather than a novelty: a Badger Lord beside a
+#: Dibbun is the visual joke of half the books. The tiers below are beast-scale,
+#: and unlike the human pack they are *seeded from the species* when the control
+#: is Auto -- see ``SCALE_BY_SPECIES``. The control itself stays manual-only, so
+#: the randomizer is still bias-free by construction; it is the species field
+#: that carries the bias, which is where it belongs.
 _SIZE_SCALE_PHRASES: "OrderedDict[str, str]" = OrderedDict([
-    ("tiny", "tiny and barely six inches tall"),
-    ("miniature", "miniature and barely two feet tall"),
-    ("short", "notably short and slight of frame"),
-    ("large", "powerfully built and well over seven feet tall"),
-    ("towering", "towering and hulking, easily twelve feet tall"),
-    ("colossal", "colossal and fifty feet tall, dwarfing the scene"),
+    ("tiny", "tiny, no taller than a beaker"),
+    ("small", "small and light-boned"),
+    ("middling", "of ordinary beast height"),
+    ("large", "large and long-limbed, a head above most"),
+    ("towering", "towering and slab-shouldered, filling a doorway"),
 ])
 
 #: Tiers that change the subject's *scale* rather than merely their stature, keyed
@@ -520,8 +534,8 @@ _SIZE_SCALE_PHRASES: "OrderedDict[str, str]" = OrderedDict([
 #: ``short`` and ``large`` are deliberately in NEITHER set. "well over seven feet
 #: tall" is a very tall *person*; the scene around them still works, so narrowing
 #: their framing or location would cost variety for nothing.
-_GIANT_TIERS: frozenset[str] = frozenset({"giant", "towering", "colossal"})
-_TINY_TIERS: frozenset[str] = frozenset({"tiny", "miniature"})
+_GIANT_TIERS: frozenset[str] = frozenset({"giant", "towering"})
+_TINY_TIERS: frozenset[str] = frozenset({"tiny"})
 
 #: Framings that can actually carry a change of scale. A subject is only legible as
 #: fifty feet tall when the frame holds enough of the world to compare them against,
@@ -543,7 +557,7 @@ _SCALE_SHOWING_SHOTS: frozenset[str] = frozenset({
     "extreme wide establishing shot",
     "low angle looking up",
     "worm's-eye view from ground",
-})
+})  # every value is a real shot_type -- pinned by ScaleCoherenceTests
 
 #: The mirror problem at the other end: a six-inch subject in an establishing shot is
 #: a few pixels. Only the framings that cannot resolve them at all are dropped -- a
@@ -553,6 +567,7 @@ _SCALE_SHOWING_SHOTS: frozenset[str] = frozenset({
 _SHOTS_TOO_WIDE_FOR_TINY: frozenset[str] = frozenset({
     "extreme wide establishing shot",
     "wide shot with subject off-center",
+    "steep overhead bird's-eye view",
 })
 
 #: The only two ``body_type`` values that state *stature* rather than *shape*. They
@@ -564,22 +579,28 @@ _SHOTS_TOO_WIDE_FOR_TINY: frozenset[str] = frozenset({
 #: a slender fifty-foot figure is perfectly coherent. Culling those would trade a real
 #: contradiction for lost variety. ``body_type`` is flat (no families, no weights), so
 #: removing two of nineteen values is bias-free.
-_STATURE_BODY_TYPES: frozenset[str] = frozenset({"petite and slim", "petite and curvy"})
+#: The ``build`` values that state *size* rather than *shape*. They land in the
+#: lead sentence two words from the scale phrase, and "a slight build, towering
+#: and slab-shouldered" is a flat contradiction beside a high-attention token.
+_STATURE_BODY_TYPES: frozenset[str] = frozenset({"slight", "gaunt"})
 
-#: Probability that a randomized skin tone is drawn from the ethnicity's
-#: plausible band rather than the full spectrum. < 1.0 keeps real-world
-#: diversity possible (and locking skin_tone bypasses the bias entirely).
-SKIN_TONE_INBAND_PROBABILITY: float = 0.8
+#: Probability that a randomized pelt colour is drawn from the species' own
+#: ``palette_pool`` rather than the full spectrum. Below 1.0 on purpose: an
+#: off-palette beast (a black squirrel, a white rat) is a real and useful
+#: result, just an uncommon one. Locking ``pelt_color`` bypasses the bias
+#: entirely, same contract the human pack's skin-tone bias had.
+PELT_INBAND_PROBABILITY: float = 0.8
 
-#: The believable human skin tones. A resolved ``skin_tone`` *outside* this set is a
+#: The pelt colours a beast is born with. A resolved ``pelt_color`` outside this
 #: non-human colour: a body-paint colour anchor (She-Hulk green, Mystique blue) or a
 #: free-text ``skin`` override planted by the cosplayer builder. Such a colour must be
 #: restated on the face (see _format_prose), because the opening sentence anchors it on
 #: the body only and t2i otherwise renders the high-attention face from the (colourless)
 #: facial-feature tokens, leaving it pale under the paint -- the green-body/white-face
 #: bug. ``skin_tone``'s female/male pools are identical, so either list defines the set.
-_STANDARD_SKIN_TONES: frozenset[str] = frozenset(
-    FIELD_DEFINITIONS["skin_tone"]["female_options"]
+_STANDARD_PELTS: frozenset[str] = frozenset(
+    FIELD_DEFINITIONS["pelt_color"].get("natural_pelt_colors")
+    or FIELD_DEFINITIONS["pelt_color"]["female_options"]
 )
 
 #: Wardrobe modes: how the outfit picker maps to the gendered outfit buckets.
@@ -596,6 +617,14 @@ _WARDROBE_BY_GENDER: dict[str, str] = {
 #: (necklace, earrings). Freckles/marks lean mostly-absent so they read as a
 #: distinguishing feature, not a default.
 #:
+#: **The probability is a FLOOR, not the realized rate, and the gap is
+#: large.** Measured over 600 rolls, `brow` configured at 0.45 realized
+#: 0.70 and `whiskers` at 0.30 realized 0.58, because when the roll
+#: declines the field still draws from a pool that CONTAINS the absent
+#: value. These floors are set roughly 15 points below the rate actually
+#: wanted; re-measure after changing a pool size, because widening a pool
+#: shrinks the second chance and therefore lowers the realized rate.
+#:
 #: **The probability is a FLOOR, not the realized rate.** :func:`_maybe_absent` rolls
 #: first, and when it declines the field still draws from a pool that *contains* the
 #: absent value, so it can come up absent a second way. The realized rate is therefore
@@ -607,31 +636,36 @@ _WARDROBE_BY_GENDER: dict[str, str] = {
 #: but the table used to read as if the base *were* the outcome, which it never was.
 #: ``ExtraAbsenceFloorTests`` pins the relationship so it stays true as pools grow.
 _EXTRA_ABSENCE: dict[str, tuple[str, float]] = {
-    # 0.90.0. Leans further absent than anything else here: tattoos should read as
-    # a distinguishing feature on a minority of characters, not as a house style.
-    # Routing rarity through this table rather than a `weights` map is deliberate --
-    # it makes the accessory_density control govern tattoos for free ("None" strips
-    # them, "Maximal" makes them common), which a weights map would not.
-    # tattoo_placement is NOT listed: it is cascaded off `tattoos` by
-    # _visible_tattoo_placements, so giving it an independent absence roll would
-    # only desynchronise the pair.
-    "tattoos": ("no tattoos", 0.85),
-    # Whole-pool suppressed by _wearable_legwear whenever the outfit covers the leg,
-    # so this probability only governs the bare-leg case.
-    "legwear": ("no visible legwear", 0.55),
-    "freckles_density": ("none", 0.72),
-    "skin_details": ("no notable marks", 0.60),
-    "bag": ("no bag", 0.65),
-    "accessories": ("no accessories", 0.55),
-    "hair_accessory": ("no hair accessory", 0.55),
-    "watch_type": ("none", 0.60),
-    "piercings": ("no piercings beyond ears", 0.60),
-    "other_jewelry": ("no other jewelry", 0.50),
-    "rings": ("none", 0.50),
-    "bracelet": ("none", 0.50),
-    "hair_highlights": ("none", 0.45),
-    "necklace": ("no necklace", 0.40),
-    "earrings": ("no earrings", 0.35),
+    # Leans furthest absent: a battle scar should read as a distinguishing
+    # feature on a minority of beasts, not as a house style. Routing rarity
+    # through this table rather than a `weights` map is deliberate -- it makes
+    # the accessory_density control govern scars for free ("None" strips them,
+    # "Maximal" makes them common), which a weights map would not.
+    # scar_placement is NOT listed: it cascades off battle_scars, so an
+    # independent absence roll would only desynchronise the pair.
+    "battle_scars": ("no battle scars", 0.6),
+    "markings": ("no markings", 0.42),
+    "pelt_pattern": ("no pattern", 0.38),
+    "shield": ("no shield", 0.58),
+    "armour": ("no armour", 0.4),
+    "sidearm": ("no sidearm", 0.42),
+    "tail_ring": ("no tail-ring", 0.55),
+    "piercings": ("no piercings", 0.55),
+    "charm": ("no charm", 0.45),
+    "ear_rings": ("no ear-rings", 0.4),
+    "arm_ring": ("no arm-ring", 0.4),
+    "medallion": ("no medallion", 0.35),
+    "headgear": ("no headgear", 0.38),
+    "cloak": ("no cloak", 0.38),
+    "girdle": ("no girdle", 0.22),
+    "brow": ("no marked brow", 0.25),
+    "carried_item": ("nothing in paw", 0.35),
+    "whiskers": ("no whiskers to speak of", 0.12),
+    # 1.0.1 identity axes.
+    "surcoat": ("no over-layer", 0.45),
+    "pawwraps": ("no paw wraps", 0.50),
+    "back_carried": ("nothing on the back", 0.45),
+    "badge": ("no badge", 0.50),
 }
 
 #: Multiplier applied to each extra's base absence probability. ``None`` forces
@@ -886,7 +920,7 @@ def _build_option_pool(
 ) -> list[str]:
     """Return the valid randomization options for a field under ``gender``.
 
-    Handles the ``hair_color`` / ``hair_color_scope`` interaction.
+    Handles the ``hair_color`` / ``pelt_color_scope`` interaction.
     """
     if gender == "Female":
         base = list(field_def["female_options"])
@@ -895,8 +929,8 @@ def _build_option_pool(
     else:  # "Any" — union of both genders' pools
         base = _dedupe(field_def["female_options"] + field_def["male_options"])
 
-    if field_name == "hair_color" and resolved.get("hair_color_scope") == "Natural only":
-        natural = set(field_def.get("natural_hair_colors", base))
+    if field_name == "pelt_color" and resolved.get("pelt_color_scope") == "Natural only":
+        natural = set(field_def.get("natural_pelt_colors", base))
         base = [c for c in base if c in natural]
 
     # An already-present hair_style (a lock — styles randomize after lengths)
@@ -965,19 +999,36 @@ def _gender_from_locks(locked: dict[str, str]) -> str | None:
     return implied.pop() if len(implied) == 1 else None
 
 
-def _bias_skin_tone(pool: list[str], ethnicity: str | None, rng: random.Random) -> list[str]:
-    """Optionally narrow the skin-tone pool to the ethnicity's plausible band.
+def _bias_pelt_color(
+    pool: list[str], species_name: str | None, rng: random.Random
+) -> list[str]:
+    """Narrow the pelt pool to the species' own palette, most of the time.
 
-    A soft bias: with probability :data:`SKIN_TONE_INBAND_PROBABILITY` the pool
-    is restricted to the band; otherwise the full pool is kept, so any tone
-    remains possible. Returns ``pool`` unchanged when the ethnicity is unmapped.
+    A fox is foxy red, a mole is velvety black, a badger is black-and-white.
+    Drawing a pelt flat-uniform across twenty-seven colours makes every beast
+    look like a different beast, which is precisely the incoherence the
+    constraint engine exists to prevent.
+
+    Deliberately probabilistic rather than absolute: an off-palette beast -- a
+    black squirrel, a white rat, a piebald otter -- is a real and useful result,
+    just an uncommon one. :data:`PELT_INBAND_PROBABILITY` sets how often the
+    species wins. Locking ``pelt_color`` bypasses this entirely, because a
+    locked field never reaches the randomizer at all.
+
+    Spends **exactly one** RNG draw whatever it decides, so the stream shape does
+    not depend on whether a species happens to have a palette_pool. That is the
+    same discipline ``_weighted_choice`` follows and the reason a seed stays
+    stable when a palette_pool is added to a species later.
     """
-    band = ETHNICITY_REGION.get(ethnicity or "")
-    if not band or rng.random() >= SKIN_TONE_INBAND_PROBABILITY:
+    roll = rng.random()
+    entry = SPECIES.get(species_name or "")
+    if not entry:
         return pool
-    in_band = [tone for tone in pool if tone in set(SKIN_TONE_BANDS.get(band, ()))]
-    return in_band or pool
-
+    palette = entry.get("palette_pool") or [entry.get("palette")]
+    in_band = [c for c in pool if c in set(palette)]
+    if not in_band or roll >= PELT_INBAND_PROBABILITY:
+        return pool
+    return in_band
 
 def _pick_family_weighted(field_name: str, pool: list[str], rng: random.Random) -> str:
     """Weighted two-tier pick for any field registered in :data:`FIELD_FAMILIES`:
@@ -1067,199 +1118,141 @@ def _performable_poses(
     covers_body: bool,
     covers_hair: bool,
 ) -> list[str]:
-    """Drop poses that reach for something this character does not have.
+    """Drop poses that reach for something this beast does not have.
 
-    The ``pose`` field is written as a gesture a *person* performs, which quietly
-    assumes a person's parts: "running one hand through the hair" needs scalp hair,
-    "posing with hands in pockets" and "touching the collar with one hand" need a
-    worn garment *with pockets and a collar*. A fully masked / hooded / bald character
-    has no hair to touch; a full hard shell or non-skin body (fur, plating, flame) has
-    no pockets or collar (the Moogle-with-a-hairstyle-gesture bug); and a pocketless,
-    collarless garment — swimwear, a leotard, a gown, a toga — has neither either, so
-    the garment gestures are dropped for it the same way (hands-in-pockets on a bikini).
+    Three gates, each one a thing a pose silently assumes:
 
-    A third assumption joined at 0.84.0: a pose that occupies **both hands** assumes the
-    hands are empty. With the Cosplayer node's signature prop switched on, the prose
-    rendered *"She is posing with hands in pockets, holding Mjolnir"* — measured at
-    **14.37%** of prop-enabled renders, across 468 of 1,732 cosplayers that carry a
-    ``prop``. One-handed poses are deliberately kept: the free hand holds the prop, which
-    is the natural reading, so only :data:`HAND_OCCUPIED_POSES` goes.
+    * **Free paws.** A pose that occupies both paws ("hauling on a rope",
+      "stirring a pot") contradicts a weapon already in paw or a carried item.
+      One-pawed poses are deliberately kept -- the free paw holds the thing,
+      which is the natural reading -- so only :data:`HAND_OCCUPIED_POSES` goes.
+    * **A weapon to brandish.** "raising a weapon overhead" with ``weapon``
+      resolved to "no weapon" is the same class of bug, in the other direction:
+      the pose needs the prop rather than being blocked by it.
+    * **A visible face.** A beast in a full war-mask cannot be described
+      "laughing with the head thrown back". Same reasoning as the mask gate on
+      ``expression``.
 
-    A fourth, 0.85.0: ``shot_type`` locked to the selfie framing assumes the same thing
-    a held prop does — one hand is occupied holding the camera at arm's length, so
-    :data:`HAND_OCCUPIED_POSES` drops for the same reason, reusing the existing set
-    rather than hand-listing a selfie-specific subset.
+    Reads ``weapon``, ``carried_item`` and ``prop`` straight out of ``resolved``
+    rather than taking more parameters: ``pose`` is drawn after all three, so
+    their final values -- locked or randomized -- are already in hand.
 
-    Reads ``hair_length``, ``outfit_description`` and ``held_item`` straight out of
-    ``resolved`` rather than taking more parameters: ``pose`` is drawn after all three
-    (field indices 24/46 vs 67, and ``held_item`` is a preset-only lock present from the
-    first line of :func:`_randomize_fields`), so their final values — locked *or*
-    randomized — are already in hand. That also means an auto-detected shell (a randomly
-    drawn plate-armour outfit) is caught without the caller having to flag it.
+    Note the human pack's hair and garment gates are gone. There is no scalp
+    hair to run a paw through, and Redwall garb has no pockets or collars, so
+    both gates would have been permanently inert rather than merely retargeted.
 
-    Both bald routes count: the engine's own "bald" ``hair_length``, and the
-    Cosplayer node's ``_BALD_SUPPRESS``, which locks the scalp fields to an *absent*
-    value instead (never to "bald" — that option is male-only and would be
-    gender-gated). Absent hair means no hair is described at all, so a hair gesture
-    is unsupported either way.
-
-    Whole families are removed, never single values, so the remaining families keep
-    their proportional shares (see POSE_FAMILIES). Returns ``pool`` unchanged when
+    Whole families are removed where possible so the survivors keep their
+    proportional shares (see POSE_FAMILIES). Returns ``pool`` unchanged when
     nothing applies, and never returns empty.
     """
-    hair_length = resolved.get("hair_length")
-    hair_hidden = (
-        covers_face or covers_hair
-        or hair_length == "bald" or _is_absent(hair_length)
+    weapon = resolved.get("weapon")
+    carried = resolved.get("carried_item")
+    prop = resolved.get("prop")
+    paws_full = any(
+        v and not _is_absent(v) and v not in ("no weapon", "nothing in paw")
+        for v in (carried, prop)
     )
-    outfit = resolved.get("outfit_description") or ""
-    # A hard shell OR a pocketless/collarless garment (swimwear, leotard, gown, toga)
-    # leaves nothing for the garment gestures to reach for.
-    garmentless = (
-        covers_body
-        or bool(_FULL_COVER_RE.search(outfit))
-        or bool(_POCKETLESS_GARMENT_RE.search(outfit))
-    )
-    held = resolved.get("held_item")
+    unarmed = not weapon or _is_absent(weapon) or weapon == "no weapon"
+    face_hidden = covers_face
+
     excluded: set[str] = set()
-    if hair_hidden:
-        excluded |= HAIR_DEPENDENT_POSES
-    if garmentless:
-        excluded |= GARMENT_DEPENDENT_POSES
-    if (held and not _is_absent(held)) or resolved.get("shot_type") == _SELFIE_SHOT_TYPE:
+    if paws_full:
         excluded |= HAND_OCCUPIED_POSES
+    if unarmed:
+        excluded |= WEAPON_DEPENDENT_POSES
+    if face_hidden:
+        excluded |= FACE_DEPENDENT_POSES
     if not excluded:
         return pool
     return [p for p in pool if p not in excluded] or pool
 
 
-#: Garments that leave the leg bare or mostly bare, so legwear and leg tattoos can
-#: actually be seen. Matched against the resolved ``outfit_description`` text, the
-#: same technique ``_POCKETLESS_GARMENT_RE`` already uses to gate poses -- the engine
-#: has no structured garment model, and inventing one for two fields would cost far
-#: more than it returns. Conservative by construction: anything not matched here is
-#: treated as covering the leg, so the failure mode is a missing option rather than
-#: tights rendered under a pair of jeans.
-_BARE_LEG_RE = re.compile(
-    r"\b(?:skirt|skort|dress|gown|shorts|playsuit|romper|leotard|unitard|bodysuit|"
-    r"swimsuit|swimwear|bikini|monokini|kaftan|caftan|sundress|tunic|toga|"
-    r"pinafore|kilt|sarong)s?\b",
+#: Garb that leaves the arms bare, so a forearm scar is actually visible. Redwall
+#: garb is mostly sleeved, and a scar nobody can see is worse than no scar: the
+#: phrase still steers the image, so "a web of blade scars down a forearm" on a
+#: beast in a habit pushes the model to expose a forearm that should be covered.
+#: Same reasoning the human pack applied to tattoos, retargeted at this wardrobe.
+_BARE_ARM_RE = re.compile(
+    r"\b(?:sleeveless|bare-chested|over bare fur|cut-off|cut-down|brief|"
+    r"rolled(?: back| to the elbow| shirtsleeves)?|short-sleeved)\b",
     re.IGNORECASE,
 )
 
-#: Sleeves that reach the wrist, hiding a forearm / wrist / hand tattoo. Same
-#: conservative posture as ``_BARE_LEG_RE``, but inverted: here a MATCH removes
-#: options, so over-matching costs variety while under-matching would print ink
-#: onto a covered arm. Listed garments are ones that are long-sleeved by
-#: definition; ambiguous words ("shirt", "top") are deliberately absent because
-#: they are as often short-sleeved.
-_LONG_SLEEVE_RE = re.compile(
-    r"\b(?:blazer|suit|tuxedo|coat|jacket|cardigan|sweater|sweatshirt|hoodie|"
-    r"jumper|turtleneck|roll-neck|pullover|anorak|windbreaker|parka|robe|"
-    r"long sleeve|long-sleeve|long-sleeved|bell sleeves|wide sleeves|"
-    # Added after a sample render put a forearm tattoo under "a quarter-zip base
-    # layer": these are long-sleeved by definition and the first pass missed them.
-    r"quarter-zip|half-zip|zip-up|zip-through|base layer|thermal|henley|"
-    r"flannel|overshirt|fleece|crewneck|poncho|duster|trench|kaftan|caftan)s?\b",
+#: Garb ragged or open enough to show the body underneath. Rags and torn cloth
+#: are half the vermin wardrobe, and a flank scar reads fine through them.
+_SHOWS_BODY_RE = re.compile(
+    r"\b(?:rags?|ragged|torn|tattered|threadbare|patched|worn through|"
+    r"bare-chested|over bare fur|sleeveless|brief|cut-off|cut-down)\b",
     re.IGNORECASE,
 )
 
-#: Hems that reach past the thigh (and, for the longest, past the calf too), so a
-#: leg tattoo under them is covered even though the garment technically "shows leg".
-#: Split from ``_BARE_LEG_RE`` rather than folded into it because the two answer
-#: different questions: a maxi skirt still takes tights (they are seen when it
-#: moves), but it does hide a thigh tattoo completely.
-_LONG_HEM_RE = re.compile(
-    r"\b(?:maxi|floor-length|ankle-length|full-length|midi|long skirt|"
-    r"broomstick|tiered maxi)\b",
-    re.IGNORECASE,
-)
-
-#: Necklines that sit high enough to cover a collarbone tattoo.
+#: Anything closed at the neck, which hides a throat scar.
 _HIGH_NECK_RE = re.compile(
-    r"\b(?:turtleneck|roll-neck|high-neck|high neck|mock neck|crewneck|"
-    r"high collar|standing collar|halter)s?\b",
+    r"\b(?:hood|hooded|cowl|high collar|stiff collar|gorget|mail|coif)\b",
     re.IGNORECASE,
 )
 
-#: Legwear opaque enough to hide a thigh or calf tattoo underneath it.
-_OPAQUE_LEGWEAR_RE = re.compile(r"\b(?:opaque|patterned|ribbed|over-the-knee)\b",
-                                re.IGNORECASE)
-
-#: Footwear that already covers the calf, so knee-high / over-the-knee legwear
-#: would be layered invisibly underneath it.
-_TALL_BOOT_RE = re.compile(r"\b(?:knee-high|thigh-high|over-the-knee)\b", re.IGNORECASE)
+#: Scar placements on the torso -- covered by most garb, visible through rags.
+_TORSO_SCARS: frozenset[str] = frozenset({
+    "along one flank", "over the shoulder", "across the chest", "across the back",
+})
 
 
-def _wearable_legwear(pool: list[str], resolved: dict[str, str]) -> list[str]:
-    """Drop legwear the outfit would hide, or the footwear would swallow.
+def _visible_scar_placements(pool: list[str], resolved: dict[str, str]) -> list[str]:
+    """Drop scar placements the beast's garb would cover.
 
-    Two independent gates:
+    Cascades off ``battle_scars`` first: a placement with nothing to place is
+    dropped entirely, which is what keeps the pair in step. ``battle_scars`` is
+    drawn immediately before this in the deferred pass, so its value is settled.
 
-    * **The outfit has to show leg at all.** Trousers, jeans and chinos hide tights
-      completely, and naming a hidden garment in a t2i prompt does not add detail --
-      it adds a contradiction the model has to resolve, usually by inventing a
-      visible pair. When the leg is covered the whole pool goes, not part of it, so
-      no share is concentrated on survivors (the partial-cull trap that
-      ``FIELD_FAMILIES`` weights make dangerous elsewhere; ``legwear`` has no family
-      entry, but whole-pool suppression is the honest shape regardless).
-    * **Tall boots already cover the calf.** Knee-high socks under knee-high boots
-      is not wrong so much as invisible, so those two values drop when the footwear
-      reaches the knee.
-
-    Returns ``[]`` when nothing is wearable; the caller's ``optional`` branch turns
-    that into ``"None"``.
+    "across the muzzle" is never dropped, so the pool cannot empty while a scar
+    exists -- the same floor the human version kept with its neck placements.
     """
-    outfit = resolved.get("outfit_description") or ""
-    if not _BARE_LEG_RE.search(outfit):
+    scars = resolved.get("battle_scars")
+    if not scars or _is_absent(scars):
         return []
-    footwear = resolved.get("footwear") or ""
-    if _TALL_BOOT_RE.search(footwear):
-        pool = [v for v in pool if not _TALL_BOOT_RE.search(v) and "knee" not in v.lower()]
-    return pool
+    garb = resolved.get("outfit_description") or ""
+    armour = resolved.get("armour") or ""
+    covering = f"{garb} {armour}"
 
-
-def _visible_tattoo_placements(pool: list[str], resolved: dict[str, str]) -> list[str]:
-    """Drop tattoo placements the character's clothing would cover.
-
-    A tattoo the viewer cannot see is worse than no tattoo: the phrase still steers
-    the image, so "a floral tattoo down one thigh" on a character in jeans pushes the
-    model toward showing a thigh. This is the concrete failure the field was gated
-    for from the start, rather than a refinement bolted on afterwards.
-
-    Cascades off ``tattoos`` first -- a placement with nothing to place is dropped
-    entirely. ``tattoos`` is drawn earlier (it is appended above ``legwear`` and
-    ``tattoo_placement`` in ``FIELD_DEFINITIONS``), so its value is already settled.
-
-    Neck, behind-ear, upper-arm and shoulder-blade placements are never dropped, so
-    the pool cannot empty while a tattoo exists. Flat field, no family weight, so
-    culling re-picks uniformly among the survivors.
-    """
-    tattoo = resolved.get("tattoos")
-    if not tattoo or _is_absent(tattoo):
-        return []
-    outfit = resolved.get("outfit_description") or ""
-    legwear = resolved.get("legwear") or ""
     excluded: set[str] = set()
-    if _LONG_SLEEVE_RE.search(outfit):
-        excluded |= {"on one forearm", "across the back of one hand", "on the inner wrist"}
-    # Three ways a leg tattoo ends up invisible: the garment covers the leg, the
-    # garment shows leg but its hem still reaches past the thigh (a maxi skirt --
-    # caught in a sample render), or opaque legwear covers what the hem does not.
-    leg_bare = bool(_BARE_LEG_RE.search(outfit)) and not _LONG_HEM_RE.search(outfit)
-    leg_covered_by_legwear = bool(legwear) and not _is_absent(legwear) and \
-        bool(_OPAQUE_LEGWEAR_RE.search(legwear))
-    if not leg_bare or leg_covered_by_legwear:
-        excluded |= {"down one thigh", "on one calf"}
-    if _HIGH_NECK_RE.search(outfit):
-        excluded.add("across the collarbone")
+    if not _BARE_ARM_RE.search(covering):
+        excluded.add("down a forearm")
+    if not _SHOWS_BODY_RE.search(covering):
+        excluded |= _TORSO_SCARS
+    if _HIGH_NECK_RE.search(covering):
+        excluded.add("around the throat")
     if not excluded:
         return pool
-    return [p for p in pool if p not in excluded]
+    # Never return empty: "across the muzzle" always survives.
+    return [p for p in pool if p not in excluded] or ["across the muzzle"]
+
+
+def _deferred_exclusions(field_name: str, resolved: dict[str, str],
+                         presentation: str) -> set[str]:
+    """Values excluded from ``field_name`` by every rule currently firing.
+
+    A deferred field is drawn after :func:`_apply_constraints` has finished, so
+    it never passes through the solver. It is also never a rule's *trigger* --
+    only ever a target -- which means the exclusions firing on it are a plain
+    set union with no repair, no re-pick and no possibility of a cycle. That is
+    why this is a filter here rather than a second solver pass.
+    """
+    excluded: set[str] = set()
+    for rule in CONSTRAINT_RULES:
+        if rule["type"] != "exclusion" or rule.get("excludes_field") != field_name:
+            continue
+        if rule.get("presentation_gated") and presentation != "Masculine":
+            continue
+        if resolved.get(rule["field"]) != rule["value"]:
+            continue
+        excluded |= set(rule["excludes_values"])
+    return excluded
 
 
 def _resolve_deferred_fields(
-    resolved: dict[str, str], gender: str, accessory_density: str, rng: random.Random
+    resolved: dict[str, str], gender: str, accessory_density: str,
+    rng: random.Random, presentation: str = "Any",
 ) -> None:
     """Draw :data:`_DEFERRED_FIELDS` now that ``outfit_description`` is final.
 
@@ -1277,10 +1270,13 @@ def _resolve_deferred_fields(
             continue
         field_def = FIELD_DEFINITIONS[field_name]
         pool = _build_option_pool(field_name, field_def, gender, resolved)
-        if field_name == "legwear":
-            pool = _wearable_legwear(pool, resolved)
-        elif field_name == "tattoo_placement":
-            pool = _visible_tattoo_placements(pool, resolved)
+        if field_name == "scar_placement":
+            pool = _visible_scar_placements(pool, resolved)
+        banned = _deferred_exclusions(field_name, resolved, presentation)
+        if banned:
+            # Never return empty: an over-tight rule set should cost variety,
+            # not crash the draw. Same posture as _performable_poses.
+            pool = [v for v in pool if v not in banned] or pool
         forced_absent = _maybe_absent(field_name, pool, accessory_density, rng)
         if forced_absent is not None:
             resolved[field_name] = forced_absent
@@ -1308,7 +1304,7 @@ def _repair_pose(
     whole ``GARMENT_DEPENDENT_POSES`` gate was inert for every randomly generated
     outfit. The ``_DEFERRED_FIELDS`` note has named this trap for two releases; this
     closes it. Measured before the fix: of 324 random outfits matching
-    ``_POCKETLESS_GARMENT_RE`` in 6,000 runs, **26 (8.0%)** drew a pockets/collar
+    the pocketless-garment gate in 6,000 runs, **26 (8.0%)** drew a pockets/collar
     gesture -- "a pastel off-shoulder mermaid gown with long satin gloves" while
     "posing with hands in pockets".
 
@@ -1441,7 +1437,7 @@ def _scale_coherent_pool(field_name: str, pool: list[str], scale_class: str) -> 
 def _randomize_fields(
     locked: dict[str, str],
     gender: str,
-    hair_color_scope: str,
+    pelt_color_scope: str,
     accessory_density: str,
     location_setting: str,
     rng: random.Random,
@@ -1466,7 +1462,7 @@ def _randomize_fields(
     """
     resolved: dict[str, str] = {
         "gender": gender,
-        "hair_color_scope": hair_color_scope,
+        "pelt_color_scope": pelt_color_scope,
         "location_setting": location_setting,
     }
     resolved.update(locked)
@@ -1480,8 +1476,8 @@ def _randomize_fields(
             continue
 
         pool = _build_option_pool(field_name, field_def, gender, resolved)
-        if field_name == "skin_tone":
-            pool = _bias_skin_tone(pool, resolved.get("ethnicity"), rng)
+        if field_name == "pelt_color":
+            pool = _bias_pelt_color(pool, resolved.get("species"), rng)
         elif field_name == "pose":
             pool = _performable_poses(pool, resolved, covers_face, covers_body, covers_hair)
         if scale_class:
@@ -1707,6 +1703,20 @@ def _apply_constraints(
                     if resolved.get(other["field"]) != other["value"]:
                         continue
                     forbidden.update(other["excludes_values"])
+                # ...and every value of the target that would CONTRADICT a locked
+                # field if it were chosen. The union above covers rules that fire
+                # on the target; this covers rules where the target is the
+                # *trigger* and a locked field is what it would break.
+                #
+                # Without it the two directions disagree and a re-pick can walk
+                # straight through a lock: with `weapon` locked to a battleaxe,
+                # a role rule ("a treetop scout is a squirrel") re-picked
+                # `species` to squirrel, which no longer permits the battleaxe --
+                # the lock survived in the output, the coherence did not. Same
+                # helper as the contrapositive branch, used symmetrically, which
+                # is what keeps the two from cycling against each other.
+                forbidden |= _conflicting_trigger_values(
+                    target, resolved, locked, presentation)
                 pool = [v for v in _scale_coherent_pool(
                     target,
                     _build_option_pool(target, field_def, gender, resolved),
@@ -1802,7 +1812,8 @@ def _resolve_outfit_description(
     by ``wardrobe``: "Match gender" follows the character's gender, while
     "Feminine"/"Masculine"/"Any" let a user deliberately mix wardrobes.
     """
-    buckets = OUTFIT_DESCRIPTIONS.get(resolved.get("outfit_style", "casual"))
+    buckets = OUTFIT_DESCRIPTIONS.get(
+        resolved.get("garb_style", "woodlander homespun"))
     if not buckets:
         return ""
     mode = _presentation_mode(gender, wardrobe)
@@ -1858,42 +1869,26 @@ def _compose_outfit_clause(
     phrase = LEADING_ARTICLE_RE.sub("", garment).strip() or garment
 
     # --- palette ------------------------------------------------------------------
-    colour = _wanted("clothing_color", bool(COLOUR_WORD_RE.search(phrase)))
+    colour = _wanted("garb_color", bool(COLOUR_WORD_RE.search(phrase)))
     if colour:
         adjective = PALETTE_ADJECTIVES.get(colour)
         if adjective:
             phrase = f"{adjective} {phrase}"
         else:                    # unmapped value: say nothing rather than guess
-            resolved.pop("clothing_color", None)
+            resolved.pop("garb_color", None)
 
     phrase = _article_if_singular(phrase)
 
     # --- pattern ------------------------------------------------------------------
-    pattern = _wanted("clothing_pattern", bool(PATTERN_WORD_RE.search(phrase)))
-    if pattern:
-        tail = PATTERN_TAILS.get(pattern)
+    fabric = _wanted("garb_fabric", bool(PATTERN_WORD_RE.search(phrase)))
+    if fabric:
+        tail = PATTERN_TAILS.get(fabric)
         if tail:
             phrase += tail
         elif tail is None:       # unmapped value
-            resolved.pop("clothing_pattern", None)
-        # A mapped-but-EMPTY tail ("solid") is deliberate silence and the field stays:
-        # "solid" is true of the garment, it just does not need saying.
-
-    # --- legwear ------------------------------------------------------------------
-    # Sits between the garment and the shoes because that is the order it is worn in,
-    # and reads as "a pleated skirt ..., with opaque black tights, in ankle boots".
-    # No guard is passed: _wearable_legwear has already forced the absent token for
-    # any outfit that covers the leg, so by the time the clause is built there is
-    # nothing left to suppress -- and a lock still wins, exactly as it does above.
-    hose = _wanted("legwear", False)
-    if hose:
-        phrase += f", with {hose}"
-
-    # --- footwear -----------------------------------------------------------------
-    shoes = _wanted("footwear", bool(SHOE_RE.search(phrase)))
-    if shoes:
-        override = _FOOTWEAR_CLAUSES.get(shoes)
-        phrase += f", {override}" if override else f", in {shoes}"
+            resolved.pop("garb_fabric", None)
+        # A mapped-but-EMPTY tail ("plain") is deliberate silence and the field
+        # stays: "plain" is true of the garment, it just does not need saying.
 
     return phrase
 
@@ -1902,22 +1897,155 @@ def _compose_outfit_clause(
 # Output formatting
 # ===========================================================================
 
-def _species_subject(species: dict, gender: str) -> str:
-    """Return the lead noun for an Anthropomorphic / Feral creature subject.
+#: Anatomy slots a FIELD already describes. The synthesized species payload
+#: drops these so the fields stay the source of truth for them; a Creature node
+#: still supplies all nine, because it is replacing the beast wholesale.
+_FIELD_OWNED_SLOTS: frozenset[str] = frozenset(
+    {"head", "eyes", "integument", "tail", "hands"})
 
-    e.g. ``"anthropomorphic praying-mantis hybrid"`` or ``"monstrous dragon"``,
-    optionally prefixed by a ``size`` ("towering …"). Falls back to the plain
-    gender noun for the Subtle form (handled by the caller).
+#: Head-and-feature fields that only make sense on a furred, muzzled beast.
+#: For a bird or a coldblood the species head slot already describes the beak or
+#: the spade-shaped skull, and these fields would contradict it.
+_MAMMAL_ONLY_FIELDS: frozenset[str] = frozenset(
+    {"muzzle", "whiskers", "ears", "teeth", "jaw", "head_shape", "brow",
+     "eye_color", "eye_shape"})
+
+#: Fields that need limbs. An adder, a snake and a pike have none.
+_LIMBED_ONLY_FIELDS: frozenset[str] = frozenset({"paws_claws"})
+
+#: A signature prop that names a weapon. Deliberately broad: a false positive
+#: costs one clause, a false negative ships a beast holding two swords.
+_WEAPON_PROP_RE = re.compile(
+    r"\b(?:sword|blade|axe|hammer|spear|sling|bow|dagger|dirk|knife|knives|"
+    r"cutlass|scimitar|rapier|sabre|mace|club|flail|pike|staff|trident|"
+    r"quarterstaff|whip|claymore|javelin|bolas|fork|halberd)\b",
+    re.IGNORECASE,
+)
+
+#: ``life_stage`` -> the words the image model actually acts on. The canon term
+#: stays in the JSON; only the prose is glossed. Measured: a prompt carrying
+#: "Dibbun of two seasons" rendered the same adult otter as a prompt with no age
+#: clause at all, while "very young ... kit" rendered an infant.
+#:
+#: ``full-grown`` maps to nothing on purpose -- it is the unmarked default, and
+#: saying it only spends tokens.
+_LIFE_STAGE_PROSE: dict[str, str] = {
+    "Dibbun": "very young",
+    "young": "young",
+    "full-grown": "",
+    "seasoned": "mature",
+    "elder": "old",
+}
+
+#: The noun a very young beast is called. Kept generic where a species has no
+#: special word -- "kit" reads wrong on a hedgehog.
+_INFANT_NOUN: dict[str, str] = {
+    "otter": "kit", "sea otter": "kit", "fox": "cub", "badger": "cub",
+    "wildcat": "kitten", "hare": "leveret", "squirrel": "kit",
+}
+# mouse and rat carry no entry on purpose: English has no ordinary word for
+# their young, and "mouse mouseling" reads as two nouns fighting. Those species
+# get "a very young mouse", which is what the gloss is for.
+
+#: Poses that contradict an "upright on two legs" cue, so the cue is dropped.
+_NON_UPRIGHT_POSE_RE = re.compile(
+    r"\b(seated|sprawled|kneeling|crouch|leaning|wading|creeping|climbing)\b",
+    re.IGNORECASE,
+)
+
+#: ``eye_color`` values that describe the whole pair rather than a hue, so they
+#: cannot take an ``eye_shape`` in front of the noun.
+_WHOLE_EYE_PHRASES: frozenset[str] = frozenset({"one milky blind", "mismatched"})
+
+#: Weapons a beast IS rather than carries. Voiced "fights with" instead of
+#: "bears", because "she bears a heavy beak" reads as an item in the paw.
+_NATURAL_WEAPONS: frozenset[str] = frozenset(
+    {"bare paws", "hooked claws", "a heavy beak", "digging claws"})
+
+#: What the integument is called. "Her pelt is dusty grey" on a heron is wrong
+#: in one word, and it is the word a reader notices. Per species rather than per
+#: class -- see the note on ``furred`` in data/species.py.
+
+
+def _species_from_field(resolved: dict[str, str], species: dict | None) -> dict | None:
+    """Build the Creature-node payload shape from the resolved ``species`` field.
+
+    Returns ``species`` unchanged when a Creature node already supplied anatomy
+    slots -- downstream wins, same contract as ``merge_preset_documents``.
+
+    The synthesized payload is deliberately *thin*: it carries the anatomy slots
+    and the identifying keys, and it sets **no** ``suppress_groups`` /
+    ``suppress_fields``. A Creature node suppresses the human Demographics and
+    Face groups because it is replacing them; here the field-side groups already
+    describe a beast, so there is nothing to suppress. What it does do is take
+    over the head, eyes and integument slots, which is why ``_format_prose``
+    skips the field-side pelt and head sentences when ``species_lead`` is set --
+    otherwise the beast would be described twice, once per source.
     """
-    base = species.get("creature_of") or "creature"
+    if species and species.get("slots"):
+        return species
+    name = resolved.get("species")
+    entry = SPECIES.get(name or "")
+    if not entry:
+        return species
+    creature_class = entry.get("class", "")
+    furred = bool(entry.get("furred", True))
+    # A bird or a coldblood keeps its own head, eyes and tail: the field set has
+    # no vocabulary for a beak or a coil, so those slots stay with the species
+    # and the corresponding fields are suppressed below.
+    owned = _FIELD_OWNED_SLOTS if furred else frozenset({"integument"})
+    slots = {slot: entry[slot] for slot in _SPECIES_SLOT_ORDER
+             if entry.get(slot) and slot not in owned}
+    suppress: set[str] = set()
+    if not furred:
+        suppress |= _MAMMAL_ONLY_FIELDS | {"tail"}
+        # Its hands slot ("great hooked claws") already covers this; the field
+        # would add "calloused paws" beside it in the same sentence.
+        if entry.get("hands"):
+            suppress |= _LIMBED_ONLY_FIELDS
+    if not entry.get("hands") and not entry.get("arms"):
+        suppress |= _LIMBED_ONLY_FIELDS
+    return {
+        "creature_of": name,
+        "creature_class": creature_class,
+        "form": _FORM_ANTHRO,
+        "slots": slots,
+        "suppress_fields": sorted(suppress),
+        # Marks this as field-derived rather than Creature-node-supplied, so
+        # _format_prose keeps voicing the field-side pelt, head and tail
+        # sentences instead of assuming the anatomy block replaced them.
+        "from_field": True,
+    }
+
+
+def _species_subject(species: dict, gender: str, life_stage: str = "") -> str:
+    """Return the lead noun for the subject: the sex-and-species word.
+
+    Redwall is sexed at the noun rather than by pronoun alone -- mousemaid,
+    molewife, haremaid, Badger Lord -- so this reads
+    :func:`~data.species.nouns_for` first. A Dibbun is a Dibbun whatever the
+    species, which is why the life stage can override.
+
+    Falls back to the Creature node's hybrid phrasing ("anthropomorphic pine
+    marten hybrid", "monstrous Wearet") when a free-form creature is wired in
+    with no ``species`` field behind it, and to the plain beast noun otherwise.
+    """
+    base = species.get("creature_of") or ""
     form = species.get("form", "")
-    if form == _FORM_ANTHRO:
-        noun = f"anthropomorphic {base} hybrid"
-    elif form == _FORM_FERAL:
-        creature_class = species.get("creature_class", "")
-        noun = f"monstrous {base}" if creature_class in ("Monsters", "Aliens") else base
+    if base and base in SPECIES:
+        noun = nouns_for(base, gender)
+    elif base:
+        # A hybrid or user-supplied creature with no entry in the species table.
+        if form == _FORM_ANTHRO:
+            noun = f"anthropomorphic {base}"
+        elif form == _FORM_FERAL:
+            creature_class = species.get("creature_class", "")
+            noun = (f"monstrous {base}"
+                    if creature_class in ("Legends & Monsters",) else base)
+        else:
+            return _GENDER_NOUN.get(gender, "beast")
     else:
-        return _GENDER_NOUN.get(gender, "person")
+        return _GENDER_NOUN.get(gender, "beast")
     size = species.get("size")
     return f"{size} {noun}" if size else noun
 
@@ -1927,12 +2055,27 @@ def _format_prose(
     species: dict | None = None, hands_visible: bool = True,
     mask_text: str | None = None,
 ) -> str:
-    """Build a natural-language description from resolved field values.
+    """Build a natural-language description of a beast from resolved fields.
 
-    When ``cosplay_label`` is set, the prose is prefixed ``Cosplaying as <label>:``.
-    When ``species`` carries anatomy slots, an Anthropomorphic / Feral form leads
-    with the creature subject and weaves its features in; a Subtle form keeps the
-    human subject and appends the creature features as accents.
+    Thirteen steps, in this order. The ordering is not cosmetic -- it is what
+    the human pack learned the hard way and the pivot preserves:
+
+    1. label, 2. lead (size / stage / sex-and-species noun / role / seasons),
+    3. bearing, 4. pelt, 5. head and features, 6. tail, 7. markings and scars,
+    8. mask, 9. garb, 10. adornment, 11. arms and gear, 12. manner, 13. scene.
+
+    **Why tail, markings and arms each get their own sentence.** A t2i model
+    reads the front of a prompt hardest. The human pack shipped a bug twice --
+    once with masks, once with tattoos -- where a distinguishing feature was
+    appended to the end of a long garment list and simply never rendered. A
+    rudder tail, a notched ear and a drawn cutlass are exactly that kind of
+    feature, so each is voiced as its own short sentence rather than as the
+    sixth item of a "She wears ..." list.
+
+    ``mask_text`` uses ``has`` and not ``wears``, and lands *before* the garb,
+    for the same reason and by the same rule as the human pack: a mask slot
+    describes what the head IS (a war-helm, a skull, a veil), not something worn
+    on top of it.
     """
     r = resolved
     subj = _SUBJ.get(gender, "They")
@@ -1940,7 +2083,9 @@ def _format_prose(
     has = "have" if gender == "Any" else "has"
     is_v = "are" if gender == "Any" else "is"
     wears = "wear" if gender == "Any" else "wears"
-    bust_noun = "chest" if gender == "Male" else "bust"
+    bears = "bear" if gender == "Any" else "bears"
+    carries = "carry" if gender == "Any" else "carries"
+    speaks = "speak" if gender == "Any" else "speaks"
 
     def g(field: str) -> str:
         """Value for ``field`` or '' when absent."""
@@ -1950,340 +2095,254 @@ def _format_prose(
     species = species or {}
     slots = species.get("slots") or {}
     form = species.get("form", "")
-    species_lead = bool(slots) and form in (_FORM_ANTHRO, _FORM_FERAL)
-    subject_noun = _species_subject(species, gender) if species_lead \
-        else _GENDER_NOUN.get(gender, "person")
+    species_lead = (bool(slots) and form in (_FORM_ANTHRO, _FORM_FERAL)
+                    and not species.get("from_field"))
+    subject_noun = _species_subject(species, gender, g("life_stage"))
     # Anatomy phrases in reading order, plus any extras keyed outside the canon.
     anatomy = [slots[s] for s in _SPECIES_SLOT_ORDER if slots.get(s)]
     anatomy += [v for k, v in slots.items() if k not in _SPECIES_SLOT_ORDER and v]
 
     sentences: list[str] = []
 
-    # --- Demographics + body core --------------------------------------
-    lead_bits = [b for b in (f"{g('age')}-year-old" if g("age") else "", g("ethnicity")) if b]
-    lead_tail = _words(*lead_bits, subject_noun)
-    # Both branches now pick the article from the text. The human branch used to
-    # hardcode "A " to avoid disturbing existing output, which shipped "A Armenian
-    # woman" (18 of 92 ethnicities start with a vowel, and they lead whenever age is
-    # omitted) and "a 18-year-old". Prose-only: no RNG draw moves, so no seed drift,
-    # and entry_hash covers the entry dict rather than the prose, so no gallery
-    # image is invalidated by this.
+    # --- 2. Lead --------------------------------------------------------
+    # "A young ottermaid of eleven seasons, a Skipper of Otters, with a
+    #  river-lean build, of middling height, carrying herself easy and watchful."
+    # The age gloss, not the canon term: see _LIFE_STAGE_PROSE.
+    stage = _LIFE_STAGE_PROSE.get(g("life_stage"), "")
+    lead_bits = [stage] if stage else []
+    # An explicit anthro cue. Without it the model is free to read the whole
+    # thing as a real animal, which is exactly what a bird does.
+    lead_bits.append("anthropomorphic")
+    noun = subject_noun
+    if g("life_stage") == "Dibbun":
+        # "a very young otter kit", the exact wording the A/B tested. The
+        # sex-and-species noun is dropped rather than kept, because
+        # "mousemaid mouseling" reads as two nouns fighting; Redwall rarely
+        # sexes a Dibbun in description anyway, and `gender` is still in the
+        # JSON and still drives the pronouns.
+        base = species.get("creature_of", "")
+        infant = _INFANT_NOUN.get(base)
+        if infant:
+            noun = f"{base} {infant}"
+    lead_tail = _words(*lead_bits, noun)
     lead = f"{_a(lead_tail).capitalize()} {lead_tail}"
+    # Unfurred beasts need the posture said outright -- "anthropomorphic" alone
+    # left a heron standing as a plain bird. Dropped when the pose contradicts it.
+    if g("age_seasons"):
+        # Inert to the image model, kept for the voice and for LLM chains
+        # reading prompt_json. Harmless here because the gloss leads.
+        lead += f" of {g('age_seasons')} seasons"
+    # After the seasons, so the clause does not land between the noun and its
+    # age ("a robin standing upright like a person of fifty seasons").
+    if not FURRED_BY_SPECIES.get(species.get("creature_of", ""), True):
+        if not (g("pose") and _NON_UPRIGHT_POSE_RE.search(g("pose"))):
+            lead += ", standing upright like a person,"
     core = []
-    if g("body_type"):
-        core.append(_an(g("body_type"), "build"))
-    if g("height"):
-        core.append(g("height"))
-    if g("skin_tone"):
-        # Normally "{tone} skin" ("bronze skin"). A body-paint colour anchor may be a
-        # free-text value that already ends in its own material noun ("dark blue
-        # scaled-skin", "golden cheetah-fur") — don't double the noun in that case.
-        tone = g("skin_tone")
-        core.append(tone if re.search(r"\b(?:skin|fur|scales?|hide)$", tone) else f"{tone} skin")
+    if g("build"):
+        core.append(_an(g("build"), "build"))
+    if g("stature"):
+        core.append(g("stature"))
+    if g("condition"):
+        core.append(g("condition"))
+    if g("posture"):
+        core.append(g("posture"))
     sentences.append(lead + (" with " + _join(core) if core else ""))
 
-    # --- Creature anatomy ----------------------------------------------
-    # Lead forms put the creature features right after the subject; the Subtle
-    # form folds them in as accents on the otherwise-human description.
-    if anatomy:
-        connector = f"{subj} {has} " if species_lead else f"{subj} also {has} "
-        sentences.append(connector + _join(anatomy))
+    # --- 4. Pelt --------------------------------------------------------
+    # The species anatomy already carries an integument phrase, so when a
+    # creature is wired in the field-side pelt sentence would only duplicate it.
+    if not species_lead:
+        pelt_bits = []
+        if g("pelt_color"):
+            tone = g("pelt_color")
+            # A canon entry may plant a free-text pelt that already ends in its
+            # own material noun ("sea-bleached hide"); do not double it.
+            # The sentence already opens "Her plumage is ...", so appending
+            # the material noun again would read "her plumage is grey plumage".
+            # Only a colour that stands alone needs the noun, and only when it
+            # differs from the one the subject already used.
+            pelt_bits.append(tone)
+        if g("pelt_pattern"):
+            pelt_bits.append(g("pelt_pattern"))
+        if g("pelt_condition"):
+            pelt_bits.append(g("pelt_condition"))
+        if pelt_bits:
+            pelt_word = PELT_NOUN_BY_SPECIES.get(
+                species.get("creature_of", ""), "pelt")
+            # "scales" is plural; pelt, plumage, hide and skin are mass nouns.
+            pelt_verb = "are" if pelt_word.endswith("s") else "is"
+            sentences.append(f"{poss} {pelt_word} {pelt_verb} {_join(pelt_bits)}")
 
-    # --- Physique + body proportions -----------------------------------
-    # Drop the fitness word when it merely restates the body_type silhouette
-    # (e.g. "athletic build ... athletic physique"); body_type already carries it.
-    physique = g("fitness_level")
-    if physique and physique == g("body_type"):
-        physique = ""
-    body_detail = []
-    if g("shoulder_width"):
-        body_detail.append(f"{g('shoulder_width')} shoulders")
-    if g("bust"):
-        body_detail.append(_an(g("bust"), bust_noun))
-    if g("waist"):
-        body_detail.append(_an(g("waist"), "waist"))
-    if g("hips"):
-        body_detail.append(f"{g('hips')} hips")
-    if g("neck_length"):
-        body_detail.append(_an(g("neck_length"), "neck"))
-    if g("posture"):
-        body_detail.append(f"{g('posture')} posture")
-    if physique:
-        s = f"{subj} {has} {_an(physique, 'physique')}"
-        if body_detail:
-            s += " with " + _join(body_detail)
-        sentences.append(s)
-    elif body_detail:
-        sentences.append(f"{subj} {has} " + _join(body_detail))
-
-    # --- Face structure -------------------------------------------------
-    face_struct = []
-    if g("forehead"):
-        face_struct.append(_an(g("forehead"), "forehead"))
-    if g("cheekbones"):
-        face_struct.append(f"{g('cheekbones')} cheekbones")
-    if g("jawline"):
-        face_struct.append(_an(g("jawline"), "jawline"))
-    if g("chin"):
-        face_struct.append(_an(g("chin"), "chin"))
-    if g("face_shape"):
-        s = f"{poss} face is {g('face_shape')}"
-        if face_struct:
-            s += " with " + _join(face_struct)
-        sentences.append(s)
-    elif face_struct:
-        sentences.append(f"{poss} face has " + _join(face_struct))
-
-    # --- Eyes / nose / lips / brows ------------------------------------
-    features = []
-    if g("eye_color") or g("eye_shape"):
-        # Normally "{colour} {shape} eyes". A free-text ``eyes`` override may already
-        # end in the eye part it describes ("green with vertical cat-slit pupils",
-        # "red on black sclera") -- appending the noun there gives "...pupils eyes".
-        # Same guard, and same reasoning, as the skin_tone material-noun check above.
-        eye_desc = _words(g("eye_color"), g("eye_shape"))
-        features.append(eye_desc if _EYE_PART_RE.search(eye_desc) else f"{eye_desc} eyes")
-    if g("nose"):
-        features.append(_an(g("nose"), "nose"))
-    if g("lips"):
-        features.append(g("lips") + " lips")
-    if g("eyebrows"):
-        brows = g("eyebrows")
-        features.append(brows if "brow" in brows else f"{brows} eyebrows")
-    if g("smile_type"):
-        # Mouth/smile state (kept coherent with expression by constraints.py). Named
-        # smiles read as-is; the bare modifiers (asymmetric / broad / subtle dimpled)
-        # qualify "smile"; "closed mouth" voices the no-smile state.
-        smile = g("smile_type")
-        if smile == "closed mouth":
-            features.append("a closed mouth")
-        elif smile in ("soft smile", "toothy grin"):
-            features.append(_an(smile))
+    # --- 3b/5. Creature anatomy, or the field-side head ------------------
+    if species_lead:
+        # A Creature node replaced the beast wholesale, so its slots ARE the
+        # description and the field-side features would only contradict them.
+        sentences.append(f"{subj} {has} " + _join(anatomy))
+    else:
+        head = []
+        colour, shape = g("eye_color"), g("eye_shape")
+        if colour in _WHOLE_EYE_PHRASES:
+            # "one milky blind" and "mismatched" describe the pair, not a hue,
+            # so they take neither a shape nor the plural noun after them.
+            head.append("one milky blind eye" if colour.startswith("one ")
+                        else f"{colour} eyes")
         else:
-            features.append(_an(f"{smile} smile"))
-    if features:
-        sentences.append(f"{subj} {has} " + _join(features))
+            eye_bits = _words(colour, shape)
+            if eye_bits:
+                head.append(f"{eye_bits} eyes")
+        for field in ("ears", "muzzle", "whiskers", "brow", "teeth", "head_shape",
+                      "jaw", "paws_claws"):
+            if g(field):
+                head.append(g(field))
+        if head:
+            sentences.append(f"{subj} {has} {_join(head)}")
+        # Species limbs, wings and extras: no field covers these, and they carry
+        # most of the per-beast silhouette. "also" only when a head sentence
+        # actually preceded it -- an unfurred beast has no field-side features,
+        # so its species slots are the first thing said about the body.
+        if anatomy:
+            lead_in = f"{subj} also {has} " if head else f"{subj} {has} "
+            sentences.append(lead_in + _join(anatomy))
 
-    # --- Face colour reinforcement (body-paint / exotic skin) ----------
-    # The opening sentence anchors a non-human skin colour on the body only; the face
-    # is otherwise described purely by colourless feature tokens, so t2i defaults it to
-    # a human tone (the green-body / white-face bug). When skin_tone is a non-standard
-    # colour AND the face is actually being described, restate the colour on the face so
-    # the face region renders coloured too. A masked (covers_face) or creature-replaced
-    # face has its Face-group fields popped before render, so face_struct/features are
-    # empty there and this correctly does not fire (the head is the mask/creature).
-    skin_color = g("skin_tone")
-    if skin_color and skin_color not in _STANDARD_SKIN_TONES and (face_struct or features):
-        face_color = (skin_color if re.search(r"\b(?:skin|fur|scales?|hide)$", skin_color)
-                      else f"{skin_color} skin")
-        sentences.append(f"{poss} face has the same {face_color}")
+    # --- 6. Tail ---------------------------------------------------------
+    # Its own clause: a rudder tail or a great brush is a silhouette feature and
+    # gets lost as the seventh item of a face list.
+    if not species_lead and g("tail"):
+        sentences.append(f"{subj} {has} {g('tail')}")
 
-    # --- Hand colour reinforcement (body-paint / exotic skin) ----------
-    # The same restatement as the face, for the hands: t2i renders bare hands (and
-    # any nail polish) in a default human tone unless the body-paint colour is
-    # restated there too -- the green-body / white-hands bug. Fires only when the
-    # hands actually show as skin; gloves or a full shell hide them (their nails
-    # were already dropped upstream), so neither hand colour nor nails are voiced
-    # under a covering. Prose-only -- no RNG draws, so no randomization bias.
-    if hands_visible and skin_color and skin_color not in _STANDARD_SKIN_TONES:
-        hand_color = (skin_color if re.search(r"\b(?:skin|fur|scales?|hide)$", skin_color)
-                      else f"{skin_color} skin")
-        sentences.append(f"{poss} hands have the same {hand_color}")
+    # --- 7. Markings and battle scars ------------------------------------
+    marks = []
+    if g("markings"):
+        marks.append(g("markings"))
+    if g("battle_scars"):
+        scars = g("battle_scars")
+        if g("scar_placement"):
+            scars += f" {g('scar_placement')}"
+        marks.append(scars)
+    if marks:
+        sentences.append(f"{subj} {has} {_join(marks)}")
 
-    # --- Complexion / skin details -------------------------------------
-    skin = []
-    if g("complexion"):
-        skin.append(_an(g("complexion"), "complexion"))
-    if g("skin_details"):
-        skin.append(g("skin_details"))
-    if g("freckles_density") and "freckle" not in g("skin_details"):
-        skin.append(f"{g('freckles_density')} freckles")
-    if skin:
-        sentences.append(f"{poss} skin shows " + _join(skin))
-
-    # --- Tattoos --------------------------------------------------------
-    # Its OWN sentence, deliberately, rather than another item on the end of the
-    # clothing list. A marking appended to a long garment list is the failure that
-    # made Judy Alvarez's face tattoo and the Kabuki Actor's kumadori fail to
-    # render -- by the time the model reaches it, sixty tokens of clothing have
-    # already claimed the pixels. It also has to stand apart from the skin sentence
-    # above because that sentence is Face-group and disappears behind a mask, while
-    # body ink does not.
-    if g("tattoos"):
-        placement = g("tattoo_placement")
-        sentences.append(f"{subj} {has} {g('tattoos')}"
-                         + (f" {placement}" if placement else ""))
-
-    # --- Hair -----------------------------------------------------------
-    # "bald" is a head state, not a hair description — voice it as its own
-    # sentence ("his head is bald", never "his hair is bald"). The engine has
-    # already dropped the other scalp-hair fields for a bald head.
-    if g("hair_length") == "bald":
-        sentences.append(f"{poss} head is bald")
-    is_bald = g("hair_length") == "bald"
-    hair_desc = ("" if is_bald
-                 else _words(g("hair_length"), g("hair_texture"), g("hair_color")))
-    if hair_desc:
-        s = f"{poss} hair is {hair_desc}"
-        if g("hair_style"):
-            s += f", {g('hair_style')}"
-        sentences.append(s)
-    elif g("hair_style") and not is_bald:
-        sentences.append(f"{poss} hair is {g('hair_style')}")
-    hair_extra = []
-    if g("hair_part") and not is_bald:
-        part = g("hair_part")
-        hair_extra.append(_an(part, "" if "part" in part else "part"))
-    if g("hair_highlights") and not is_bald:
-        hl = g("hair_highlights")
-        hair_extra.append(hl if "highlight" in hl else f"{hl} highlights")
-    if g("facial_hair"):
-        fh = g("facial_hair")
-        # Mass/plural values ("stubble", "mutton chops") read naturally bare;
-        # the singular pieces ("full beard", "mustache") take an article.
-        hair_extra.append(fh if fh in ("stubble", "mutton chops") else _an(fh))
-    if g("hair_accessory") and not is_bald:
-        acc = g("hair_accessory")
-        # "... in/over hair" values are placement phrases; voice them with the
-        # possessive ("tied in her hair") so they don't read as a bare "tied in
-        # hair" stacked against the hair sentence. Option values stay untouched
-        # (they are locked by archetypes/cosplayers) -- render-layer only.
-        acc = re.sub(r"\b(in|over) hair$", rf"\1 {poss.lower()} hair", acc)
-        # Plural pieces ("decorative hair pins") read naturally bare; singular
-        # pieces take an article.
-        hair_extra.append(acc if acc.endswith("s") else _an(acc))
-    if hair_extra:
-        sentences.append(f"{subj} {has} " + _join(hair_extra))
-
-    # --- Makeup (skipped entirely when bare-faced) ---------------------
-    # (field, noun, stem) — append " noun" only when the value doesn't already
-    # carry the category (stem), avoiding "ombre lip lip colour" / "… liner
-    # eyeliner" style doubling.
-    if g("makeup_style"):
-        makeup = [g("makeup_style")]
-        for field, noun, stem in (
-            ("eye_makeup", "eyeshadow", "shadow"), ("eyeliner", "eyeliner", "liner"),
-            ("lashes", "lashes", "lash"), ("lips_makeup", "lip colour", "lip"),
-            ("blush", "blush", "blush"), ("eyebrow_makeup", "brows", "brow"),
-            ("contour", "contour", "contour"), ("highlight", "highlighter", "highlight"),
-            ("skin_finish", "finish", "finish"),
-        ):
-            val = g(field)
-            if val:
-                makeup.append(val if stem in val else f"{val} {noun}")
-        sentences.append(f"{subj} {wears} " + _join(makeup))
-
-    # --- Jewellery & nails ---------------------------------------------
-    jewelry = []
-    for field in ("earrings", "necklace", "other_jewelry", "rings", "bracelet", "piercings"):
-        if g(field):
-            # Singular pieces take an article ("a brooch", "a nose stud"); plural ones
-            # ("pearl studs", "layered gold chains") stay bare, so the list agrees with
-            # the watch below, which has always been articled.
-            jewelry.append(_article_if_singular(g(field)))
-    if g("watch_type"):
-        watch = g("watch_type")
-        jewelry.append(_an(watch, "" if "watch" in watch else "watch"))
-    if g("nails"):
-        jewelry.append(f"{g('nails')} nails" if "nail" not in g("nails") else g("nails"))
-    if jewelry:
-        sentences.append(f"{subj} {has} " + _join(_dedupe(jewelry)))
-
-    # --- The head, for a masked character -------------------------------
-    # BEFORE the clothing, and in its own sentence. Until 0.90.0 the mask was
-    # comma-appended to the costume string, so it arrived as the last item of a
-    # "He wears ..." garment list -- and the model rendered the garments and
-    # ignored the head. Six entries were reported at once from a render review
-    # (Silent Hill Nurse, The Ghoul, Figrin D'an, Ithorian, Larfleeze, Dexter
-    # Jettster), each rendering as an ordinary person wearing a costume.
-    #
-    # Position is the fix, not wording: leading the description with the head
-    # gives it its own weight instead of making it compete with five garments.
-    # "has" rather than "wears" because a mask slot describes what the head IS
-    # (an alien skull, a bandaged stump), not something worn on top of it.
+    # --- 8. Mask ---------------------------------------------------------
     if mask_text:
         sentences.append(f"{subj} {has} {mask_text}")
 
-    # --- Clothing -------------------------------------------------------
-    # outfit_description already includes shoes/colour/pattern, so the separate
-    # footwear/colour/pattern fields are only voiced when there is no full outfit.
-    clothing = []
-    outfit = g("outfit_description")
-    if outfit:
-        clothing.append(f"{subj} {wears} {outfit}")
-    else:
-        pattern_color = _words(g("clothing_color"), g("clothing_pattern"))
-        if pattern_color:
-            clothing.append(f"{subj} {wears} {pattern_color} clothing")
-        if g("footwear"):
-            clothing.append(f"in {g('footwear')}")
-    if g("bag"):
-        clothing.append(f"carrying {_article_if_singular(g('bag'))}")
-    if g("accessories"):
-        clothing.append(f"accessorized with {_article_if_singular(g('accessories'))}")
-    if clothing:
-        sentences.append(", ".join(clothing))
+    # --- 9. Garb ---------------------------------------------------------
+    garb = g("outfit_description")
+    if garb:
+        worn = [garb]
+        for field, prefix in (("surcoat", ""), ("cloak", ""), ("headgear", ""),
+                              ("girdle", ""), ("armour", ""), ("pawwraps", ""),
+                              ("pawwear", "")):
+            value = g(field)
+            if not value:
+                continue
+            # Do not restate an item the garment phrase already names...
+            pattern = WORN_ITEM_RES.get(field)
+            if pattern is not None and pattern.search(garb):
+                continue
+            if field == "pawwear" and SHOE_RE.search(garb):
+                continue
+            # ...nor one an EARLIER worn item already named. A hooded cloak plus
+            # a deep hood is two hoods: the fields are separate axes, but their
+            # vocabularies overlap, and the garment-phrase check above only ever
+            # looked at the garment.
+            if pattern is not None and any(pattern.search(w) for w in worn[1:]):
+                continue
+            worn.append(value)
+        sentences.append(f"{subj} {wears} {_join(worn)}")
 
-    # --- Pose & held item ----------------------------------------------
-    # held_item is a hidden, preset-only field (a cosplayer's signature prop);
-    # voiced here as "holding <value>", folded into the pose sentence when present.
-    pose, held = g("pose"), g("held_item")
-    if pose and held:
-        sentences.append(f"{subj} {is_v} {pose}, holding {held}")
-    elif pose:
-        sentences.append(f"{subj} {is_v} {pose}")
-    elif held:
-        sentences.append(f"{subj} {is_v} holding {held}")
+    # --- 10. Adornment ----------------------------------------------------
+    adornment = [v for v in (g("medallion"), g("badge"), g("ear_rings"),
+                             g("arm_ring"), g("tail_ring"), g("charm"),
+                             g("piercings")) if v]
+    if adornment:
+        sentences.append(f"{subj} {has} {_join(adornment)}")
 
-    # --- Setting & shot -------------------------------------------------
+    # --- 11. Arms and gear ------------------------------------------------
+    # Never inside the garment list: a weapon buried after five garments is the
+    # exact failure the mask and tattoo sentences exist to avoid.
+    # A canon beast's signature prop IS its weapon when it names one: rendering
+    # the rolled `weapon` beside it gives Matthias a long sword AND the sword of
+    # Martin, which is the same double-render the mask and tattoo sentences
+    # exist to prevent, one clause further down.
+    prop_text = g("prop")
+    prop_is_a_weapon = bool(prop_text and _WEAPON_PROP_RE.search(prop_text))
+    weapon = "" if prop_is_a_weapon else g("weapon")
+    natural = weapon in _NATURAL_WEAPONS
+    arms = [v for v in (weapon, g("sidearm"), g("shield")) if v
+            and v != "no weapon" and not (v == weapon and natural)]
+    if natural:
+        fights = "fight" if gender == "Any" else "fights"
+        clause = f"{subj} {fights} with {weapon}"
+        if arms:
+            clause += f", and {bears} {_join(arms)}"
+        sentences.append(clause)
+    elif arms:
+        sentences.append(f"{subj} {bears} {_join(arms)}")
+    carried = prop_text or g("carried_item")
+    back = g("back_carried")
+    if back == "nothing on the back":
+        back = ""
+    if carried and carried != "nothing in paw":
+        clause = f"{subj} {carries} {carried}"
+        if back:
+            clause += f", with {back}"
+        sentences.append(clause)
+    elif back:
+        sentences.append(f"{subj} {carries} {back}")
+
+    # --- 12. Manner -------------------------------------------------------
+    # The office lands HERE, not as an appositive on the lead. An occupational
+    # noun beside the subject ("an otter, a farmer,") split the render into a
+    # human farmer plus a real otter; at this distance it reads as a fact about
+    # the beast rather than as a second subject.
+    role = g("role")
+    if role and role.lower() not in subject_noun.lower():
+        sentences.append(f"{subj} {is_v} {_a(role)} {role}")
+    if g("temperament"):
+        sentences.append(f"{subj} {is_v} {g('temperament')}")
+    if g("dialect"):
+        sentences.append(f"{subj} {speaks} in {g('dialect')}")
+
+    # --- 13. Pose and scene -----------------------------------------------
+    if g("pose"):
+        sentences.append(f"{subj} {is_v} {g('pose')}")
+
     scene = []
     if g("expression"):
         scene.append(f"{poss} expression is {g('expression')}")
     if g("location"):
         scene.append(f"set in {_location_clause(g('location'))}")
     if g("lighting"):
-        # lighting encodes time-of-day (golden hour / moonlight / midday sun), so the
-        # separate time_of_day field was removed to avoid contradictions; season stands.
         scene.append(f"under {g('lighting')}")
     if g("season"):
         scene.append(f"during {g('season')}")
     if g("shot_type"):
-        # No article: shot_type values vary wildly ("close-up portrait",
-        # "from slightly behind…", "shot through a doorway") and "a/an" + value
-        # reads badly or doubles "shot".
         scene.append(f"the framing is {g('shot_type')}")
     if g("composition"):
         scene.append(f"composed with {g('composition')}")
-    # Skip mood when it merely restates the expression (e.g. expression "confident"
-    # + "confident mood"); expression is the face, mood the scene -- only redundant
-    # when identical.
+    # Skip mood when it merely restates the expression -- expression is the face,
+    # mood the scene, and they are only redundant when identical.
     if g("mood") and g("mood") != g("expression"):
         scene.append(f"with {_a(g('mood'))} {g('mood')} mood")
     if scene:
         sentences.append(_join(scene) if len(scene) > 1 else scene[0])
 
-    # Capitalize each sentence's first letter (0.83.0). The join has always been a plain
-    # ". " and relied on every sentence opening with a pronoun or possessive -- which held
-    # only by luck. Each scene element after the first is a lowercase fragment ("set in",
-    # "under", "during", "the framing is", "composed with", "with a ... mood"), so
-    # whenever `expression` was absent the whole scene sentence rendered lowercase:
-    #
-    #     "He is standing with feet planted wide. set in a retro diner-style kitchen, ..."
-    #
-    # This is LATENT AND PRE-0.83.0 -- locking `expression` to "None" reproduces it in
-    # every prior release. Suppressing `expression` under a full mask merely made it
-    # common (~200 masked entries) instead of rare, and the preview pass caught it.
-    # Fixed at the join so the whole CLASS is closed rather than the one instance: any
-    # future field that opens a sentence is covered. Prose-only, no RNG, and a no-op for
-    # every sentence that already began with a capital.
+    # Capitalize each sentence's first letter. The join is a plain ". " and every
+    # scene element after the first is a lowercase fragment ("set in", "under",
+    # "during"), so without this a character with no expression renders the whole
+    # scene sentence lowercase. Fixed at the join so the class is closed rather
+    # than the instance -- any future field that opens a sentence is covered.
     text = ". ".join(
         (s[0].upper() + s[1:]) for s in (s.strip() for s in sentences) if s
     )
     text = (text + ".") if text else ""
+    # A named canon beast IS the beast, so the label is a name and a book rather
+    # than the human pack's "Cosplaying as X:".
     if cosplay_label and text:
-        return f"Cosplaying as {cosplay_label}: {text[0].lower() + text[1:]}"
+        return f"{cosplay_label}: {text}"
     if cosplay_label:
-        return f"Cosplaying as {cosplay_label}."
+        return f"{cosplay_label}."
     return text
 
 
@@ -2440,7 +2499,7 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
 
 
 def _format_json(
-    resolved: dict[str, str], gender: str, hair_color_scope: str, wardrobe: str,
+    resolved: dict[str, str], gender: str, pelt_color_scope: str, wardrobe: str,
     cosplay_label: str | None = None, species: dict | None = None,
     # APPENDED, not inserted -- generate_character calls this positionally, the same
     # rule the engine entry point documents for its own signature.
@@ -2488,7 +2547,7 @@ def _format_json(
             if species.get(key):
                 meta[key] = species[key]
     meta["gender"] = gender
-    meta["hair_color_scope"] = hair_color_scope
+    meta["pelt_color_scope"] = pelt_color_scope
     meta["wardrobe"] = wardrobe
     # Only emitted when actually in play, so an ordinary character's document is
     # byte-identical to previous releases.
@@ -2513,7 +2572,18 @@ def _format_json(
         for slot, value in slots.items():  # any extras keyed outside the canon
             if slot not in anatomy and value:
                 anatomy[slot] = value
-        grouped[_SPECIES_GROUP] = anatomy
+        # MERGE, never replace. In the human pack "Species & Anatomy" was a
+        # synthetic group with no fields of its own, so assigning over it was
+        # safe. It is a real group now -- pelt_color, tail, ears, paws_claws all
+        # live there -- and a blind assignment silently dropped every one of
+        # them from the JSON while the prose still described them. The slot
+        # names cannot collide with the field names (head/eyes/integument vs
+        # pelt_color/tail/...), so the merge is unambiguous; slots go last
+        # because they are the more specific statement.
+        existing = grouped.get(_SPECIES_GROUP) or OrderedDict()
+        merged: "OrderedDict[str, str]" = OrderedDict(existing)
+        merged.update(anatomy)
+        grouped[_SPECIES_GROUP] = merged
 
     document: "OrderedDict[str, Any]" = OrderedDict()
     document["_meta"] = meta
@@ -2558,7 +2628,7 @@ def generate_character(
     seed: int,
     gender: str,
     locked: dict[str, str],
-    hair_color_scope: str = "Natural only",
+    pelt_color_scope: str = "Natural only",
     wardrobe: str = "Match gender",
     accessory_density: str = "Balanced",
     location_setting: str = "Any indoor/outdoor",
@@ -2663,17 +2733,28 @@ def generate_character(
     if size_scale != _SIZE_SCALE_AUTO:
         phrase = _SIZE_SCALE_PHRASES.get(size_scale)
         if phrase:
-            locked_clean["height"] = phrase
+            locked_clean["stature"] = phrase
         else:
             print(f"[IdentityForge] Unknown size_scale {size_scale!r}; ignoring. "
                   f"Expected 'Auto' or one of: "
                   f"{', '.join(_SIZE_SCALE_PHRASES)}.")
 
+    # On Auto, the SPECIES supplies the tier. A badger is towering and a shrew is
+    # tiny whatever the control says, and the scene has to be able to show it --
+    # a Badger Lord in an extreme close-up reads as an ordinary beast.
+    #
+    # This keeps the control itself manual-only and therefore bias-free by
+    # construction, which is the invariant the docstring above promises: nothing
+    # is ever DRAWN from the tier pool. What changed is that the species field --
+    # which IS drawn, from a pool the user can see and lock -- now carries the
+    # scale, which is where it belongs.
+    effective_scale = size_scale if size_scale != _SIZE_SCALE_AUTO else ""
+    if not effective_scale and not character_scale:
+        effective_scale = SCALE_BY_SPECIES.get(locked_clean.get("species", ""), "")
+
     # Which scale, if any, the scene has to be able to show. Empty for ordinary
     # output, so every pool below is untouched unless a scale is genuinely in play.
-    scale_class = _scale_class(
-        size_scale if size_scale != _SIZE_SCALE_AUTO else "", character_scale
-    )
+    scale_class = _scale_class(effective_scale, character_scale)
 
     # "Any" gender resolves to a concrete man or woman per seed so the person is
     # coherent: the gender gate and randomizer below then draw from a single
@@ -2728,7 +2809,7 @@ def generate_character(
               f"'{gender}'; re-randomizing within the {gender} pool.")
 
     resolved = _randomize_fields(
-        locked_clean, gender, hair_color_scope, accessory_density, location_setting, rng,
+        locked_clean, gender, pelt_color_scope, accessory_density, location_setting, rng,
         covers_face=covers_face, covers_body=covers_body, covers_hair=covers_hair,
         scale_class=scale_class,
     )
@@ -2759,19 +2840,28 @@ def generate_character(
         # picking the garment and composing around it. Parking the raw garment in
         # `resolved` first is what lets the deferred draw see it.
         resolved["outfit_description"] = garment or ""
-        _resolve_deferred_fields(resolved, gender, accessory_density, rng)
+        _resolve_deferred_fields(resolved, gender, accessory_density, rng,
+                                 presentation)
         resolved["outfit_description"] = (
             _compose_outfit_clause(garment, resolved, set(locked_clean))
             if garment else garment
         )
     else:
-        for field in ("outfit_style", "footwear", "clothing_color", "clothing_pattern"):
-            resolved.pop(field, None)
+        # A lock beats the drop, the same way a lock beats a guard in
+        # _compose_outfit_clause. An archetype or canon beast supplies a
+        # finished costume and no garb fields, so the pop is what keeps the JSON
+        # from contradicting the prose. A VAULT RECALL supplies both -- the
+        # costume string and the fields that composed it -- and popping those
+        # made a recalled beast fail to round-trip.
+        for field in ("garb_style", "pawwear", "garb_color", "garb_fabric"):
+            if field not in locked_clean:
+                resolved.pop(field, None)
         # A preset costume is already a finished outfit string, so the deferred
         # fields can gate on it directly. legwear is suppressed for costumes further
         # down (_COSTUME_SUPPRESSED_EXTRAS); tattoo_placement still resolves, because
         # ink under a costume is coherent.
-        _resolve_deferred_fields(resolved, gender, accessory_density, rng)
+        _resolve_deferred_fields(resolved, gender, accessory_density, rng,
+                                 presentation)
 
     # The outfit is final at last, so the pose gate can finally see it -- inside the
     # randomize loop a *generated* costume does not exist yet. Free unless the drawn
@@ -2882,7 +2972,7 @@ def generate_character(
     if (resolved.get("location") in STUDIO_BACKDROPS
             and "lighting" not in locked_clean
             and not _is_absent(resolved.get("lighting"))):
-        resolved["lighting"] = "soft studio three-point lighting"
+        resolved["lighting"] = "high key bright even lighting"
 
     # A full mask / helmet hides the face: drop the now-irrelevant face, hair and
     # makeup fields so neither prose nor JSON describes a face that contradicts
@@ -2910,19 +3000,20 @@ def generate_character(
     # Widget locks win here for the same reason, and on the same evidence.
     if covers_hair:
         for field in list(resolved):
-            if (FIELD_DEFINITIONS.get(field, {}).get("group") in _CONCEALED_HAIR_GROUPS
+            if ((FIELD_DEFINITIONS.get(field, {}).get("group") in _CONCEALED_HAIR_GROUPS
+                    or field in _CONCEALED_HAIR_FIELDS)
                     and field not in widget_locked):
                 resolved.pop(field, None)
 
-    # A "bald" hair_length (locked or randomly drawn from the male pool) is
-    # scalp-only: drop the randomized scalp-hair fields so no "bald wavy auburn
-    # hair, high ponytail" contradiction renders. An explicitly locked scalp
-    # field survives with the usual locked-wins semantics (like constraints).
-    # facial_hair is untouched either way (bald + beard is natural).
-    if resolved.get("hair_length") == "bald":
-        for field in _BALD_SCALP_FIELDS:
-            if field not in locked_clean:
-                resolved.pop(field, None)
+    # Synthesize a species payload from the resolved `species` FIELD when no
+    # Creature node supplied one. This is what makes a bare IdentityForge node
+    # produce an otter instead of a generic "beast": it builds exactly the dict
+    # shape the Creature node emits, so `_species_subject` and the anatomy
+    # weaving in `_format_prose` render it with no second code path.
+    #
+    # A wired Creature node wins outright -- it is the more specific statement,
+    # and it is how hybrids, monsters and one-offs are expressed.
+    species = _species_from_field(resolved, species)
 
     # A creature form suppresses the human fields it replaces — generalizing the
     # covers_face mechanism. The two unions naturally: a masked cosplayer + an
@@ -2965,7 +3056,7 @@ def generate_character(
     # field that merely randomized to nothing is not a decision worth restoring.
     omitted = sorted(name for name, value in locked_clean.items() if value == "None")
     json_output = _format_json(
-        resolved, gender, hair_color_scope, wardrobe, cosplay_label, species,
+        resolved, gender, pelt_color_scope, wardrobe, cosplay_label, species,
         covers_face=covers_face, covers_body=covers_body, covers_hair=covers_hair,
         mask_text=mask_text,
         # The tier actually in force: the widget overrides a wired character's own,
@@ -3035,7 +3126,7 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
             # is an explicit defer-to-the-preset sentinel, and `execute` reads it
             # back out of the parsed document by name.
             #
-            # `hair_color_scope` was copied here too until 0.91.1 and never
+            # `pelt_color_scope` was copied here too until 0.91.1 and never
             # arrived: `execute` builds `archetype_locked` with `name not in
             # _CONTROL_FIELDS`, which drops it before the engine sees it (measured:
             # an upstream "Full spectrum" left 0/200 seeds with a fantasy shade).
@@ -3118,11 +3209,24 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
                         species[list_key] = [v for v in raw_list if isinstance(v, str)]
             continue
         if key == _SPECIES_GROUP:
-            # Anatomy slots: capture the whole group verbatim under the reserved
-            # species key (its slot names are not FIELD_DEFINITIONS fields, so the
-            # generic group-flatten below would otherwise scatter and drop them).
+            # This group holds BOTH real fields (pelt_color, tail, ears,
+            # paws_claws) and free-form anatomy slots (head, integument, wings),
+            # so it has to be split rather than swallowed whole.
+            #
+            # In the human pack the group had no fields at all and capturing it
+            # verbatim was safe. It is populated now, and swallowing it meant a
+            # vault recall parsed pelt_color as an anatomy slot instead of a
+            # field lock -- so the pelt regrew at random on every recall while
+            # the JSON looked correct.
             if isinstance(value, dict):
-                slots = {k: v for k, v in value.items() if isinstance(v, str) and v}
+                slots = {}
+                for slot, text in value.items():
+                    if not isinstance(text, str) or not text:
+                        continue
+                    if slot in FIELD_DEFINITIONS:
+                        flat[slot] = text
+                    else:
+                        slots[slot] = text
                 if slots:
                     species = flat.setdefault(_SPECIES_KEY, {})
                     species["slots"] = {**species.get("slots", {}), **slots}
@@ -3212,7 +3316,7 @@ if _COMFY_AVAILABLE:
                             "scale, so you can make any character giant or tiny.",
                 ),
                 io.Combo.Input(
-                    "hair_color_scope",
+                    "pelt_color_scope",
                     options=["Natural only", "Full spectrum"],
                     default="Natural only",
                     tooltip="Defaults to realistic hair colours; choose 'Full spectrum' "
@@ -3302,7 +3406,7 @@ if _COMFY_AVAILABLE:
 
             return io.Schema(
                 node_id="IdentityForge",
-                display_name="Identity Forge",
+                display_name="Redwall Forge",
                 category="conditioning/character",
                 description="Randomize a detailed character description across many "
                             "lockable fields with a constraint engine, producing "
@@ -3347,7 +3451,7 @@ if _COMFY_AVAILABLE:
             if gender not in _SUBJ:
                 gender = "Any"
 
-            hair_color_scope = kwargs.get("hair_color_scope", "Natural only")
+            pelt_color_scope = kwargs.get("pelt_color_scope", "Natural only")
             wardrobe = kwargs.get("wardrobe", "Match gender")
             accessory_density = kwargs.get("accessory_density", "Balanced")
             location_setting = kwargs.get("location_setting", "Any indoor/outdoor")
@@ -3390,7 +3494,7 @@ if _COMFY_AVAILABLE:
             )
 
             prose, json_output = generate_character(
-                seed, gender, locked, hair_color_scope, wardrobe,
+                seed, gender, locked, pelt_color_scope, wardrobe,
                 accessory_density, location_setting, cosplay_label, covers_face,
                 covers_body, covers_hair, modifiers, species, gender_variants,
                 kwargs.get("size_scale", _SIZE_SCALE_AUTO),

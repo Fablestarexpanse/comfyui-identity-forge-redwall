@@ -1,23 +1,26 @@
 [project]
-name = "comfyui-identity-forge"
-version = "0.92.0"
-description = "A character creator and person generator for ComfyUI. Build a believable, coherent person from dropdowns - a constraint engine keeps every trait sensible and a seed makes any result reproducible. Optional preset nodes layer on themed archetypes, a creature/monster/alien form with slot-by-slot hybridization, per-element style modifiers, and a cosplay layer whose characters each ship a hand-written, canon-checked visual description - garments, colours, masks, markings, signature props - so the look renders on any checkpoint. Plus a studio/solid backdrop mode, a save/load character vault, and dual prose/JSON output."
+name = "comfyui-redwall-forge"
+version = "1.0.2"
+description = "A woodland-beast character creator for ComfyUI, set in the world of Redwall. Build a coherent beast from dropdowns - species, seasons of age, pelt, allegiance, garb, weapon and dialect - with a constraint engine that keeps every trait sensible (no mouse swinging a badger's battleaxe, no vermin wearing an Abbey habit) and a seed that makes any result reproducible. Optional preset nodes layer on Redwall roles, a species/hybrid form with slot-by-slot anatomy, per-element style modifiers, and a canon layer whose named beasts each ship a hand-written, book-checked visual description. Plus a save/load character vault and dual prose/JSON output."
 license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.10"
-keywords = ["comfyui", "character", "character creator", "character generator", "character description", "costume", "canon", "person", "person generator", "portrait", "face", "prompt", "prompt generator", "randomizer", "random", "wildcard", "constraint", "cosplay", "archetype", "creature", "monster", "alien", "anthro", "diversity", "ethnicity", "OC"]
+keywords = ["comfyui", "redwall", "mossflower", "anthro", "anthropomorphic", "woodland", "beast", "furry", "character", "character creator", "character generator", "character description", "canon", "fantasy", "medieval", "prompt", "prompt generator", "randomizer", "random", "wildcard", "constraint", "archetype", "creature", "species", "OC"]
 dependencies = []
 
 [[project.authors]]
 name = "EnragedAntelope"
 
 [project.urls]
-Repository = "https://github.com/EnragedAntelope/comfyui-identity-forge"
-"Bug Tracker" = "https://github.com/EnragedAntelope/comfyui-identity-forge/issues"
+Repository = "https://github.com/Fablestarexpanse/comfyui-identity-forge-Chatbot_Edition"
+"Bug Tracker" = "https://github.com/Fablestarexpanse/comfyui-identity-forge-Chatbot_Edition/issues"
 
 [tool.comfy]
+# PublisherId is still upstream's. Registry publishing is gated in
+# .github/workflows/publish_action.yml on repository_owner == 'EnragedAntelope',
+# so this fork never fires it. Set your own registry id here before publishing.
 PublisherId = "enragedantelope"
-DisplayName = "Identity Forge"
+DisplayName = "Redwall Forge"
 requires-comfyui = ">=0.25.0"
 
 [tool.ruff.lint.per-file-ignores]

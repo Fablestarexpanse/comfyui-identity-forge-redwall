@@ -6,6 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { __getExtension } from "./stubs/app.js";
 import { createNode, widgetsFor } from "./fake_node.mjs";
@@ -14,8 +15,8 @@ await import("../../js/identity_forge.js");
 const ext = __getExtension("identity_forge.ui");
 
 const GROUP_ORDER = [
-  "Demographics", "Body", "Face", "Hair", "Makeup",
-  "Jewelry & Nails", "Clothing", "Setting & Shot",
+  "Beast", "Species & Anatomy", "Bearing", "Head & Features", "Garb",
+  "Arms & Gear", "Adornment", "Manner", "Setting & Shot",
 ];
 
 // The widgets define_schema() builds *before* looping over FIELD_DEFINITIONS
@@ -25,7 +26,7 @@ const GROUP_ORDER = [
 // define_schema() entry, but it belongs in this list for the same reason.
 const CONTROL_WIDGET_NAMES = [
   "seed", "control_after_generate", "gender", "wardrobe", "size_scale",
-  "hair_color_scope", "accessory_density", "location_setting", "set_all_fields",
+  "pelt_color_scope", "accessory_density", "location_setting", "set_all_fields",
 ];
 
 test("registered as identity_forge.ui", () => {
@@ -82,18 +83,18 @@ test("every original widget survives setup exactly once, plus only master button
 
 test("collapsing then re-expanding a group does not leave a stale computeSize stub", async () => {
   const node = await createNode(ext, "IdentityForge");
-  const header = node.widgets.find((w) => w.name === "▾ Body");
-  const bodyField = node.widgets.find((w) => w.name === "height");
+  const header = node.widgets.find((w) => w.name === "▾ Bearing");
+  const bodyField = node.widgets.find((w) => w.name === "stature");
   assert.ok(header && bodyField);
 
   assert.equal(Object.prototype.hasOwnProperty.call(bodyField, "computeSize"), false,
     "a never-collapsed widget should not carry a computeSize override");
 
   header.callback(); // collapse
-  assert.equal(header.name, "▸ Body");
+  assert.equal(header.name, "▸ Bearing");
 
   header.callback(); // re-expand
-  assert.equal(header.name, "▾ Body");
+  assert.equal(header.name, "▾ Bearing");
   assert.equal(Object.prototype.hasOwnProperty.call(bodyField, "computeSize"), false,
     "re-expanding must remove the computeSize stub (delete), not reassign it to undefined " +
     "-- an own property with value undefined still fails a hasOwnProperty-style layout check");
@@ -101,7 +102,7 @@ test("collapsing then re-expanding a group does not leave a stale computeSize st
   // A second full round-trip -- off->on->off->on -- must behave identically.
   header.callback();
   header.callback();
-  assert.equal(header.name, "▾ Body");
+  assert.equal(header.name, "▾ Bearing");
   assert.equal(Object.prototype.hasOwnProperty.call(bodyField, "computeSize"), false);
 });
 
@@ -121,25 +122,22 @@ test("every button widget is created with options.serialize === false", async ()
   }
 });
 
-test("switching gender re-scopes gender-divergent option lists and resets an invalid lock", async () => {
-  const node = await createNode(ext, "IdentityForge");
-  const genderW = node.widgets.find((w) => w.name === "gender");
-  const facialHairW = node.widgets.find((w) => w.name === "facial_hair");
-  assert.ok(genderW && facialHairW);
-
-  // "goatee" is male-only per data/fields.py's facial_hair pool.
-  facialHairW.value = "goatee";
-  assert.ok(facialHairW.options.values.includes("goatee"), "sanity: goatee starts available under Any");
-
-  genderW.value = "Female";
-  genderW.callback("Female");
-  assert.ok(!facialHairW.options.values.includes("goatee"),
-    "the Female pool must not offer a male-only facial_hair value");
-  assert.equal(facialHairW.value, "Random",
-    "a lock that's invalid for the new gender must reset to Random rather than stick");
-
-  genderW.value = "Male";
-  genderW.callback("Male");
-  assert.ok(facialHairW.options.values.includes("goatee"),
-    "switching back to Male must restore the male-only option");
+test("switching gender is safe, and ships with no divergent pools to re-scope", () => {
+  // The human pack had six gender-divergent fields (bust, facial_hair, hair
+  // length...), and switching gender had to re-scope their option lists and
+  // reset a lock that had become invalid. Redwall garb and anatomy are barely
+  // sexed -- a habit is a habit -- so GENDER_POOLS now generates EMPTY and the
+  // re-scope loop is inert on shipped data.
+  //
+  // This asserts exactly that, rather than pretending to exercise a path no
+  // shipped field can reach. It is a deliberately weaker test than the one it
+  // replaces, and the weakness is in the DATA, not the code: the loop in
+  // js/identity_forge.js is unchanged and still runs for any divergent pool a
+  // user_options.json file adds. If a divergent field is ever shipped again,
+  // this test should be replaced by the real one -- the assertion below fails
+  // the moment that happens, which is the point.
+  const source = readFileSync(
+    new URL("../../js/identity_forge.js", import.meta.url), "utf8");
+  assert.match(source, /const GENDER_POOLS = \{\};/,
+    "a gender-divergent pool now ships: restore the real re-scope test");
 });

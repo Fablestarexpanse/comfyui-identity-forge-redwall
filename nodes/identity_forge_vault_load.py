@@ -103,6 +103,34 @@ def list_characters(vault_root: Path | str) -> list[dict[str, Any]]:
             if _is_entry(p)]
 
 
+#: Fields that existed only in the pre-1.0.0 human schema. Their presence is a
+#: reliable tell: no Redwall document can contain them, and every human one
+#: contains at least ``ethnicity``.
+_PRE_PIVOT_FIELDS: frozenset[str] = frozenset(
+    {"ethnicity", "skin_tone", "hair_color", "hair_length", "makeup_style"})
+
+
+def _is_pre_pivot(character_json: str) -> bool:
+    """True when a stored document was written by the human generator.
+
+    Checked on the FIELDS rather than on a version stamp, because the vault
+    never stored one -- and adding a stamp now would not help the entries that
+    already exist, which are exactly the ones this has to catch.
+    """
+    try:
+        document = json.loads(character_json)
+    except (ValueError, TypeError):
+        return False
+    if not isinstance(document, dict):
+        return False
+    for group, fields in document.items():
+        if group == "_meta" or not isinstance(fields, dict):
+            continue
+        if _PRE_PIVOT_FIELDS & set(fields):
+            return True
+    return False
+
+
 def load_character(vault_root: Path | str, name: str) -> tuple[str, str]:
     """Return ``(character_json, prompt_text)`` for ``name``.
 
@@ -116,6 +144,17 @@ def load_character(vault_root: Path | str, name: str) -> tuple[str, str]:
     if not _is_entry(entry):
         return "{}", ""
     character_json = (entry / _CHARACTER_FILE).read_text(encoding="utf-8")
+    if _is_pre_pivot(character_json):
+        # Refuse rather than half-load. A pre-1.0.0 entry describes a human --
+        # ethnicity, skin tone, hair -- and none of those are fields any more.
+        # Passing it through would drop every one of them silently and roll a
+        # random beast in their place, which looks like the vault working.
+        print(f"[IdentityForgeVaultLoad] '{name}' was saved by a pre-1.0.0 "
+              f"release, when this pack generated humans. Its fields "
+              f"(ethnicity, skin tone, hair) no longer exist, so it cannot be "
+              f"recalled as a Redwall beast. Delete it, or keep it and pin the "
+              f"pack to 0.92.0.")
+        return "{}", ""
     try:
         prompt_text = (entry / _PROMPT_FILE).read_text(encoding="utf-8")
     except OSError:
@@ -182,7 +221,7 @@ if _COMFY_AVAILABLE:
             names = list_character_names(_vault_root()) or [_NO_CHARACTERS]
             return io.Schema(
                 node_id="IdentityForgeVaultLoad",
-                display_name="Identity Forge Vault Load",
+                display_name="Redwall Forge Vault Load",
                 category="conditioning/character",
                 description=(
                     "Recall a character saved with Identity Forge Vault Save and emit it as "

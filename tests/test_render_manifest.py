@@ -70,14 +70,14 @@ class CheckPassesTests(unittest.TestCase):
 
 class EntryHashTests(unittest.TestCase):
     def test_hash_is_stable_across_calls(self) -> None:
-        first = render_gallery.entry_hash("cosplay", "2B")
-        second = render_gallery.entry_hash("cosplay", "2B")
+        first = render_gallery.entry_hash("cosplay", "Matthias")
+        second = render_gallery.entry_hash("cosplay", "Matthias")
         self.assertEqual(first, second)
 
     def test_hash_changes_when_a_costume_string_changes(self) -> None:
         from data.cosplayers import COSPLAYERS
 
-        name = "2B"
+        name = "Matthias"
         before = render_gallery.entry_hash("cosplay", name)
         original = COSPLAYERS[name]["costume"]
         try:

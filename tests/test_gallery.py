@@ -343,9 +343,15 @@ class FilesystemUnsafeNameTests(unittest.TestCase):
     def test_manifest_pairs_a_slash_entry_with_its_stripped_file(self):
         """End to end, through the real manifest builder."""
         mod = load("archetypes", "build_manifest")
-        target = next((n for n in mod.entry_names() if "/" in n), None)
-        self.assertIsNotNone(target, "archetype roster no longer has a slash entry; "
-                                     "point this test at another unsafe character")
+        # Inject the hazard rather than hoping the roster still contains one.
+        # It used to look for a shipped name with a "/" in it, which meant the
+        # day that entry was renamed the test quietly stopped testing anything.
+        target = "Guosim Log-a-Log / Skipper"
+        real_names, real_meta = mod.entry_names, mod.entry_meta
+        mod.entry_names = lambda: [*real_names(), target]
+        mod.entry_meta = lambda n: ({} if n == target else real_meta(n))
+        self.addCleanup(setattr, mod, "entry_meta", real_meta)
+        self.addCleanup(setattr, mod, "entry_names", real_names)
         with tempfile.TemporaryDirectory() as tmp:
             images = Path(tmp) / "images"
             images.mkdir()
@@ -366,7 +372,11 @@ class FilesystemUnsafeNameTests(unittest.TestCase):
         """
         pub = load("archetypes", "publish")
         bm = load("archetypes", "build_manifest")
-        target = next(n for n in bm.entry_names() if "/" in n)
+        # Injected, not discovered -- see the sibling test.
+        target = "Guosim Log-a-Log / Skipper"
+        real_names = bm.entry_names
+        bm.entry_names = lambda: [*real_names(), target]
+        self.addCleanup(setattr, bm, "entry_names", real_names)
         with tempfile.TemporaryDirectory() as tmp:
             images = Path(tmp)
             (images / f"{target.replace('/', ' ')}.jpeg").write_bytes(b"x")

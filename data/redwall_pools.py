@@ -1,0 +1,1290 @@
+"""Redwall option pools — the domain half of the pivot.
+
+Authored in Phase 3 and deliberately **unwired**: nothing imports this module
+until the Phase 4 schema reset folds these lists into ``FIELD_DEFINITIONS``.
+Keeping it separate means the pools can be written, reviewed and shape-tested
+while the human generator still ships and its whole test suite still passes.
+See ``docs/redwall-pivot.md``.
+
+Everything here is a flat list of prose-ready strings, because that is what the
+engine's option pools are: a value is dropped verbatim into a sentence. Two
+conventions the engine relies on, carried over from ``data/fields.py``:
+
+* **No leading article.** The prose layer computes "a"/"an" from the value
+  (``_a``/``_an`` in ``nodes/identity_forge.py``), so a baked-in article either
+  doubles up or disagrees.
+* **No trailing punctuation, plain ASCII.** ``tests/validate_data.py`` enforces
+  both on the garment corpus and will enforce them here after Phase 4.
+
+Where a pool feeds a *family-weighted* field (``FIELD_FAMILIES``), it is written
+as an ``OrderedDict`` of families rather than a flat list. The engine picks a
+family first and then a variant inside it, so the family split — not the raw
+value count — is what controls how often a value shows up. Splitting one family
+into two therefore changes the odds for everything, which is why the groupings
+below are by *kind of place* or *kind of thing* rather than by size.
+"""
+from __future__ import annotations
+
+from collections import OrderedDict
+
+# ---------------------------------------------------------------------------
+# Species-adjacent vocabulary
+# ---------------------------------------------------------------------------
+
+#: The seven creature classes, replacing the human pack's Mammals/Birds/Aliens
+#: cut. ``tests/validate_data.py`` requires >= 3 entries per class, so these are
+#: sized to the roster in ``data/species.py``, not to taxonomy.
+CREATURE_CLASSES: tuple[str, ...] = (
+    "Woodlanders",
+    "Riverbeasts",
+    "Warriors of the Mountain",
+    "Birds",
+    "Vermin",
+    "Coldbloods",
+    "Legends & Monsters",
+)
+
+#: Which side of the Redwall moral line a species sits on by default. A named
+#: canon entry may override it (Veil Sixclaw, Blaggut, Romsca), which is exactly
+#: why this is a per-species default and not a hard rule.
+SIDES: tuple[str, ...] = ("goodbeast", "vermin", "wild")
+
+#: Relative size tiers. Redwall scale is real and load-bearing — a badger beside
+#: a Dibbun is the whole visual joke of half the books — so these map onto the
+#: engine's existing ``size_scale`` machinery rather than being decorative.
+SCALE_TIERS: tuple[str, ...] = ("tiny", "small", "middling", "large", "towering")
+
+# ---------------------------------------------------------------------------
+# Beast group
+# ---------------------------------------------------------------------------
+
+#: Redwall counts age in seasons, four to the year. The pool skews young-to-
+#: middling because that is where the books live; "of ninety seasons" is an
+#: elder, not a curiosity.
+AGE_SEASONS: tuple[str, ...] = (
+    "two", "three", "four", "six", "eight", "ten", "twelve", "fourteen",
+    "sixteen", "eighteen", "twenty", "twenty-four", "twenty-eight", "thirty",
+    "thirty-four", "forty", "forty-six", "fifty", "sixty", "seventy", "ninety",
+)
+
+LIFE_STAGES: tuple[str, ...] = (
+    "Dibbun", "young", "full-grown", "seasoned", "elder",
+)
+
+#: Which life stages a season count is coherent with. The engine gates one on
+#: the other so a "Dibbun of seventy seasons" cannot roll.
+SEASONS_BY_LIFE_STAGE: dict[str, tuple[str, ...]] = {
+    "Dibbun": ("two", "three", "four", "six"),
+    "young": ("eight", "ten", "twelve", "fourteen", "sixteen"),
+    "full-grown": ("eighteen", "twenty", "twenty-four", "twenty-eight", "thirty"),
+    "seasoned": ("thirty-four", "forty", "forty-six", "fifty"),
+    "elder": ("sixty", "seventy", "ninety"),
+}
+
+ALLEGIANCES: tuple[str, ...] = (
+    "Redwall Abbey",
+    "Mossflower woodlander",
+    "the Long Patrol",
+    "Salamandastron",
+    "the Guosim shrews",
+    "an otter holt",
+    "the Sparra tribe",
+    "a squirrel treetop clan",
+    "a mole crew",
+    "a searat crew",
+    "a corsair ship",
+    "a vermin horde",
+    "a Juska tribe",
+    "a Northlands warband",
+    "masterless",
+)
+
+HOMELANDS: tuple[str, ...] = (
+    "Mossflower Wood",
+    "Redwall Abbey",
+    "the Northlands",
+    "the Western Plains",
+    "Salamandastron",
+    "the eastern shore",
+    "the Great Inland Lake",
+    "Southsward",
+    "the Green Isle",
+    "Loamhedge",
+    "the River Moss",
+    "the far seas",
+)
+
+#: Speech register. Rendered as its own short sentence rather than folded into a
+#: feature list: a t2i model ignores it, but the JSON output feeds LLM chains
+#: where a mole who does not speak molespeech is immediately wrong.
+DIALECTS: tuple[str, ...] = (
+    "plain Abbey speech",
+    "broad molespeech",
+    "hare regimental speech",
+    "Guosim shrew bluster",
+    "Sparra clipped speech",
+    "otter riverbank drawl",
+    "searat cant",
+    "a Northlands growl",
+    "coarse vermin snarl",
+    "old formal Abbey diction",
+)
+
+ROLES: tuple[str, ...] = (
+    # Abbey offices
+    "Abbot", "Abbess", "Abbey Champion", "Recorder", "Friar", "Cellarhog",
+    "Infirmary Keeper", "Gatekeeper", "Bellringer", "Abbey Dibbun",
+    # Woodland and clan
+    "Foremole", "Skipper of Otters", "Guosim Log-a-Log", "treetop scout",
+    "hedgehog wanderer", "travelling bard",
+    # Mountain and Patrol
+    "Badger Lord", "Badger Mother", "Long Patrol Colonel", "Long Patrol runner",
+    "galloper", "mountain forge-smith",
+    # Vermin
+    "vermin warlord", "horde captain", "searat corsair", "slavemaster",
+    "vermin seer", "tracker", "assassin",
+    # Unaligned
+    "wanderer", "healer", "cook", "farmer", "fisher", "warrior",
+)
+
+TEMPERAMENTS: tuple[str, ...] = (
+    "steady and kind", "quick-tempered", "sly", "brave to a fault", "cautious",
+    "cheerful", "gruff but warm", "solemn", "greedy", "cruel", "wary",
+    "boisterous", "gentle", "cunning", "loyal", "reckless", "patient",
+    "vain", "melancholy", "iron-willed",
+)
+
+# ---------------------------------------------------------------------------
+# Species & Anatomy group
+# ---------------------------------------------------------------------------
+
+#: Pelt colours. The engine's existing "material noun" escape hatch matches a
+#: value ending in skin/fur/scales/hide, so anything here that is a bare colour
+#: gets " fur" supplied by the prose layer and anything ending in a material
+#: noun is left alone. Both forms are deliberately present.
+PELT_COLORS: tuple[str, ...] = (
+    "warm brown", "dark brown", "russet brown", "chestnut", "sandy fawn",
+    "golden brown", "dusty grey", "slate grey", "smoke grey", "iron grey",
+    "silver grey", "coal black", "sooty black", "snow white", "cream",
+    "pale gold", "foxy red", "rust red", "ginger", "tawny", "umber",
+    "grizzled grey-and-brown", "salt-and-pepper", "black-and-white",
+    "filthy grey-brown", "sea-bleached tan", "moss-stained brown",
+    # -- 1.0.2: plumage colours the bird species needed ------------------
+    "kingfisher blue", "bottle green", "bronze-sheened black",
+)
+
+#: Colours that are *not* natural pelt. The Natural-only scope filters these
+#: out; Full spectrum lets them through. Marlfox dye, Doomwyte paint, a
+#: Juska tribe's markings.
+UNNATURAL_PELT_COLORS: tuple[str, ...] = (
+    "dyed woad blue", "dyed blood red", "chalk white", "ochre-daubed",
+    "soot-blackened", "tattooed green", "ash grey and dyed", "verdigris green",
+)
+
+PELT_PATTERNS: tuple[str, ...] = (
+    "no pattern", "banded", "brindled", "piebald", "dark-tipped",
+    "pale-bellied", "streaked along the flanks", "mottled", "frost-tipped",
+    "white-blazed at the chest", "dark-stockinged on all four paws",
+    "dark-masked across the eyes", "ticked with silver",
+    "roan-flecked", "barred along the back", "pale-ringed at the throat",
+    "dappled", "grizzled at the shoulders", "dark-saddled across the back",
+    "one white forepaw", "faintly striped", "sun-bleached along the spine",
+)
+
+PELT_CONDITIONS: tuple[str, ...] = (
+    "sleek and well-kept", "glossy", "thick and winter-heavy", "roughened",
+    "weather-beaten", "matted", "scruffy", "battle-worn", "sea-salted",
+    "dust-dulled", "silky", "patchy with age",
+    "rain-plastered", "singed along one side", "close-cropped", "wind-ruffled",
+    "oiled and gleaming", "smoke-stained", "burr-tangled", "freshly groomed",
+)
+
+MARKINGS: tuple[str, ...] = (
+    # Ear damage lives in EARS, not here: carrying "a notched ear" in both pools
+    # let one beast roll it twice and be described as notch-eared in two
+    # different sentences.
+    "no markings", "an old scar across the muzzle",
+    "a white streak where a wound healed", "a missing eye",
+    "burn scarring along one flank", "clan tattoos on the forearms",
+    "a brand on the shoulder", "warpaint daubed across the face",
+    "a chipped claw", "a crooked, badly-set foreleg",
+    "a bald patch where fur never regrew", "ink-blue tribal whorls on the arms",
+    "a slave brand burned into the shoulder", "a torn and mended lip",
+    "one forepaw missing two claws", "a pale birthmark across the brow",
+    "soot rubbed into the fur in bands", "a knotted rope-scar at the throat",
+    "an eye clouded milky white", "a stump where a tail-tip was taken",
+    "dye-stained paws", "a row of small clan nicks along one arm",
+)
+
+TAILS: tuple[str, ...] = (
+    "a long thin tail", "a thick rudder tail", "a great bushy brush",
+    "a short stub of a tail", "a whip-thin tail", "a curled tail",
+    "a scarred and half-docked tail", "a heavy scaled tail",
+    "a plumed tail carried high", "no tail to speak of",
+    "a ragged, half-chewed brush", "a tail kinked by an old break",
+    "a sleek tapering tail", "a tail thick with winter fur",
+    "a tail bound in cord against the cold", "a stub bandaged at the tip",
+)
+
+EARS: tuple[str, ...] = (
+    "small round ears", "tall upright ears", "long lop ears", "tufted ears",
+    "a notched ear", "ragged torn ears", "close-set folded ears",
+    "wide dish ears that turn to every sound",
+    "one ear permanently cocked", "ears pierced along their whole rim",
+    "short rounded ears set low", "a shredded ear-tip", "silver-frosted ear tufts",
+    "ears laid flat and wary", "one ear half bitten away",
+)
+
+PAWS_CLAWS: tuple[str, ...] = (
+    "neat deft paws", "broad digging claws", "webbed paws", "calloused paws",
+    "long hooked claws", "small nimble paws", "heavy blunt-clawed paws",
+    "scarred and thickened paws",
+    "ink-stained paws", "paws hardened by rope and oar",
+    "soot-blackened paws", "delicate long-fingered paws",
+    "paws bound in strips of linen", "cracked and weather-split paws",
+)
+
+# ---------------------------------------------------------------------------
+# Bearing group
+# ---------------------------------------------------------------------------
+
+BUILDS: tuple[str, ...] = (
+    "slight", "wiry", "lean", "river-lean", "rangy", "sturdy", "solid",
+    "thickset", "broad", "heavy-shouldered", "barrel-chested",
+    "round and comfortable", "gaunt", "stooped", "powerfully built",
+    "whip-thin", "compact and dense", "long-backed", "hollow-chested",
+    "deep-chested", "spare and knotted", "softening at the middle",
+)
+
+STATURES: tuple[str, ...] = (
+    "very small", "small", "short", "middling", "of middling height",
+    "tall", "long-limbed", "towering",
+)
+
+CONDITIONS: tuple[str, ...] = (
+    "soft from Abbey living", "well-fed", "fit", "hard-muscled",
+    "road-worn", "half-starved", "battle-hardened", "stiff with age",
+    "rope-callused", "sea-hardened", "convalescent and thin",
+    "forge-toughened", "winter-lean", "grown heavy and slow",
+)
+
+POSTURES: tuple[str, ...] = (
+    "upright and easy", "stiffly formal", "hunched", "loose and rolling",
+    "coiled and ready", "leaning on a staff", "square-shouldered",
+    "slouching", "wary and half-turned",
+    "head cocked and listening", "weight back on the heels",
+    "shoulders rolled forward", "parade-straight", "restless, never still",
+)
+
+BATTLE_SCARS: tuple[str, ...] = (
+    "no battle scars", "a single old sword scar", "a web of thin blade scars",
+    "deep claw-rakes", "a puckered arrow wound", "burn scarring",
+    "a broken and reset limb", "rope scars from the slave benches",
+    "a spear-wound puckered white", "a long healed slash",
+    "a crosshatch of whip marks", "a crushed and mended shoulder",
+    "an old bite-scar ringed with tooth marks", "powder-burn speckling",
+    "a wound still bound in stained linen", "a scar where fur grows in backwards",
+)
+
+SCAR_PLACEMENTS: tuple[str, ...] = (
+    "across the muzzle", "along one flank", "over the shoulder",
+    "across the chest", "down a forearm", "around the throat",
+    "across the back",
+    "over one eye", "down the length of the tail", "across both paws",
+    "behind one ear", "along the jaw",
+)
+
+# ---------------------------------------------------------------------------
+# Head & Features group
+# ---------------------------------------------------------------------------
+
+MUZZLES: tuple[str, ...] = (
+    "a short blunt muzzle", "a fine tapering muzzle", "a long narrow muzzle",
+    "a broad heavy muzzle", "a sharp pointed snout", "a wide flat snout",
+    "a scarred and crooked muzzle", "a greying muzzle",
+    "a soot-blackened muzzle", "a muzzle white with age",
+    "a short upturned snout", "a heavy jowled muzzle",
+    "a muzzle seamed by an old blade", "a delicate pink-tipped snout",
+    "a broken and badly-set muzzle", "a wet questing snout",
+)
+
+EYE_COLORS: tuple[str, ...] = (
+    "bright black", "dark brown", "hazel", "amber", "gold", "green",
+    "pale green", "grey", "ice blue", "deep blue", "yellow", "red",
+    "one milky blind", "mismatched",
+    "copper", "russet", "pale amber", "storm grey", "near-black",
+    "flecked green-and-gold", "washed-out blue", "orange",
+)
+
+EYE_SHAPES: tuple[str, ...] = (
+    "round and bright", "small and shrewd", "narrow", "wide and dark",
+    "deep-set", "hooded", "slitted", "bulging",
+    "heavy-lidded", "wide-spaced", "close-set", "sharp and quick",
+    "half-closed and lazy", "ringed in pale fur",
+)
+
+BROWS: tuple[str, ...] = (
+    "no marked brow", "heavy brows", "a scarred brow", "pale brow tufts",
+    "dark brow markings", "a permanently furrowed brow",
+    "a single white brow-streak", "thick bristling brows",
+    "one brow split by an old cut", "brows drawn low and level",
+    "fine arched brow markings", "a brow tufted like an owl's",
+    "sun-bleached brow fur", "brows knotted in a permanent scowl",
+)
+
+WHISKERS: tuple[str, ...] = (
+    "no whiskers to speak of", "long white whiskers", "short stiff whiskers",
+    "drooping grey whiskers", "singed whiskers", "sparse whiskers",
+    "a fine spray of silver whiskers", "thick bristling whiskers",
+    "whiskers curled at the ends", "one side of the whiskers burned short",
+    "whiskers stained yellow", "immensely long trailing whiskers",
+    "neat clipped whiskers", "whiskers gone stiff and brittle",
+    "whiskers beaded with river water", "a single crooked whisker",
+)
+
+TEETH: tuple[str, ...] = (
+    "even teeth", "prominent front teeth", "a chipped tooth",
+    "broken yellow teeth", "long stained fangs", "needle-sharp teeth",
+    "worn-down old teeth", "a gap-toothed grin",
+    "one gold-capped tooth", "small neat white teeth",
+    "a snaggled overbite", "teeth filed to points",
+    "a missing eyetooth", "tusks worn smooth with age",
+    "teeth crusted and neglected", "a single long yellowed incisor",
+)
+
+HEAD_SHAPES: tuple[str, ...] = (
+    "a small rounded head", "a narrow wedge of a head", "a broad blunt head",
+    "a heavy square head", "a fine-boned head", "a flat wide head",
+    "a domed forehead over a narrow face", "a long tapering skull",
+    "a blocky scarred head", "a delicate pointed head",
+    "a heavy-browed head", "a neat symmetrical head",
+    "a lopsided head, healed crooked", "a broad-cheeked head",
+)
+
+JAWS: tuple[str, ...] = (
+    "a delicate jaw", "a firm jaw", "a heavy jaw", "a jutting underbite",
+    "a slack jaw", "a scarred jaw",
+    "a lantern jaw", "a jaw wired crooked by an old break",
+    "a narrow receding jaw", "a broad powerful jaw",
+    "a jaw held permanently clenched", "a soft rounded jaw",
+)
+
+# ---------------------------------------------------------------------------
+# Garb group
+# ---------------------------------------------------------------------------
+
+#: Garb styles replace the human pack's 14 contemporary ``outfit_style`` values.
+#: Each one must have a matching bucket in :data:`GARB_DESCRIPTIONS` — the
+#: validator asserts the two agree in both directions.
+GARB_STYLES: tuple[str, ...] = (
+    "Abbey habit",
+    "Abbey working dress",
+    "woodlander homespun",
+    "Guosim kilt",
+    "otter holt rig",
+    "Long Patrol tunic",
+    "Long Patrol field kit",
+    "mountain war dress",
+    "travelling gear",
+    "bardic motley",
+    "vermin rags",
+    "horde war gear",
+    "corsair plunder",
+    "slave rags",
+)
+
+#: Garment corpus per style, split into a female bucket, a male bucket and a
+#: unisex bucket that both draw from. Redwall garb is barely gendered -- a habit
+#: is a habit -- so unisex carries most of the weight.
+#:
+#: **This is a garment-only corpus**, the same contract ``data/fields.py``
+#: documents for ``OUTFIT_DESCRIPTIONS`` and ``tests/validate_data.py`` enforces:
+#:
+#: * **No leading article.** The engine prefixes the colour adjective and then
+#:   articles the whole phrase, so a baked-in "a" produces "a moss-green a habit".
+#: * **No colour word.** Colour is the ``garb_color`` field's axis. A garment that
+#:   names its own hue contradicts the field half the time.
+#: * **Nothing another field owns** -- no belt, girdle or sash (``girdle``), no
+#:   hood, cap or helm (``headgear``), no boots or pawwraps (``pawwear``), no
+#:   cloak or mantle (``cloak``), no mail or breastplate (``armour``), no
+#:   jewellery (the Adornment group). Fabrics *are* allowed and welcome.
+#:
+#: The engine composes: ``{colour adj} {garment}{fabric tail}``
+#:   -> "moss-green habit worn thin at the elbows, in coarse wool"
+GARB_DESCRIPTIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "Abbey habit": {
+        "female": ("long flowing habit", "habit with wide draping sleeves"),
+        "male": ("plain floor-length habit", "heavy habit with deep sleeves"),
+        "unisex": ("homespun habit", "habit worn thin at the elbows",
+                   "habit patched at the hem", "simple ankle-length habit"),
+    },
+    "Abbey working dress": {
+        "female": ("linen shift under a flour-dusted apron",
+                   "short kirtle with rolled sleeves"),
+        "male": ("homespun smock over loose breeches",
+                 "sleeveless shirt and a canvas apron"),
+        "unisex": ("plain tunic under a work apron",
+                   "rolled shirtsleeves and a stained apron",
+                   "short working smock", "patched tunic and breeches"),
+    },
+    "woodlander homespun": {
+        "female": ("woollen dress gathered at the waist", "kirtle over leggings"),
+        "male": ("homespun tunic and breeches", "laced shirt and loose breeches"),
+        "unisex": ("homespun tunic", "tunic with a laced neck",
+                   "patched woollen tunic", "simple tunic and breeches"),
+    },
+    "Guosim kilt": {
+        "female": ("woven kilt and a laced bodice", "short kilt with a pinned shawl"),
+        "male": ("checked kilt and a loose shirt", "kilt worn with a sleeveless shirt"),
+        "unisex": ("woven Guosim kilt", "checked kilt and shirt",
+                   "short river-kilt", "kilt of clan weave"),
+    },
+    "otter holt rig": {
+        "female": ("short kilt of oiled hide and a knotted top",
+                   "river tunic cut off at the knee"),
+        "male": ("bare-chested rig and cut-off breeches",
+                 "brief working wrap and nothing more"),
+        "unisex": ("short hide kilt for the water", "sleeveless river tunic",
+                   "cut-down breeches", "brief oiled working wrap"),
+    },
+    "Long Patrol tunic": {
+        "female": ("smart dress tunic with polished buttons",
+                   "fitted tunic with braid at the shoulder"),
+        "male": ("dress tunic with a stiff collar", "tunic with braid at the cuffs"),
+        "unisex": ("Long Patrol dress tunic", "braided parade tunic",
+                   "tunic with regimental flashes", "smart buttoned tunic"),
+    },
+    "Long Patrol field kit": {
+        "female": ("dusty field tunic", "campaign tunic with the sleeves cut short"),
+        "male": ("mud-stained field tunic", "campaign tunic and breeches"),
+        "unisex": ("travel-stained field tunic", "field tunic and marching breeches",
+                   "campaign tunic worn through at the elbow", "weathered field dress"),
+    },
+    "mountain war dress": {
+        "female": ("heavy battle-kilt and a sleeveless top", "short war-dress"),
+        "male": ("heavy battle-kilt over bare fur", "sleeveless fighting tunic"),
+        "unisex": ("heavy battle-kilt", "short war-dress",
+                   "reinforced fighting tunic", "quilted war tunic"),
+    },
+    "travelling gear": {
+        "female": ("travel dress with a laden pack", "practical skirt and a shoulder pack"),
+        "male": ("travel tunic and breeches with a pack", "road tunic and a heavy pack"),
+        "unisex": ("road-worn travel tunic", "practical travelling clothes and a pack",
+                   "patched road tunic", "sturdy travel dress"),
+    },
+    "bardic motley": {
+        "female": ("patchwork dress hung with small bells",
+                   "mismatched skirt and laced bodice"),
+        "male": ("motley coat in clashing patches",
+                 "patched coat sewn from a dozen cloths"),
+        "unisex": ("patchwork motley", "bell-hung tunic and hose",
+                   "mismatched player's coat", "ragged motley coat"),
+    },
+    "vermin rags": {
+        "female": ("filthy rags", "torn shift under a stolen shawl"),
+        "male": ("greasy rags", "torn vest over bare fur"),
+        "unisex": ("filthy knotted rags", "torn and stinking rags",
+                   "scavenged rags", "ragged wrap of stolen cloth"),
+    },
+    "horde war gear": {
+        "female": ("torn kirtle under scavenged plates", "mismatched war rags"),
+        "male": ("war rags over bare fur", "scavenged fighting gear"),
+        "unisex": ("mismatched scavenged war gear", "battered fighting rags",
+                   "looted war dress", "spiked and fire-scorched war rags"),
+    },
+    "corsair plunder": {
+        "female": ("stolen silk over sailcloth breeches",
+                   "plundered gown cut short for the deck"),
+        "male": ("looted brocade coat over bare fur",
+                 "sailcloth breeches and an open shirt"),
+        "unisex": ("sailcloth breeches and a plundered shirt", "looted coat worn open",
+                   "salt-stiff sailcloth and stolen finery", "stolen finery over sea rags"),
+    },
+    "slave rags": {
+        "female": ("threadbare shift", "rags worn through at the shoulder"),
+        "male": ("threadbare breeches", "torn wrap and galley rags"),
+        "unisex": ("threadbare slave rags", "worn rags",
+                   "rags stiff with salt and sweat", "thin wrap and little else"),
+    },
+}
+
+#: ``garb_color`` value -> the adjective form used in front of a garment phrase.
+#: Every option needs an entry: a missing key silently drops the colour from the
+#: prose, which is the exact bug class the human pack's PALETTE_ADJECTIVES exists
+#: to prevent.
+GARB_COLOR_ADJECTIVES: dict[str, str] = {
+    "undyed": "undyed",
+    "moss green": "moss-green",
+    "forest green": "forest-green",
+    "russet": "russet",
+    "brown": "brown",
+    "dark brown": "dark-brown",
+    "grey": "grey",
+    "charcoal": "charcoal",
+    "black": "black",
+    "cream": "cream",
+    "ochre": "ochre",
+    "rust red": "rust-red",
+    "deep red": "deep-red",
+    "faded blue": "faded-blue",
+    "woad blue": "woad-blue",
+    "mustard": "mustard",
+    "plum": "plum",
+    "sea-bleached": "sea-bleached",
+}
+
+GARB_COLORS: tuple[str, ...] = tuple(GARB_COLOR_ADJECTIVES)
+
+#: ``garb_fabric`` value -> the tail appended after a garment phrase, already
+#: carrying its leading space, or "" to say nothing.
+#:
+#: **Every tail uses "in", never "with"** -- garment phrases often end in their
+#: own "with ..." clause ("habit with wide draping sleeves"), and a stacked
+#: "with" reads "...with wide draping sleeves with coarse wool". Same wart the
+#: human pack's PATTERN_TAILS note describes. ``plain`` is deliberately silent:
+#: it is the default reading of any garment.
+GARB_FABRIC_TAILS: dict[str, str] = {
+    "plain": "",
+    "homespun": " in homespun",
+    "coarse wool": " in coarse wool",
+    "linen": " in linen",
+    "quilted": " in quilted cloth",
+    "oiled hide": " in oiled hide",
+    "tanned leather": " in tanned leather",
+    "sailcloth": " in sailcloth",
+    "ring-mail": " over ring-mail",
+    "patched": " in patched cloth",
+    "embroidered": " in embroidered cloth",
+    "fur-trimmed": " trimmed with fur",
+}
+
+GARB_FABRICS: tuple[str, ...] = tuple(GARB_FABRIC_TAILS)
+
+CLOAKS: tuple[str, ...] = (
+    "no cloak", "a short hooded cloak", "a long travelling cloak",
+    "a fur-trimmed mantle", "a tattered half-cape", "an oiled rain cloak",
+    "a clan-checked plaid", "a heavy war cloak pinned at the shoulder",
+    "a moth-eaten fur mantle", "a short shoulder-cape of oiled hide",
+    "a long cloak lined with rabbit fur", "a ragged blanket worn as a cloak",
+    "a fine embroidered mantle", "a sea-cloak stiff with salt",
+    "a patched grey pilgrim cloak", "a wolfskin thrown across the shoulders",
+    "a cloak of woven reeds", "a hooded mantle of undyed wool",
+)
+
+HEADGEAR: tuple[str, ...] = (
+    "no headgear", "a deep hood", "a woollen cap", "a straw sun hat",
+    "a knotted headscarf", "an iron war-helm", "a battered open helmet",
+    "a circlet of woven willow", "a feathered corsair hat",
+    "a mole's digging cap",
+    "a leather skullcap", "a horned war-helm", "a crown of plaited rushes",
+    "a wide felt travelling hat", "a mail coif", "a bandana knotted at the nape",
+    "a crested parade helm", "a fur-lined winter cap",
+    "a barbute with a narrow eye-slit", "a garland of dried flowers",
+    "a hood thrown back on the shoulders", "a rusted pot worn as a helmet",
+)
+
+PAWWEAR: tuple[str, ...] = (
+    "bare paws", "soft hide pawwraps", "woven grass sandals",
+    "stout travelling boots", "tall sea boots", "studded war boots",
+    "cloth bindings", "a single boot and one bare paw",
+    "clogs of carved beech", "rope-soled slippers",
+    "fur-lined winter boots", "sandals cut from old harness leather",
+    "mud-caked field boots", "worn deck shoes",
+    "buckled marching boots", "felted overshoes",
+)
+
+GIRDLES: tuple[str, ...] = (
+    "no girdle", "a corded rope girdle", "a broad leather belt",
+    "a woven grass girdle", "a studded war belt", "a bright silk sash",
+    "a bandolier of pouches", "a knotted cloth sash",
+    "a belt of linked bronze plates", "a plaited leather cord",
+    "a wide sash wound three times about the waist",
+    "a belt hung with keys", "a harness of crossed straps",
+    "a girdle of braided river-reed", "a scarred war-belt with a great buckle",
+    "a cord strung with small bones", "a sash of stolen brocade",
+    "a plain hemp rope knotted at the hip",
+)
+
+# ---------------------------------------------------------------------------
+# Arms & Gear group
+# ---------------------------------------------------------------------------
+
+#: Weapon families. ``data/species.py`` opts a species into a family by name,
+#: which keeps the 55-entry table readable and guarantees every weapon here is
+#: reachable by at least one species -- an unreachable value is a dead pool
+#: entry the coverage-floor test fails on.
+WEAPON_FAMILIES: dict[str, tuple[str, ...]] = {
+    # Tools that became weapons, which is how most woodlanders arm themselves.
+    "farm": (
+        "a hayfork", "a threshing flail", "a sharpened hoe",
+        "a woodcutter's axe", "an iron-shod walking staff",
+        "a pruning hook on a long haft", "a scythe blade rehafted short",
+        "a cellarer's mallet",
+    ),
+    # Bows and the beasts who draw them.
+    "bow": (
+        "a shortbow", "a hunting bow", "a recurve of horn and yew",
+        "a crossbow of carved beech",
+    ),
+    # Slings, the mouse and shrew weapon of choice.
+    "sling": (
+        "a plaited sling", "a sling of iron shot",
+        "a pouch-sling of river stones",
+    ),
+    # What only a large beast can swing.
+    "heavy": (
+        "a two-handed greatsword", "a bearded axe", "a long-hafted war axe",
+        "a war pick", "a mace of black iron", "a halberd", "a war lance",
+        "a great iron-bound maul",
+    ),
+    # Vermin arms: crude, scavenged, badly kept.
+    "crude": (
+        "a jagged-edged shortsword", "a rusty falchion", "a serrated cutlass",
+        "a knotted rope-club", "a bone dagger",
+        "a shard of black glass on a haft", "a length of chain",
+        "a sharpened iron bar",
+    ),
+    # Vermin arms: cruel by design rather than by neglect.
+    "cruel": (
+        "a barbed trident", "a chain and hook", "a poisoned dart tube",
+        "a spiked flail on a chain", "a many-thonged whip", "a weighted net",
+        "a hooked flesh-rake", "a sickle ground to a needle point",
+    ),
+    # Shipboard weapons, corsair and searat.
+    "naval": (
+        "a boarding axe", "a marlin-spike", "a grappling hook on a line",
+        "a belaying pin", "a barbed harpoon", "a gaff on a short pole",
+    ),
+    # Riverbeast arms.
+    "water": (
+        "a fishing spear", "a boat pole shod with iron", "a barbed harpoon",
+        "an eel-gig of three prongs",
+    ),
+    # Tunnel arms.
+    "dig": ("an iron digging spade", "a pick of hammered iron"),
+    # Weapons that are part of the beast.
+    "natural_bird": ("raking talons", "a heavy beak", "a stooping dive"),
+    "natural_cold": ("venomed fangs", "crushing coils", "a whipping tail"),
+}
+
+#: Weapons authored before the families existed. Kept as their own block so the
+#: originals stay visible next to the additions.
+_CORE_WEAPONS: tuple[str, ...] = (
+    "no weapon", "bare paws",
+    # woodlander
+    "a short sword", "a long sword", "a sling", "a javelin", "a longbow",
+    "a quarterstaff", "a rapier", "a dagger", "a cudgel", "digging claws",
+    "a boat hook", "a hunting spear",
+    # mountain
+    "a sabre", "a battleaxe", "a war hammer", "a double-headed axe",
+    "a great war-club", "a broadsword",
+    # vermin
+    "a cutlass", "a scimitar", "an iron flail", "a poisoned blade",
+    "a boarding pike", "a spiked mace", "a curved dagger", "a whip",
+    "a hooked spear", "throwing knives", "a bolas",
+    # beast-natural
+    "hooked claws", "a heavy beak",
+)
+
+
+def _ordered_unique(*groups: tuple[str, ...]) -> tuple[str, ...]:
+    """Concatenate, preserving first-seen order and dropping repeats."""
+    seen: dict[str, None] = {}
+    for group in groups:
+        for value in group:
+            seen.setdefault(value, None)
+    return tuple(seen)
+
+
+#: The master weapon pool. ``data/species.py`` allow-lists a subset per species
+#: and the complement is generated as exclusion rules, so every value here must
+#: be reachable by at least one species or the pool has a dead entry.
+WEAPONS: tuple[str, ...] = _ordered_unique(
+    _CORE_WEAPONS, *(WEAPON_FAMILIES[k] for k in sorted(WEAPON_FAMILIES)))
+
+SIDEARMS: tuple[str, ...] = (
+    "no sidearm", "a belt dagger", "a skinning knife", "a hand sling",
+    "a throwing dirk", "a short club", "a garrotte cord", "a hidden blade",
+    "a hatchet at the hip", "a pair of throwing spikes",
+    "a bone-handled paring knife", "a weighted cosh",
+    "a boot knife", "a short gutting blade", "a knuckle-duster of cast bronze",
+    "a whittling knife on a thong",
+    # -- 1.0.2 --------------------------------------------------------------
+    "a hooked gutting knife", "a pair of bone stilettos",
+    "a sling-pouch of shot", "a short brass-bound club",
+    "a needle-thin poniard", "a corsair's knuckle-hook",
+    "a sharpened tent-peg", "a chisel worn at the belt",
+    "an awl on a leather loop", "a small hatchet in a back-sheath",
+    "a dart-tube of hollow reed", "a whittled hardwood dirk",
+    "a fish-gutting knife", "a punch-dagger strapped to the paw",
+    "a razor bound in cloth", "a broken blade reground short",
+)
+
+ARMOUR: tuple[str, ...] = (
+    "no armour", "a leather jerkin", "a studded leather jerkin",
+    "a short mail shirt", "ring-mail", "a scavenged breastplate",
+    "banded plate", "a scale corselet", "a padded gambeson",
+    "a boiled-leather cuirass", "a mail shirt worn through at the shoulder",
+    "overlapping bronze scales", "a breastplate beaten from a cook-pot",
+    "shoulder plates lashed on with cord", "a quilted jack sewn with iron rings",
+    "a half-suit of blackened plate", "bark-and-hide armour",
+    "a corselet of stitched horn",
+    # -- 1.0.2 --------------------------------------------------------------
+    "a brigandine of cloth over riveted plates",
+    "lamellar of laced leather plates", "a knee-length mail hauberk",
+    "a jack of plates", "a coat sewn with overlapping tin scraps",
+    "a cuirass of stitched turtle shell", "a mail vest green with age",
+    "a corselet of woven willow withies",
+    "a scale shirt of hammered fish-scale bronze",
+    "a breastplate chased with an Abbey leaf",
+    "mismatched half-armour taken off three dead beasts",
+    "a hide coat sewn with bone plates",
+    "a rusted mail hood and shoulders", "a war-harness of studded straps",
+    "plate greaves and a plain cuirass",
+    "an ill-fitting suit taken off a bigger beast",
+    "a burnished bronze breastplate", "blackened splint armour",
+    "a padded arming coat", "ring-sewn leather",
+    "a hardened clay-and-hide vest", "a shoulder-guard of layered bark",
+    "a corselet of dark green enamelled scales",
+    "a chest-plate beaten flat and left unpolished",
+    "a mail shirt worn under a plain tunic",
+    "a great plate harness sized for a badger",
+)
+
+SHIELDS: tuple[str, ...] = (
+    "no shield", "a small round buckler", "a woven willow shield",
+    "an iron-rimmed round shield", "a battered kite shield",
+    "a scavenged plank shield",
+    "a bark targe", "a shield painted with a clan device",
+    "a heavy oaken shield studded with nails", "a wicker parrying shield",
+    "a shield split and bound with wire", "a bronze-faced round shield",
+    "a shield made from a barrel lid",
+    # -- 1.0.2 --------------------------------------------------------------
+    "a leaf-shaped targe", "a shield of woven reed and hide",
+    "a great tower shield of lashed planks",
+    "a small buckler of hammered tin",
+    "a shield faced with a beast's skull",
+    "a heater shield painted with an Abbey leaf",
+    "a black shield with a red eye daubed on",
+    "a shield of layered bark and pitch",
+    "a warped shield mended with tar", "a hide-covered war-shield",
+    "a shield of turtle shell", "a plundered shield of foreign make",
+    "a shield hung with knotted clan cords",
+)
+
+CARRIED_ITEMS: tuple[str, ...] = (
+    "nothing in paw", "a lantern", "a pilgrim staff", "a rolled scroll",
+    "a wooden bowl", "a flagon of October Ale", "a candied chestnut",
+    "a bunch of herbs", "a coil of rope", "a fishing net", "a hand drum",
+    "a bundle of arrows", "a sack of plunder", "a cracked ship's bell",
+    "a lit torch", "a wheel of cheese", "a clay jar stoppered with wax",
+    "a bound chronicle", "a bird's egg cupped in both paws",
+    "a knotted tally-cord", "a hunk of bread and a wedge of cheese",
+    "a small caged cricket", "a fishing spear", "a wooden practice sword",
+    "a basket of hazelnuts", "a smoking taper", "a folded map of hide",
+)
+
+# ---------------------------------------------------------------------------
+# Adornment group
+# ---------------------------------------------------------------------------
+
+MEDALLIONS: tuple[str, ...] = (
+    "no medallion", "a plain pewter medallion", "an Abbey medallion on a thong",
+    "a warrior's engraved medal", "a carved wooden pendant",
+    "a pierced coin on a cord", "a shell strung on sinew",
+    "a heavy gold locket, plainly stolen",
+    "a bronze torc at the throat", "a badge of office on a chain",
+    "an amber bead on a leather cord", "a flat river stone drilled and hung",
+    "a boar's tooth on a thong", "a silver crescent pendant",
+    "a tarnished medal won long ago", "a clan token of plaited hair",
+    "a tiny iron key worn at the neck", "a pendant of green sea-glass",
+)
+
+EAR_RINGS: tuple[str, ...] = (
+    "no ear-rings", "a single brass ear-ring", "a row of brass rings in one ear",
+    "heavy gold hoops", "a bone toggle through the ear",
+    "a thin silver ring", "notched rings marking kills",
+    "a dangling feather on a wire", "a pair of small copper hoops",
+    "an ear-cuff of hammered bronze", "a single pearl drop",
+    "rings enough to weigh the ear down", "a red bead on a hook",
+)
+
+ARM_RINGS: tuple[str, ...] = (
+    "no arm-ring", "a plain copper arm-ring", "a broad bronze armlet",
+    "twisted silver wire at the wrist", "a leather bracer",
+    "a bracer of scavenged coins",
+    "a wide cuff of studded hide", "a band of plaited grass at the elbow",
+    "an iron manacle never struck off", "a coiled serpent armlet",
+    "bracers scored with tally-marks", "a beaded wrist-cord",
+    "a splint-bracer of bound withies",
+)
+
+TAIL_RINGS: tuple[str, ...] = (
+    "no tail-ring", "a brass ring on the tail", "a beaded tail-braid",
+    "a bone ring at the tail-tip", "cord bindings along the tail",
+    "a silver band near the root of the tail", "a tail bound in dyed thread",
+    "small bells knotted into the tail", "a copper spiral down the tail",
+    "a leather sheath on the tail-tip", "clan beads worked into the brush",
+)
+
+CHARMS: tuple[str, ...] = (
+    "no charm", "a bundle of dried herbs at the belt", "a rat-skull fetish",
+    "a knotted luck-cord", "a smooth river stone on a thong",
+    "a sprig of rowan pinned at the breast", "a string of small bones",
+    "a seer's rattle",
+    "a dried adder's head on a cord", "a pouch of grave-earth",
+    "a lock of another beast's fur", "a hare's foot worn smooth",
+    "a bundle of gull feathers", "a wax seal hung on a ribbon",
+    "a corn dolly tucked in the belt", "a shard of mirror on a thong",
+    "a tiny carved figure of Martin", "a knot of red thread at the wrist",
+)
+
+PIERCINGS: tuple[str, ...] = (
+    "no piercings", "a nose ring", "a pierced lip", "studs along one ear",
+    "a bone pin through the ear",
+    "a ring through the septum", "a row of studs along the brow",
+    "a thorn worn through the ear-tip", "a heavy nose-stud of bronze",
+    "twin rings at the lower lip", "a pierced and ringed nostril",
+)
+
+# ---------------------------------------------------------------------------
+# Setting & Shot group
+# ---------------------------------------------------------------------------
+
+#: Locations, grouped into families because ``location`` is a family-weighted
+#: field: without the split, the Abbey's forty rooms would swamp the eight
+#: Salamandastron ones and every third character would be standing in a kitchen.
+LOCATION_FAMILIES: "OrderedDict[str, dict]" = OrderedDict([
+    ("Abbey interior", {"weight": 5, "variants": [
+        "the Great Hall of Redwall Abbey",
+        "Cavern Hole, warm with firelight",
+        "the Abbey kitchens amid steam and copper",
+        "the Abbey infirmary with its rows of herb jars",
+        "the gatehouse study, buried in scrolls",
+        "the Abbey wine cellars",
+        "the long dormitory under the rafters",
+        "the belfry beneath the Joseph Bell",
+        "the Abbey library",
+        "the tapestry alcove before Martin's likeness",
+        "the refectory at the long trestle tables",
+        "a spiral stair inside the Abbey wall",
+        "the cellarer's store among the barrels",
+        "a narrow Abbey corridor by candlelight",
+        "the Abbey scullery, knee-deep in pots",
+        "a storeroom hung with drying herbs",
+        "the Abbey bathhouse, steam on the stone",
+        "the schoolroom where the Dibbuns are taught",
+        "a shuttered cell above the gate",
+        "the undercroft, cold and vaulted",
+        "the Abbey bakehouse at first light",
+    ]}),
+    ("Abbey grounds", {"weight": 5, "variants": [
+        "the north rampart walltop of Redwall",
+        "the Abbey orchard in full leaf",
+        "the Abbey pond, still and green",
+        "the vegetable beds behind the Abbey",
+        "the great front gates of Redwall",
+        "the Abbey lawns",
+        "the strawberry patch",
+        "the beehives at the orchard edge",
+        "the herb garden",
+        "the Abbey graveyard under the yews",
+        "the walltop steps",
+        "the gatehouse doorway",
+        "the orchard in blossom, petals everywhere",
+        "the well in the Abbey yard",
+        "the south wallgate, half open",
+        "the compost heaps behind the kitchens",
+        "the Abbey pond frozen hard",
+        "a corner of the lawn set for a feast",
+        "the walltop in driving rain",
+    ]}),
+    ("Mossflower Wood", {"weight": 6, "variants": [
+        "a sunlit clearing in Mossflower Wood",
+        "a deep beech grove",
+        "the path through Mossflower, rutted and green",
+        "a ditch beside the woodland path",
+        "a stream ford under alders",
+        "a fallen oak thick with moss",
+        "a bramble tunnel",
+        "the edge of the wood where the fields begin",
+        "a badger's abandoned hollow",
+        "a squirrel drey high in the canopy",
+        "a mole tunnel mouth in a bank",
+        "a hazel thicket",
+        "a fern hollow",
+        "the woods after rain, everything dripping",
+        "a clearing ringed with standing stones",
+        "a charcoal burner's clearing",
+        "an ancient hollow yew",
+        "a woodland pool ringed with kingcups",
+        "a deer track through bracken",
+        "the wood in deep snow",
+        "a lightning-split ash",
+        "a bank of primroses in early spring",
+        "a tangle of blackthorn in flower",
+        "the canopy walkway between two oaks",
+        "a woodcutter's abandoned hut",
+    ]}),
+    ("River and marsh", {"weight": 4, "variants": [
+        "the bank of the River Moss",
+        "a reed bed at the water's edge",
+        "a log raft on slow water",
+        "a weir with white water below",
+        "the marshes, flat and misted",
+        "a willow leaning over the current",
+        "a shingle bar mid-river",
+        "an otter holt entrance below the bank",
+        "a rope ferry crossing",
+        "the Great Inland Lake at dusk",
+        "a stone millrace",
+        "a flooded water-meadow",
+        "a heron's pool at dawn",
+        "the riverbank in spate, brown and roaring",
+        "a fish trap staked in the shallows",
+        "a punt drawn up in the reeds",
+    ]}),
+    ("Salamandastron", {"weight": 3, "variants": [
+        "the forge deep inside Salamandastron",
+        "the Badger Lord's chamber",
+        "a corridor cut through the mountain rock",
+        "the Long Patrol barracks",
+        "the mountain's western gallery above the sea",
+        "the armoury, racked with spears",
+        "the mess hall at Salamandastron",
+        "the mountain's outer steps",
+        "the mountain's beacon platform",
+        "a store cut deep in the rock",
+        "the great map chamber",
+        "a narrow stair down to the sea gate",
+        "the mountain infirmary",
+    ]}),
+    ("Shore and sea", {"weight": 4, "variants": [
+        "the tideline below Salamandastron",
+        "high dunes with the marram blowing",
+        "a beached longboat, ribs to the sky",
+        "the deck of a corsair ship",
+        "a rocky cove at low tide",
+        "a sea cave with the swell booming",
+        "a shingle beach under grey cloud",
+        "the rail of a ship at open sea",
+        "a wrecked hull half-buried in sand",
+        "a cliff path above the breakers",
+        "a tidal pool crowded with anemones",
+        "the shore under a hard frost",
+        "a rope-and-plank jetty",
+        "a corsair ship's crowded hold",
+        "a bonfire on the sand at night",
+        "the strand littered with driftwood",
+    ]}),
+    ("Ruins and vermin ground", {"weight": 4, "variants": [
+        "the ruined nave of St. Ninian's church",
+        "the broken walls of Kotir",
+        "a vermin camp of hide tents",
+        "a warlord's tent hung with trophies",
+        "a slave pit dug into clay",
+        "a rough stockade of sharpened stakes",
+        "a burnt-out farmstead",
+        "the ruins of Loamhedge",
+        "a cave mouth stinking of smoke",
+        "a gibbet at a crossroads",
+        "a collapsed tower half swallowed by ivy",
+        "a torch-lit tunnel under a fortress",
+        "a horde's cookfire ringed with stolen pots",
+        "a pit fighting ring scraped in the dirt",
+        "a watchtower of lashed timber",
+        "an abandoned quarry",
+    ]}),
+    ("Wild country", {"weight": 4, "variants": [
+        "the Western Plains under open sky",
+        "a Northlands moor, heather to the horizon",
+        "a snowbound pass",
+        "a chalk escarpment above the flatlands",
+        "a lonely stone bridge",
+        "an old drove road",
+        "a frozen tarn",
+        "a hillside of gorse in flower",
+        "a bare ridge with the wind up",
+        "a scrubby heath at dusk",
+        "a lonely standing stone on the downs",
+        "a dry riverbed in high summer",
+        "a rope bridge over a gorge",
+        "a pine forest, dark and silent",
+        "a peat bog with the mist lying low",
+        "a cliff-top with gulls wheeling below",
+    ]}),
+])
+
+#: Flat view of every location, in family order.
+LOCATIONS: tuple[str, ...] = tuple(
+    v for fam in LOCATION_FAMILIES.values() for v in fam["variants"]
+)
+
+#: Locations that read as interiors. Feeds the ``location_setting`` control and
+#: the location x lighting coherence rules — no open-sky sunlight in a cellar.
+INDOOR_LOCATIONS: frozenset[str] = frozenset(
+    LOCATION_FAMILIES["Abbey interior"]["variants"]
+    + LOCATION_FAMILIES["Salamandastron"]["variants"]
+    + ["a warlord's tent hung with trophies", "a cave mouth stinking of smoke",
+       "the ruined nave of St. Ninian's church", "a sea cave with the swell booming"]
+)
+
+OUTDOOR_LOCATIONS: frozenset[str] = frozenset(LOCATIONS) - INDOOR_LOCATIONS
+
+#: The "studio backdrop" equivalent. The control is worth keeping — a plain
+#: ground is genuinely useful for a reference sheet — but a photographic
+#: cyclorama is not a Redwall object, so these are plain surfaces instead.
+STUDIO_BACKDROPS: tuple[str, ...] = (
+    "a plain limewashed wall",
+    "an undyed linen backdrop",
+    "a plain dark ground",
+    "a bare stone wall",
+    "a plain parchment-coloured ground",
+)
+
+#: The full ``location`` option pool. Backdrops are appended rather than folded
+#: into a family: they are reachable only through the ``location_setting``
+#: control, so giving them a family would put them in the random rotation.
+#: ``tests/validate_data.py`` asserts STUDIO_BACKDROPS is a subset of this.
+LOCATION_OPTIONS: tuple[str, ...] = LOCATIONS + STUDIO_BACKDROPS
+
+#: Lighting, minus the human pack's nine modern entries (neon, club strobe,
+#: fluorescent, LED and friends) and plus the firelight the Abbey runs on.
+LIGHTING_FAMILIES: "OrderedDict[str, dict]" = OrderedDict([
+    ("Daylight", {"weight": 5, "variants": [
+        "golden hour sunlight", "late afternoon warm sunlight", "soft morning light",
+        "harsh overhead midday sun", "overcast diffused daylight",
+        "hazy overcast winter light", "sun rays through broken cloud cover",
+        "dappled sunlight through forest canopy", "snow-reflected daylight",
+        "soft overcast golden light", "diffused skylight from above",
+    ]}),
+    ("Edge of day", {"weight": 3, "variants": [
+        "blue hour twilight", "pre-dawn darkness with ambient glow",
+        "rim lighting from a setting sun", "moonlight with cool blue tones",
+        "backlit against a bright doorway", "dramatic stormy sky light",
+    ]}),
+    ("Fire and flame", {"weight": 4, "variants": [
+        "warm candlelight", "flickering firelight from a hearth",
+        "guttering torchlight", "warm lantern light", "rushlight glow",
+        "the red glare of a forge", "fire and flame warm flicker",
+        "a single candle held close",
+    ]}),
+    ("Shaped light", {"weight": 3, "variants": [
+        "soft window light from the side", "light through a narrow window slit",
+        "light through stained glass casting colours",
+        "low key moody single light source", "dramatic chiaroscuro side lighting",
+        "high key bright even lighting", "harsh angled light casting long hard shadows",
+        "fog-diffused half-light",
+    ]}),
+])
+
+LIGHTING: tuple[str, ...] = tuple(
+    v for fam in LIGHTING_FAMILIES.values() for v in fam["variants"]
+)
+
+#: Poses. Every value must complete "{subject} is {pose}" — the grammar rule the
+#: existing ``PoseGrammarTests`` pins, carried over unchanged.
+POSE_FAMILIES: "OrderedDict[str, dict]" = OrderedDict([
+    ("Standing", {"weight": 4, "variants": [
+        "standing squarely, paws at the sides", "standing with the head turned aside",
+        "standing at ease", "standing with the chin lifted",
+        "standing braced against the wind", "standing with one paw on a hip",
+    ]}),
+    ("Martial", {"weight": 4, "variants": [
+        "raising a weapon overhead", "standing on guard",
+        "lunging with the blade extended", "shielding the face with one arm",
+        "drawing a weapon", "planting a weapon point-down and leaning on it",
+        "roaring a warcry", "crouched and ready to spring",
+    ]}),
+    ("At rest", {"weight": 3, "variants": [
+        "seated on a bench", "seated cross-legged on the floor",
+        "leaning against a doorframe", "kneeling",
+        "seated with the elbows on the knees", "sprawled comfortably",
+    ]}),
+    ("Working", {"weight": 3, "variants": [
+        "carrying a load on one shoulder", "reaching up to a shelf",
+        "stirring a pot", "digging", "hauling on a rope", "writing at a desk",
+        "tending a fire",
+    ]}),
+    ("Moving", {"weight": 3, "variants": [
+        "striding forward", "running flat out", "climbing a rope",
+        "wading through shallow water", "creeping low and silent",
+        "turning sharply as if called",
+    ]}),
+    ("Expressive", {"weight": 2, "variants": [
+        "laughing with the head thrown back", "pointing off into the distance",
+        "raising a flagon in salute", "beckoning",
+        "folding the arms and glaring", "bowing low",
+    ]}),
+])
+
+POSES: tuple[str, ...] = tuple(
+    v for fam in POSE_FAMILIES.values() for v in fam["variants"]
+)
+
+#: Poses that need something a costume may have taken away. Same mechanism as
+#: the human pack's hair/garment/hand gates, retargeted.
+HAND_OCCUPIED_POSES: frozenset[str] = frozenset({
+    "raising a weapon overhead", "lunging with the blade extended", "drawing a weapon",
+    "planting a weapon point-down and leaning on it", "carrying a load on one shoulder",
+    "stirring a pot", "hauling on a rope", "writing at a desk", "climbing a rope",
+    "raising a flagon in salute", "tending a fire", "pointing off into the distance",
+    "beckoning",
+})
+
+#: Poses that require a weapon actually being carried.
+WEAPON_DEPENDENT_POSES: frozenset[str] = frozenset({
+    "raising a weapon overhead", "lunging with the blade extended", "drawing a weapon",
+    "planting a weapon point-down and leaning on it",
+})
+
+#: Poses that need furniture or a fixture the location must supply.
+FURNITURE_DEPENDENT_POSES: frozenset[str] = frozenset({
+    "seated on a bench", "leaning against a doorframe", "reaching up to a shelf",
+    "stirring a pot", "writing at a desk", "tending a fire", "climbing a rope",
+})
+
+#: Poses that show the face, so a full mask makes them read oddly.
+FACE_DEPENDENT_POSES: frozenset[str] = frozenset({
+    "laughing with the head thrown back", "roaring a warcry", "folding the arms and glaring",
+})
+
+EXPRESSIONS: tuple[str, ...] = (
+    "neutral", "level and unhurried", "a warm smile", "a broad grin",
+    "laughing", "solemn", "stern", "fierce", "wary", "sly", "kindly",
+    "weary", "determined", "startled", "curious", "grim", "smug",
+    "mournful", "gentle", "cold and appraising", "wide-eyed", "scowling",
+)
+
+MOODS: tuple[str, ...] = (
+    "cheerful", "sorrowful", "mysterious", "self-assured", "dreamy", "tense",
+    "tranquil", "carefree", "intense", "joyful", "lighthearted", "somber",
+    "grim", "peaceful", "fierce", "triumphant", "enigmatic", "moody",
+    "nostalgic", "restless", "foreboding", "hushed", "commanding", "uncanny",
+)
+
+SEASONS: tuple[str, ...] = ("spring", "summer", "autumn", "winter")
+
+#: Camera vocabulary is domain-neutral and survives the pivot verbatim.
+SHOT_TYPES: tuple[str, ...] = (
+    "extreme close-up on the face", "close-up portrait", "medium close-up from the chest up",
+    "medium shot from the waist up", "full body shot",
+    "full body shot with environment visible", "wide shot with subject at center",
+    "wide shot with subject off-center", "extreme wide establishing shot",
+    "straight-on eye level", "slightly above eye level", "high angle looking down",
+    "steep overhead bird's-eye view", "low angle looking up", "worm's-eye view from ground",
+    "slight Dutch angle", "three-quarter angle facing left", "three-quarter angle facing right",
+    "side profile", "from slightly behind and to the side", "view from directly behind",
+    "telephoto compressed perspective",
+)
+
+COMPOSITIONS: tuple[str, ...] = (
+    "the subject on a rule-of-thirds line",
+    "centered symmetry",
+    "the subject small against open negative space",
+    "a tight crop and little headroom",
+    "leading lines drawing the eye to the subject",
+    "a low horizon line and open sky above",
+    "a high horizon line and a sliver of sky",
+    "the subject filling most of the frame",
+)
+
+#: Shots too wide to read a tiny beast, and too tight to show a towering one.
+#: Feeds the scale-coherence pool filter.
+SHOTS_TOO_WIDE_FOR_TINY: frozenset[str] = frozenset({
+    "extreme wide establishing shot", "wide shot with subject at center",
+    "wide shot with subject off-center", "steep overhead bird's-eye view",
+})
+
+SCALE_SHOWING_SHOTS: frozenset[str] = frozenset({
+    "full body shot", "full body shot with environment visible",
+    "wide shot with subject at center", "wide shot with subject off-center",
+    "low angle looking up", "worm's-eye view from ground",
+    "extreme wide establishing shot",
+})
+
+
+# ---------------------------------------------------------------------------
+# Identity extras (1.0.1)
+# ---------------------------------------------------------------------------
+
+#: The layer worn OVER the garb. A garment phrase describes one layer only, so
+#: without this a tabard or a working apron could not be expressed at all.
+SURCOATS: tuple[str, ...] = (
+    "no over-layer", "a plain working apron", "a leather smith's apron",
+    "a heraldic tabard", "a sleeveless surcoat", "a knotted shawl",
+    "a fleece over-vest", "a quilted jerkin worn open",
+    "a tabard bearing a clan device", "a stained cook's apron",
+    "a short poncho of oiled hide", "a mantle of overlapping leaves",
+    "a sash-cloth worn across one shoulder", "a ragged over-tunic",
+    "a herald's parti-coloured tabard", "an infirmary apron hung with pouches",
+)
+
+#: What rides on the back. Changes a silhouette more than most face fields do.
+BACK_CARRIED: tuple[str, ...] = (
+    "nothing on the back", "a quiver of arrows", "a laden travelling pack",
+    "a rolled bedroll", "a slung round shield", "a bundle of javelins",
+    "a coil of climbing rope", "a wicker creel", "a battered lute",
+    "a clan banner on a short pole", "a sheathed longsword across the back",
+    "a bulging herb-satchel", "a woven basket of provisions",
+    "a bound sheaf of scrolls", "a slung war-horn", "a small keg roped on",
+    "a folded net", "a pilgrim's shell-marked scrip",
+)
+
+#: The clan or office token. Redwall runs on allegiance and nothing else in the
+#: pack showed it at a glance.
+BADGES: tuple[str, ...] = (
+    "no badge", "an Abbey leaf-and-bell badge", "a Long Patrol shoulder flash",
+    "a Guosim clan knot", "a holt-mark burned into a leather tag",
+    "a Salamandastron flame token", "a horde captain's iron sigil",
+    "a corsair crew's brand", "a Juska tribe cord of dyed beads",
+    "a Foremole's badge of office", "a Recorder's quill pinned at the breast",
+    "a champion's oak-leaf clasp", "a slave-master's tally ring",
+    "a Sparra feather-token", "a mole crew's dig-mark",
+    "a plain wooden pilgrim token",
+)
+
+#: Forearm and paw bindings, distinct from `pawwear`, which is feet. Half the
+#: fighters in the books are described with their paws bound.
+PAWWRAPS: tuple[str, ...] = (
+    "no paw wraps", "linen strips bound to the wrist",
+    "oiled leather forearm wraps", "hide bracers laced tight",
+    "cord wound from paw to elbow", "fingerless mitts of coarse wool",
+    "wraps stiff with dried blood", "clean white bandaging on one paw",
+    "braided grass cords at both wrists", "tar-blackened rope wraps",
+    "studded leather paw-guards", "wraps of dyed clan cloth",
+)
+
+# ---------------------------------------------------------------------------
+# Costume wildcard slots (replaces data/templates.py COSTUME_SLOTS)
+# ---------------------------------------------------------------------------
+
+#: Wildcard pools for slotted role costumes. The human pack's neon, denim,
+#: team-colour and medical-scrub pools are gone; what replaces them is what a
+#: Redwall dyer could actually produce plus what a corsair could actually steal.
+COSTUME_SLOTS: dict[str, list[str]] = {
+    "color": ["moss green", "forest green", "russet", "chestnut brown", "ochre",
+              "rust red", "deep red", "woad blue", "charcoal", "cream", "undyed",
+              "mustard", "plum", "slate grey"],
+    "dark_color": ["black", "charcoal", "midnight blue", "deep brown", "blood red",
+                   "sooty grey", "dark green"],
+    "earth_tone": ["moss green", "russet brown", "tan", "olive", "ochre",
+                   "forest green", "bark brown", "fawn", "clay red"],
+    "abbey_color": ["moss green", "russet", "undyed cream", "soft brown",
+                    "dark green", "oatmeal"],
+    "plunder_color": ["gold-shot crimson", "stolen purple", "sea-green silk",
+                      "tarnished gold", "peacock blue", "bright saffron"],
+    "metal": ["gold", "silver", "bronze", "brass", "copper", "blackened steel",
+              "pewter", "burnished iron"],
+    "gem": ["emerald", "ruby", "amber", "jet", "river pearl", "moonstone",
+            "garnet", "amethyst"],
+    "fabric": ["homespun", "coarse wool", "linen", "quilted wool", "felted wool",
+               "sailcloth", "tanned hide"],
+    "fine_fabric": ["silk", "velvet", "brocade", "damask", "fine linen"],
+    "fur": ["fox fur", "wolf pelt", "shaggy hide", "white winter fur", "otter pelt"],
+    "flower": ["rose", "primrose", "bluebell", "dog rose", "meadowsweet",
+               "rowan sprig", "heather"],
+    "accent": ["gold thread", "silver wire", "clan embroidery", "polished studs",
+               "carved bone toggles", "knotwork stitching"],
+    "warpaint": ["ochre", "chalk white", "soot black", "blood red", "woad blue"],
+}

@@ -100,11 +100,15 @@ _FORM_LABEL_TO_TOKEN: dict[str, str] = {
     _FORM_LABEL_SUBTLE: _FORM_SUBTLE,
 }
 
-#: Which human groups/fields a form (and its filled slots) suppress. Mirrors and
-#: generalizes IdentityForge's covers_face behaviour: the creature replaces them.
+#: Which groups/fields a form (and its filled slots) suppress. Mirrors and
+#: generalizes the engine's covers_face behaviour: the creature replaces them.
+#:
+#: The Beast group goes for a wired creature because the creature IS the beast --
+#: its own species, not the one the `species` field rolled. Feral additionally
+#: drops everything a four-legged animal cannot wear or hold.
 _FORM_SUPPRESS_GROUPS: dict[str, set[str]] = {
-    _FORM_ANTHRO: {"Demographics"},
-    _FORM_FERAL: {"Demographics", "Makeup", "Jewelry & Nails", "Clothing"},
+    _FORM_ANTHRO: {"Beast"},
+    _FORM_FERAL: {"Beast", "Adornment", "Garb", "Arms & Gear"},
     _FORM_SUBTLE: set(),
 }
 #: A feral (non-humanoid) form also drops the humanoid body proportions — a beast has
@@ -116,17 +120,24 @@ _FORM_SUPPRESS_GROUPS: dict[str, set[str]] = {
 #: but ``fitness_level``'s low values state a human *lifestyle* — a fire elemental
 #: described as "sedentary" or "lightly active" is asserting gym habits for a being that
 #: has none. Shape stays, lifestyle goes.
+#: A feral (non-humanoid) form drops the bearing fields that assume a beast
+#: standing upright. ``build`` and ``stature`` stay -- "powerful", "towering"
+#: read fine on an animal -- but ``posture`` and ``condition`` do not: a real
+#: pike is not "square-shouldered" and a real horse is not "soft from Abbey
+#: living". Shape stays, bearing and lifestyle go.
 _FORM_SUPPRESS_FIELDS: dict[str, set[str]] = {
     _FORM_ANTHRO: set(),
-    _FORM_FERAL: {"bust", "waist", "hips", "shoulder_width", "neck_length", "posture",
-                  "fitness_level"},
+    _FORM_FERAL: {"posture", "condition", "role", "dialect", "temperament",
+                  "life_stage", "age_seasons", "allegiance", "homeland"},
     _FORM_SUBTLE: set(),
 }
-#: A creature head hides the human face/hair/makeup; an integument hides the skin.
-#: arms/hands/legs map to no human field (the body is humanoid), so they add only text.
-_SLOT_CONCEAL_GROUPS: dict[str, set[str]] = {"head": {"Face", "Hair", "Makeup"}}
+#: A creature head replaces the field-side head features; an integument replaces
+#: the pelt. arms/hands/legs map to no field, so they add only text.
+_SLOT_CONCEAL_GROUPS: dict[str, set[str]] = {"head": {"Head & Features"}}
 _SLOT_CONCEAL_FIELDS: dict[str, set[str]] = {
-    "integument": {"skin_tone", "skin_details", "complexion", "skin_finish", "freckles_density"},
+    "integument": {"pelt_color", "pelt_pattern", "pelt_condition", "markings"},
+    "tail": {"tail"},
+    "hands": {"paws_claws"},
 }
 #: The Subtle form keeps the human and only *adds* what humans lack (limbs read as
 #: creature, plus wings / tail / extras); the conflicting replacers (head, eyes,
@@ -353,7 +364,7 @@ if _COMFY_AVAILABLE:
             slot_options = [_FOLLOW, _RANDOM_SLOT] + names
             return io.Schema(
                 node_id="IdentityForgeCreature",
-                display_name="Identity Forge Creature",
+                display_name="Redwall Forge Creature",
                 category="conditioning/character",
                 description=(
                     "Render a character as a creature / monster / alien. Pick one "

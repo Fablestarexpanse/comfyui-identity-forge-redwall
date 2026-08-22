@@ -260,7 +260,7 @@ if _COMFY_AVAILABLE:
         def define_schema(cls) -> "io.Schema":
             return io.Schema(
                 node_id="IdentityForgeVaultSave",
-                display_name="Identity Forge Vault Save",
+                display_name="Redwall Forge Vault Save",
                 category="conditioning/character",
                 description=(
                     "Save the generated character so you can recall it later with Identity "

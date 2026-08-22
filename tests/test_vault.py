@@ -201,5 +201,51 @@ class RoundTripTests(unittest.TestCase):
             rename_character(self.root, "ghost", "C")
 
 
+
+class PrePivotRejectionTests(unittest.TestCase):
+    """A 0.x vault entry describes a human and must not half-load as a beast."""
+
+    def test_a_human_document_is_refused_rather_than_partially_loaded(self) -> None:
+        import contextlib
+        import io
+        import json as _json
+        from nodes.identity_forge_vault_load import (
+            _CHARACTER_FILE, _META_FILE, load_character,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            entry = Path(tmp) / "old-human"
+            entry.mkdir()
+            (entry / _META_FILE).write_text(_json.dumps({"name": "old-human"}),
+                                            encoding="utf-8")
+            (entry / _CHARACTER_FILE).write_text(_json.dumps({
+                "_meta": {"gender": "Female"},
+                "Demographics": {"ethnicity": "Welsh", "age": "34"},
+                "Body": {"skin_tone": "fair"},
+            }), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                doc, prose = load_character(tmp, "old-human")
+        self.assertEqual(doc, "{}")
+        self.assertEqual(prose, "")
+        self.assertIn("pre-1.0.0", buf.getvalue())
+
+    def test_a_redwall_document_still_loads(self) -> None:
+        import json as _json
+        from nodes.identity_forge_vault_load import (
+            _CHARACTER_FILE, _META_FILE, load_character,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            entry = Path(tmp) / "a-beast"
+            entry.mkdir()
+            (entry / _META_FILE).write_text(_json.dumps({"name": "a-beast"}),
+                                            encoding="utf-8")
+            (entry / _CHARACTER_FILE).write_text(_json.dumps({
+                "_meta": {"gender": "Female"},
+                "Beast": {"species": "otter", "age_seasons": "twelve"},
+            }), encoding="utf-8")
+            doc, _ = load_character(tmp, "a-beast")
+        self.assertIn("otter", doc)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

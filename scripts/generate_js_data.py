@@ -40,7 +40,7 @@ if str(ROOT) not in sys.path:
 
 from data.fields import FIELD_DEFINITIONS  # noqa: E402
 from nodes.identity_forge import (  # noqa: E402
-    _CONTROL_FIELDS, _GROUP_ORDER, _HIDDEN_FIELDS, _SPECIES_GROUP, _dedupe, _is_absent,
+    _CONTROL_FIELDS, _GROUP_ORDER, _HIDDEN_FIELDS, _dedupe, _is_absent,
 )
 
 _JS_PATH = ROOT / "js" / "identity_forge.js"
@@ -64,8 +64,20 @@ def _visible(values) -> list[str]:
 
 
 def _group_order() -> list[str]:
-    """Widget group order: the engine's group order minus the non-widget species group."""
-    return [g for g in _GROUP_ORDER if g != _SPECIES_GROUP]
+    """Widget group order: every group that actually has a widget in it.
+
+    "Species & Anatomy" used to be excluded unconditionally, because in the
+    human pack it was a synthetic group holding only Creature-node anatomy
+    slots and never a widget. It is a real field group now (pelt, tail, ears,
+    paws), so excluding it left seven widgets with no header above them --
+    which the frontend renders as an unlabelled run in the middle of the node.
+
+    Derived from the fields rather than hard-coded, so a group that empties out
+    later drops its header without anyone having to remember to do it.
+    """
+    populated = {meta["group"] for name, meta in FIELD_DEFINITIONS.items()
+                 if name not in _CONTROL_FIELDS and name not in _HIDDEN_FIELDS}
+    return [g for g in _GROUP_ORDER if g in populated]
 
 
 def _field_to_group() -> dict[str, str]:

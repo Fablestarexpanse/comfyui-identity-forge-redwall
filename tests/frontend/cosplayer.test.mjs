@@ -8,6 +8,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { installDom } from "./dom.mjs";
 import { __getExtension } from "./stubs/app.js";
@@ -63,18 +64,27 @@ test("filtering to a franchise narrows the list but keeps every sentinel", async
   const character = widgetNamed(node, "character");
   const filter = widgetNamed(node, "franchise_filter");
 
-  filter.callback("Guilty Gear");
+  filter.callback("Redwall");
   const shown = optionsOf(character);
 
   for (const sentinel of SENTINELS) {
     assert.ok(shown.includes(sentinel), `sentinel ${sentinel} must survive filtering`);
   }
-  assert.ok(shown.includes("Baiken"), "an in-franchise character must be shown");
-  assert.ok(!shown.includes("Iron Man"), "an out-of-franchise character must be hidden");
+  assert.ok(shown.includes("Matthias"), "an in-book character must be shown");
+  assert.ok(!shown.includes("Rakkety Tam MacBurl"),
+  "an out-of-book character must be hidden");
+  // Counted from the generated map, not hard-coded: the roster grows one book
+  // at a time, and a literal here breaks on every addition without telling you
+  // anything about the filter.
+  const source = readFileSync(
+    new URL("../../js/identity_forge_cosplayer.js", import.meta.url), "utf8");
+  const start = source.indexOf("const COSPLAYER_FRANCHISES = ");
+  const map = JSON.parse(
+    source.slice(source.indexOf("{", start), source.indexOf("\n};", start) + 2));
   assert.equal(
     shown.length,
-    SENTINELS.length + 11,
-    "Guilty Gear ships 11 characters, so the list is the sentinels plus those",
+    SENTINELS.length + map.Redwall.length,
+    `Redwall ships ${map.Redwall.length} beasts, so the list is the sentinels plus those`,
   );
 });
 
@@ -84,7 +94,7 @@ test("a character already chosen is never filtered away", async () => {
   const filter = widgetNamed(node, "franchise_filter");
 
   character.value = "Iron Man";
-  filter.callback("Guilty Gear");
+  filter.callback("Redwall");
 
   assert.equal(character.value, "Iron Man", "filtering must never change the selection");
   assert.ok(
@@ -120,7 +130,7 @@ test("a character the generated map does not know stays visible under every filt
   const FakeNodeType = await driveBeforeRegisterNodeDef(ext, "IdentityForgeCosplayer");
   FakeNodeType.prototype.onNodeCreated.call(node);
 
-  widgetNamed(node, "franchise_filter").callback("Guilty Gear");
+  widgetNamed(node, "franchise_filter").callback("Redwall");
   assert.ok(
     optionsOf(character).includes("My Private OC"),
     "an unknown name is treated as unfiltered -- hiding a user's own character is the worst failure",

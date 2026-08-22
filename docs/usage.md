@@ -1,163 +1,83 @@
-# Identity Forge — usage guide
+# Redwall Forge — usage guide
 
-The full reference for the main node's controls, locking, constraints, custom options, and
-field set. For the overview, install, and node chaining, see the [README](../README.md). Per-node
-design notes live in [cosplayer-notes.md](cosplayer-notes.md) and
-[creature-notes.md](creature-notes.md); the system map is in [architecture.md](architecture.md).
+The full reference for the main node's controls, locking, constraints, custom options, and field
+set. For the overview, install and node chaining, see the [README](../README.md). Per-node design
+notes live in [cosplayer-notes.md](cosplayer-notes.md) and [creature-notes.md](creature-notes.md);
+the system map is in [architecture.md](architecture.md), and the story of how this pack became a
+Redwall creator is in [redwall-pivot.md](redwall-pivot.md).
 
 ## Controls
 
-The widgets at the top of Identity Forge steer the whole character:
+The widgets at the top of the main node steer the whole beast. They are *controls*: read from
+their toggle, never randomized, and never described in the output.
 
 | Control | Default | Effect |
 | --- | --- | --- |
 | `seed` | randomize | Reproducibility. Auto-randomizes each run; set to *fixed* to repeat. Not written to the JSON. |
-| `gender` | Any | Pronouns + gender-specific presentation (no beards on women; no random makeup, nail polish, feminine jewellery or hairstyles on men). `Any` **rolls a coherent man OR woman each run** (a 50/50 coin-flip; an anatomical lock like a beard decides it), so features stay self-consistent. Defers to a connected preset's gender. To instead unlock fully mixed-gender output, set `wardrobe` to `Any` (see below). |
-| `wardrobe` | Match gender | Outfit wardrobe **and presentation**. `Match gender` follows the (rolled) gender; `Feminine`/`Masculine` force a wardrobe (e.g. a man in feminine outfits). `Any` mixes outfits — and, when `gender` is also `Any`, restores the fully mixed-gender "anything goes" mode (both feature pools unioned, neutral *they/them* pronouns). On a **man**, a `Feminine` or `Any` wardrobe also lifts the masculine defaults for jewellery, nails **and makeup**, so the whole femme look is reachable; `Match gender`/`Masculine` keep him bare-faced and unjewelled as before. Structural defaults (hair, brows, lips, eye shape, bust) always apply. |
-| `hair_color_scope` | Natural only | Keeps random hair realistic; `Full spectrum` allows fantasy colours. |
-| `accessory_density` | Balanced | How often bags/jewellery/accessories appear: `None` (bare), `Minimal`, `Balanced`, `Maximal`. Drop it for clean portraits without locking fields by hand. |
-| `location_setting` | Any indoor/outdoor | Restrict the random scene. `Any indoor/outdoor` picks any real location but never a studio; `Indoor`/`Outdoor` narrow to real scenes; `Studio / solid backdrop` forces a plain, easily-maskable background (seamless grey, solid white, solid black, or chroma-key green) plus clean studio light. A locked location wins. |
-| `set_all_fields` | Off | `All to None` blanks every field still on `Random` so only the fields you lock to a value appear — a one-click "start from nothing". A wired costume and the character's signature look (hair, eyes, physique) are kept. |
+| `gender` | Any | Sex, which drives the pronoun **and the noun** — mousemaid vs mouse, Badger Mother vs Badger Lord. `Any` rolls a coherent male or female each run (a 50/50 coin-flip). Defers to a connected preset's sex. To get fully mixed output with neutral *they/them*, set `wardrobe` to `Any` as well. |
+| `wardrobe` | Match gender | Which garment buckets the garb draws from. `Match gender` follows the rolled sex; `Feminine`/`Masculine` force one; `Any` mixes. Redwall garb is barely sexed — a habit is a habit — so most styles draw from a shared unisex bucket and this control matters less than it did for humans. |
+| `size_scale` | Auto | Manual scale override: tiny, small, middling, large, towering. On `Auto` the **species supplies it**, so a badger is towering and a shrew is tiny with no input from you. When a scale is in play the framing and location narrow to shots that can actually show it — a Badger Lord in an extreme close-up just reads as an ordinary beast. |
+| `pelt_color_scope` | Natural only | `Natural only` keeps to born colours. `Full spectrum` also allows the dyed and daubed pelts — Marlfox grey, Juska warpaint, Doomwyte chalk. |
+| `accessory_density` | Balanced | How often adornment and gear appear: `None` (bare), `Minimal`, `Balanced`, `Maximal`. Drop it for clean portraits without locking fields by hand. |
+| `location_setting` | Any indoor/outdoor | Restrict the random scene. `Indoor`/`Outdoor` narrow to real places; `Plain backdrop` forces a limewashed wall or undyed linen plus neutral light, for a reference sheet. A locked location wins. |
+| `set_all_fields` | Off | `All to None` blanks every field still on `Random`, so only what you lock appears — a one-click "start from nothing". A wired costume and a canon beast's signature look are kept. |
 
 ## How locking works
 
 A field's dropdown value *is* its lock state — there is no separate lock button:
 
-- **`Random`** (default) — randomize each run.
-- **a concrete value** — lock it (kept across runs).
-- **`None`** — omit the field from the output entirely. Every field offers exactly one `None`,
-  so you can set `location`, `lighting`, `framing`, `mood`, etc. to `None` to describe a
-  **character only** and add your own scene in a larger prompt.
+- **Random** — the engine rolls it.
+- **A concrete value** — locked. The engine will not overwrite it.
+- **None** — deliberately omitted. It is left out of both the prose and the JSON, and the omission
+  is recorded so the vault can restore it.
 
-Master buttons act on all fields: **Unlock all (set to Random)** and **Roll + lock all fields**
-(freeze the current random values so you can tweak from there). Click a group header to collapse
-it.
+**Locks always win.** When a lock contradicts a rule, the engine re-rolls the *other* side rather
+than quietly rewriting your choice. Lock `weapon` to a battleaxe and the **species** moves to a
+badger, because a badger is what can lift one. That is the constraint engine's contrapositive
+repair, and it is why locking one field can visibly change another.
 
-To go the other way — start from *nothing* and switch on only a handful of fields — set
-`set_all_fields` to `All to None`: every field left on `Random` is dropped, so just the ones you
-lock to a value are emitted. Ideal for tweaking a cosplay (its costume and signature look are
-preserved) without setting dozens of fields to `None` by hand.
+## What the constraint engine enforces
 
-## Constraints
+Around 770 rules, most of them generated from the species table rather than hand-written:
 
-After randomizing, an engine resolves coherence rules — a buzz cut never gets a braid,
-"no makeup" clears every cosmetic, an athletic outfit drops the handbag, a sedentary build is
-never "very muscular", and so on. A rule never overrides a field **you** locked; it logs an
-`[IdentityForge]` notice and keeps your value.
+- **Weapons by species.** A mouse gets a short sword, a sling, a dagger or a quarterstaff. A badger
+  gets a battleaxe, a war hammer or a great war-club. A mole fights with its digging claws and
+  nothing else.
+- **Dialect by species.** Moles speak molespeech, hares speak Patrol regimental, Guosim shrews
+  bluster, searats talk cant.
+- **Offices by allegiance and species.** No vermin holds an Abbey, Patrol or Guosim office. A
+  Foremole is a mole, a Cellarhog is a hedgehog, a Badger Lord is a badger.
+- **Garb by allegiance.** A searat does not wear an Abbey habit; a habit is not worn under plate.
+- **Life stage.** The season count matches the stage, and a Dibbun carries no weapon, no armour and
+  no battle scars — nor a pelt "patchy with age".
+- **Anatomy by species.** A heron is described by its beak, not by whiskers and a muzzle. Its
+  integument is *plumage*; an adder's is *scales*, and they take a plural verb.
+- **Setting.** No open-sky light indoors, no window light without a window, no firelight without a
+  hearth, no forge-glare outside the forge.
 
-The `gender` toggle is a hard gate, not a coherence rule: gender-specific values (e.g. facial
-hair) are always validated against the chosen gender, even when they arrive locked from a preset.
-Pointing a masculine preset at a `Female` node never produces a beard — the engine drops the
-incompatible value, re-randomizes it within the `Female` pool, and logs a notice.
+When a rule cannot be satisfied the engine prints a warning naming the field, and keeps your lock.
 
-`Male` also applies **masculine presentation defaults** to the *random* fill: no makeup, nail
-polish, feminine jewellery, lip colour or hairstyles. These govern randomization only — a value
-you lock yourself, or one carried by a preset's signature, is respected (so a man cosplaying a
-pigtailed character keeps the pigtails).
+## Adding your own options
 
-`Any` resolves to a concrete man or woman per seed (so the whole character is coherent — no beard
-beside a feminine bust), then applies that gender's rules above. A strongly gendered lock decides
-the coin-flip (locking a beard yields a man); otherwise it is an even 50/50. For deliberately
-mixed-gender output, set `wardrobe: Any` together with `gender: Any` — that keeps both feature
-pools unioned and uses neutral *they/them* pronouns.
+Drop a `user_options.json` in the pack root (see `user_options.example.json`). It can extend any
+field's pool and register new garb styles, roles, species and named beasts, and it survives a
+`git pull`. Control fields cannot be extended — their values are wired to the widget.
 
-## Pairing with a rendering pack
+## The field set
 
-`prose` is a plain string, so it composes with any downstream node that takes text —
-notably [Stylebook](https://github.com/EnragedAntelope/comfyui-stylebook), which adds
-medium, lighting, colour grade, era, finish and mood on top. When pairing the two, set
-`lighting` and `mood` here to `None` so the two packs don't each state the same axis;
-see the [README](../README.md#using-with-stylebook) for the full split.
+Sixty fields in nine groups. The widget order follows the group; the *prose* order is separate and
+fixed in the engine, because the sentence plan is not the same shape as the UI.
 
-## Custom options
+Run `python scripts/generate_reference_docs.py` to regenerate the full value lists, or read them
+directly: [canon beasts](reference/cosplayers.md) ·
+[roles](reference/archetypes.md) · [species](reference/creatures.md).
 
-Add your own choices without editing the source (they survive updates): copy
-`user_options.example.json` to `user_options.json` in the pack folder, then restart ComfyUI. Five
-optional sections:
+## Chaining the preset nodes
 
-```json
-{
-  "fields":     { "ethnicity": ["Atlantean"], "location": ["a floating sky temple"] },
-  "outfits":    { "spacesuit": { "unisex": ["a sleek white EVA suit with a gold visor"] } },
-  "archetypes": { "Sky Pirate": { "gender": "Female", "outfit_description": "a {color} longcoat over a leather bodice" } },
-  "cosplayers": { "Custom Hero (My OC)": { "gender": "Female", "costume": "a teal-and-silver bodysuit with a star emblem" } },
-  "creatures":  { "axolotl": { "class": "Marine Life", "palette": "pale pink", "head": "a smiling axolotl head with feathery gills", "eyes": "tiny dark eyes", "integument": "smooth translucent skin" } }
-}
+```
+Role ──▶ Canon Beast ──▶ Species ──▶ Modifier ──▶ Redwall Forge
 ```
 
-- **`fields`** extends a dropdown's options — any field except the control toggles (`gender`,
-  `hair_color_scope`, `location_setting`) and the garment-coupled `outfit_style` /
-  `outfit_description`. A custom **`hair_color`** is only drawn at random under
-  `Full spectrum`: the `Natural only` scope filters the pool through the shipped
-  realistic-shade list, which your additions are not part of. They stay selectable by
-  hand under either scope.
-- **`outfits`** adds a whole new `outfit_style`, registering its garment text *and* the dropdown
-  entry together (so the style can never be picked without clothing).
-
-  **Write garment text as a garment phrase: garments and fabrics only, no leading article, and
-  no shoes, colour, jewellery or bag.** The engine composes the palette, the pattern and the
-  footwear onto it from their own fields — `"satin slip gown with delicate straps"` renders as
-  *"a jewel-toned satin slip gown with delicate straps, in strappy heels"*. Strings written the
-  old way (with an article and their own shoes) still work: the engine detects what a string
-  already states and skips that clause rather than doubling up. They simply will not gain the
-  new colour/pattern/footwear variety until reworded.
-
-  Buckets are `unisex`
-  (always eligible) plus `female` / `male`, chosen by the `wardrobe` control; any subset works.
-- **`archetypes`** adds presets to the Archetype node (same `{field: value}` shape as the
-  built-ins; `outfit_description` may use `{slot}` placeholders).
-- **`cosplayers`** adds characters to the Cosplayer node. `costume` (worn items only) is required;
-  `franchise`/`gender` are optional; `signature` (both modes) and `physique` (Full character) are
-  `{field: value}` maps. An optional `"prop"` string adds a signature held item; an optional
-  free-text `"eyes"` string sets a canonical non-standard eye colour (e.g. `"crimson"`). A
-  `gender: "Male"` entry is how you populate the `Random — male` pick. For a fully masked head set
-  `"covers_face": true` **and** put the head covering in a separate `"mask"` string. The advanced
-  flags work too, each optional and off by default: `"covers_body": true` (full hard suit — hides
-  bare skin, suppresses jewellery/nails), `"covers_hair": true` (hood/cowl hides the hair while
-  the face shows), `"bald": true` (fully hairless head), `"body_paint": true` (the skin itself is
-  the costume colour; add `"skin": "warm green"` to name the colour when it isn't obvious from
-  the costume text). Word a full-body colour skin-native — `"smooth, flawless <colour> skin"` —
-  not as "body paint"/"dye", which t2i models render as a streaky coat over a human tone; the
-  skin-native marker is auto-detected, so the flag is only needed for other phrasings. See the
-  worked examples in
-  [user_options.example.json](../user_options.example.json).
-- **`creatures`** adds forms to the Creature node. `class` (one of the nine classes), `palette`
-  and the three core slots `head` / `eyes` / `integument` are required; the rest are optional.
-
-A user entry whose name matches a built-in **overrides** it. Run `python tests/validate_data.py`
-to check that your custom field values are valid options.
-
-## Field groups
-
-| Group | Fields |
-| --- | --- |
-| Demographics | age, ethnicity |
-| Body | skin tone, body type, height, bust/chest, waist, hips, shoulders, neck, posture, fitness |
-| Face | shape, forehead, cheekbones, eyebrows, eyes, nose, lips, smile, jawline, chin, complexion, skin details, freckles |
-| Hair | colour, length, texture, style, part, highlights, facial hair, accessory |
-| Makeup | style, eyeshadow, eyeliner, lashes, lips, blush, brows, contour, highlight, finish |
-| Jewelry & Nails | earrings, necklace, rings, bracelet, watch, other jewellery, piercings, nails |
-| Clothing | outfit style (which picks a garment set), footwear, colour palette, pattern, bag, accessories — the palette, pattern and shoes are composed onto the garment, so locking any of them changes the outfit |
-| Setting & Shot | expression, pose, location (indoor/outdoor), lighting, season, framing, composition, mood |
-
-## Example
-
-Seed `42`, Female, `hair_color` = auburn:
-
-> A 22-year-old Finnish woman with an average build, short, and very pale skin. …
-> Her hair is mid back loosely wavy auburn, French twist. … She wears a fresh-faced
-> dewy look, cool browns and taupes eyeshadow, …, and natural finish. She has a
-> simple gold bracelet, a chain bracelet, and medium length natural nails. She
-> wears a burgundy wrap dress with gold hoop earrings and strappy heels, carrying
-> a tan leather crossbody. Her expression is relaxed, set in a suburban basement, …
-
-`prompt_json` mirrors this, nested by group with a small `_meta` block.
-
-## Notes
-
-- The ethnicity-to-skin-tone link is a *soft* bias over coarse regional bands; lock `skin_tone`
-  for an exact tone.
-- Costume archetypes carry their own outfit, so `wardrobe`/outfit randomization don't apply
-  (colours still vary by seed).
-- Prose summarizes: a few fine fields (eye size, teeth) live in the JSON but are left
-  out of the prose to avoid clutter.
+Each is optional. **The node closest to Redwall Forge wins** any conflict, field by field — and,
+since 0.92.0, that holds for the costume metadata too, so chaining one masked beast into another
+does not render the first one's mask over the second's garb.

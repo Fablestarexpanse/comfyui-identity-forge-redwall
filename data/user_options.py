@@ -5,8 +5,8 @@ source — so updates won't clobber them. Two sections, both optional::
 
     {
       "fields": {
-        "ethnicity": ["Atlantean"],
-        "hair_color": ["galaxy swirl", "holographic"],
+        "species": ["pine vole"],
+        "pelt_color": ["storm grey", "honey gold"],
         "location": ["a floating sky temple"]
       },
       "outfits": {
@@ -18,9 +18,9 @@ source — so updates won't clobber them. Two sections, both optional::
       },
       "archetypes": {
         "Sky Pirate": {
-          "gender": "Female", "outfit_style": "edgy alternative",
+          "gender": "Female", "garb_style": "woodlander homespun",
           "outfit_description": "a {color} longcoat over a leather bodice with brass buckles",
-          "hair_color": "copper", "expression": "mischievous smile"
+          "pelt_color": "russet brown", "expression": "determined"
         }
       },
       "cosplayers": {
@@ -28,15 +28,15 @@ source — so updates won't clobber them. Two sections, both optional::
           "franchise": "Original", "gender": "Female",
           "costume": "a teal-and-silver bodysuit with a star emblem and white boots",
           "prop": "a glowing teal energy glaive held in one hand",
-          "signature": {"hair_color": "electric blue", "hair_length": "long"},
-          "physique": {"body_type": "athletic", "height": "tall"}
+          "signature": {"pelt_color": "coal black", "eye_color": "amber"},
+          "physique": {"build": "wiry", "stature": "tall"}
         },
         "Masked Vigilante (My OC)": {
           "franchise": "Original", "gender": "Male",
           "covers_face": true,
           "costume": "a matte-black tactical bodysuit with a grey chest sigil and a long cloak",
           "mask": "a full black helmet with narrow glowing eye slits",
-          "physique": {"body_type": "athletic", "height": "tall"}
+          "physique": {"build": "wiry", "stature": "tall"}
         }
       },
       "creatures": {
@@ -55,10 +55,10 @@ Reload the node / restart ComfyUI to apply. Notes:
 
 * ``fields`` extends a dropdown's options. Every field can be extended *except*
   the control fields (``gender``, ``hair_color_scope``, ``location_setting``)
-  and ``outfit_style`` / ``outfit_description`` — those are coupled to garment
+  and ``garb_style`` / ``outfit_description`` — those are coupled to garment
   text and must go through the ``outfits`` section instead (see below).
 * ``outfits`` adds a whole new outfit *style*: it registers the garment text
-  **and** adds the style name to the ``outfit_style`` dropdown in one step, so
+  **and** adds the style name to the ``garb_style`` dropdown in one step, so
   the style can never be selected without clothing to back it. Buckets are
   ``unisex`` / ``female`` / ``male`` (any subset); ``unisex`` is always eligible,
   the gendered buckets are chosen by the ``wardrobe`` control. A style with no
@@ -104,12 +104,18 @@ from typing import Any
 #: Default location of the user file: the pack root, next to __init__.py.
 USER_OPTIONS_PATH = Path(__file__).resolve().parents[1] / "user_options.json"
 
+#: The field the ``outfits`` section extends. Named once, because reading it
+#: from a stale literal is how user-added styles ended up registered but
+#: unpickable: ``field_definitions.get("outfit_style")`` returned None after the
+#: Redwall pivot renamed the field, and the dropdown was never touched.
+_STYLE_FIELD = "garb_style"
+
 #: Fields users may NOT extend through the flat ``fields`` section. Control
-#: fields are engine-managed; ``outfit_style`` / ``outfit_description`` need
+#: fields are engine-managed; the style field and ``outfit_description`` need
 #: paired garment text, so they go through the ``outfits`` section instead.
 _NOT_EXTENDABLE: frozenset[str] = frozenset({
-    "gender", "hair_color_scope", "location_setting",
-    "outfit_style", "outfit_description",
+    "gender", "pelt_color_scope", "location_setting",
+    _STYLE_FIELD, "outfit_description",
 })
 
 #: Garment buckets an ``outfits`` entry may define.
@@ -161,11 +167,11 @@ def _apply_outfits(
 ) -> int:
     """Register new outfit styles: merge garment text + add to the dropdown.
 
-    A style is only added to the ``outfit_style`` dropdown if it carries at least
-    one usable garment string, so the picker can never land on an empty outfit.
+    A style is only added to the dropdown if it carries at least one usable
+    garment string, so the picker can never land on an empty outfit.
     Returns the number of garment strings added.
     """
-    style_field = field_definitions.get("outfit_style")
+    style_field = field_definitions.get(_STYLE_FIELD)
     added = 0
     for style, buckets in outfits.items():
         if not isinstance(style, str) or not style or not isinstance(buckets, dict):

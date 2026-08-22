@@ -9,6 +9,9 @@ __pycache__/
 # User-supplied dropdown options (keep local; survives git pull)
 user_options.json
 
+# Local model stack for the gallery renderer (machine-specific paths)
+scripts/render_config.json
+
 # Node (dev-only frontend test harness, tests/frontend/)
 node_modules/
 

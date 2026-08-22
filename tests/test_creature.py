@@ -53,19 +53,19 @@ class BuildBasicsTests(unittest.TestCase):
     def test_none_ignores_slot_and_freetext_overrides(self):
         # The 'creature' dropdown is the master on/off switch: 'None' emits nothing
         # even when hybrid slots or the free-text box still carry leftover overrides.
-        self.assertEqual(build_creature_json(_NONE, head="sloth"), "{}")
+        self.assertEqual(build_creature_json(_NONE, head="beaver"), "{}")
         self.assertEqual(build_creature_json(_NONE, head=_RANDOM_SLOT, seed=5), "{}")
         self.assertEqual(
             build_creature_json(_NONE, more_features="a crown of bone spurs"), "{}"
         )
 
     def test_specific_creature_fills_core_slots(self):
-        doc = _doc(build_creature_json("praying mantis", seed=1))
+        doc = _doc(build_creature_json("monitor lizard", seed=1))
         anatomy = doc[_SPECIES_GROUP]
         for slot in ("head", "eyes", "integument"):
             self.assertIn(slot, anatomy)
-        self.assertEqual(doc["_meta"]["creature_of"], "praying mantis")
-        self.assertEqual(doc["_meta"]["creature_class"], "Insects & Arachnids")
+        self.assertEqual(doc["_meta"]["creature_of"], "monitor lizard")
+        self.assertEqual(doc["_meta"]["creature_class"], "Coldbloods")
         self.assertEqual(doc["_meta"]["form"], _FORM_ANTHRO)
 
     def test_reproducible(self):
@@ -91,15 +91,15 @@ class RandomScopingTests(unittest.TestCase):
 
 class HybridTests(unittest.TestCase):
     def test_head_override_grafts_other_creature(self):
-        doc = _doc(build_creature_json("praying mantis", seed=1, head="sloth"))
+        doc = _doc(build_creature_json("monitor lizard", seed=1, head="beaver"))
         anatomy = doc[_SPECIES_GROUP]
-        self.assertEqual(anatomy["head"], get_creature("sloth")["head"])
+        self.assertEqual(anatomy["head"], get_creature("beaver")["head"])
         # the rest still comes from the mantis base
-        self.assertEqual(anatomy["arms"], get_creature("praying mantis")["arms"])
+        self.assertEqual(anatomy["arms"], get_creature("monitor lizard")["arms"])
 
     def test_more_features_overrides_slot_and_adds_extras(self):
         doc = _doc(build_creature_json(
-            "wolf", seed=2, more_features="eyes: six glowing ocelli\na crown of bone spurs",
+            "fox", seed=2, more_features="eyes: six glowing ocelli\na crown of bone spurs",
         ))
         anatomy = doc[_SPECIES_GROUP]
         self.assertEqual(anatomy["eyes"], "six glowing ocelli")
@@ -107,7 +107,7 @@ class HybridTests(unittest.TestCase):
 
     def test_palette_and_finish_recolour_integument(self):
         doc = _doc(build_creature_json(
-            "octopus", seed=3, palette="crimson", integument_finish="glossy",
+            "pike", seed=3, palette="crimson", integument_finish="glossy",
         ))
         integ = doc[_SPECIES_GROUP]["integument"]
         self.assertIn("crimson", integ)
@@ -116,10 +116,10 @@ class HybridTests(unittest.TestCase):
     def test_auto_palette_draws_from_pool_and_varies(self):
         # 0.38 gave colour-variable species a palette_pool: 'Auto' must land in
         # the pool every time and actually vary across seeds.
-        pool = CREATURES["dragon"]["palette_pool"]
+        pool = CREATURES["Marlfox"]["palette_pool"]
         seen = set()
         for seed in range(40):
-            integ = _doc(build_creature_json("dragon", seed=seed))[_SPECIES_GROUP]["integument"]
+            integ = _doc(build_creature_json("Marlfox", seed=seed))[_SPECIES_GROUP]["integument"]
             # a mass/plural integument carries no article ("crimson overlapping
             # armored scales"); a singular one does ("a crimson hide").
             hits = [hue for hue in pool
@@ -132,8 +132,8 @@ class HybridTests(unittest.TestCase):
         # The palette draw is last, so seed->anatomy mapping is colour-independent:
         # everything except the recoloured integument matches an explicit-palette build.
         for seed in range(10):
-            auto = _doc(build_creature_json("wolf", seed=seed))[_SPECIES_GROUP]
-            fixed = _doc(build_creature_json("wolf", seed=seed, palette="crimson"))[_SPECIES_GROUP]
+            auto = _doc(build_creature_json("fox", seed=seed))[_SPECIES_GROUP]
+            fixed = _doc(build_creature_json("fox", seed=seed, palette="crimson"))[_SPECIES_GROUP]
             auto.pop("integument"), fixed.pop("integument")
             self.assertEqual(auto, fixed, f"seed {seed}")
 
@@ -141,27 +141,33 @@ class HybridTests(unittest.TestCase):
         # Pattern-bearing pool entries ("orange-spotted cream") ride the same
         # descriptor path; the leading article must agree with the first word.
         integ = _doc(build_creature_json(
-            "wolf", seed=1, palette="orange-spotted cream",
+            "fox", seed=1, palette="orange-spotted cream",
         ))[_SPECIES_GROUP]["integument"]
-        self.assertTrue(integ.startswith("an orange-spotted cream "), integ)
+        self.assertTrue(integ.startswith("orange-spotted cream "), integ)
         integ = _doc(build_creature_json(
-            "wolf", seed=1, palette="russet brown",
+            "fox", seed=1, palette="russet brown",
         ))[_SPECIES_GROUP]["integument"]
-        self.assertTrue(integ.startswith("a russet brown "), integ)
+        self.assertTrue(integ.startswith("russet brown "), integ)
+        # A SINGULAR slot is where the article actually has to move.
+        head = _doc(build_creature_json(
+            "hedgehog", seed=1, palette="orange-spotted cream",
+        ))[_SPECIES_GROUP]["integument"]
+        self.assertTrue(head.startswith("an orange-spotted cream "), head)
 
 
 class SuppressionTests(unittest.TestCase):
     def test_anthro_suppresses_demographics_and_head_hides_face(self):
-        meta = _doc(build_creature_json("praying mantis", seed=1))["_meta"]
-        self.assertIn("Demographics", meta["suppress_groups"])
-        self.assertIn("Face", meta["suppress_groups"])  # head slot present
-        self.assertIn("skin_tone", meta["suppress_fields"])  # integument present
+        meta = _doc(build_creature_json("monitor lizard", seed=1))["_meta"]
+        self.assertIn("Beast", meta["suppress_groups"])
+        self.assertIn("Head & Features", meta["suppress_groups"])  # head slot present
+        self.assertIn("pelt_color", meta["suppress_fields"])  # integument present
 
     def test_feral_suppresses_clothing_and_proportions(self):
-        meta = _doc(build_creature_json("dragon", seed=3, form=_FORM_LABEL_FERAL))["_meta"]
+        meta = _doc(build_creature_json("Marlfox", seed=3, form=_FORM_LABEL_FERAL))["_meta"]
         self.assertEqual(meta["form"], _FORM_FERAL)
-        self.assertIn("Clothing", meta["suppress_groups"])
-        self.assertIn("bust", meta["suppress_fields"])
+        self.assertIn("Garb", meta["suppress_groups"])
+        self.assertIn("posture", meta["suppress_fields"])
+        self.assertNotIn("build", meta["suppress_fields"])
 
     def test_subtle_drops_replacers_and_keeps_human(self):
         doc = _doc(build_creature_json("owl", seed=4, form=_FORM_LABEL_SUBTLE))
@@ -173,13 +179,13 @@ class SuppressionTests(unittest.TestCase):
         self.assertEqual(doc["_meta"]["suppress_fields"], [])
 
     def test_random_form_is_one_of_the_three(self):
-        meta = _doc(build_creature_json("wolf", seed=11, form=_FORM_LABEL_RANDOM))["_meta"]
+        meta = _doc(build_creature_json("fox", seed=11, form=_FORM_LABEL_RANDOM))["_meta"]
         self.assertIn(meta["form"], (_FORM_ANTHRO, _FORM_FERAL, _FORM_SUBTLE))
 
 
 class EnginePathTests(unittest.TestCase):
     def test_species_group_in_json_and_canonical_position(self):
-        own = build_creature_json("praying mantis", seed=1)
+        own = build_creature_json("monitor lizard", seed=1)
         _, js = _render(own)
         doc = json.loads(js)
         self.assertIn(_SPECIES_GROUP, doc)
@@ -188,36 +194,38 @@ class EnginePathTests(unittest.TestCase):
         self.assertEqual(keys[0], _SPECIES_GROUP)  # Demographics is suppressed under anthro
 
     def test_suppressed_fields_absent_from_outputs(self):
-        own = build_creature_json("praying mantis", seed=1)
+        own = build_creature_json("monitor lizard", seed=1)
         prose, js = _render(own, gender="Female", seed=20)
         doc = json.loads(js)
-        self.assertNotIn("Face", doc)   # head slot suppresses the face
-        self.assertNotIn("Demographics", doc)
-        self.assertIn("anthropomorphic praying mantis hybrid", prose)
+        self.assertNotIn("Head & Features", doc)   # head slot suppresses the face
+        self.assertNotIn("Beast", doc)
+        self.assertIn("monitor", prose)
 
     def test_anatomy_woven_into_prose(self):
-        own = build_creature_json("praying mantis", seed=1, head="sloth")
+        own = build_creature_json("monitor lizard", seed=1, head="beaver")
         prose, _ = _render(own, gender="Male", seed=20)
-        self.assertIn("sloth", prose)
-        self.assertIn("raptorial spiked forelimbs", prose)
+        self.assertIn("prominent orange incisors", prose)
+        self.assertIn("prominent orange incisors", prose)
 
     def test_cosplayer_costume_survives_creature(self):
-        names = get_cosplayer_names()
-        cosplayer = "Superman" if "Superman" in names else names[0]
+        # Named, not indexed: picking names[0] meant the fixture silently
+        # changed identity every time the roster grew.
+        cosplayer = "Abbot Mortimer"
+        self.assertIn(cosplayer, get_cosplayer_names())
         cos = build_cosplayer_json(cosplayer, seed=2)
-        own = build_creature_json("praying mantis", seed=1)
+        own = build_creature_json("monitor lizard", seed=1)
         merged = merge_preset_documents(cos, own)
         doc = json.loads(merged)
         # costume (Clothing) from the upstream cosplayer survives the creature
-        self.assertIn("Clothing", doc)
+        self.assertIn("Garb", doc)
         # creature (downstream) wins the species group
         self.assertIn(_SPECIES_GROUP, doc)
         prose, _ = _render(merged, gender="Male", seed=2)
-        self.assertIn("Cosplaying as", prose)
-        self.assertIn("hybrid", prose)
+        self.assertIn("Abbot Mortimer (Redwall):", prose)
+        self.assertIn("monitor", prose)
 
     def test_inactive_creature_passes_upstream_through(self):
-        cos = build_cosplayer_json(get_cosplayer_names()[0], seed=1)
+        cos = build_cosplayer_json("Abbot Mortimer", seed=1)
         merged = merge_preset_documents(cos, build_creature_json(_NONE))
         self.assertEqual(json.loads(merged), json.loads(cos))
 

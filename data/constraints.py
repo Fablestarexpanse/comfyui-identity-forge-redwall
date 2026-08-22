@@ -1,9 +1,9 @@
-"""Constraint rules for IdentityForge randomization.
+"""Coherence rules for Redwall Forge.
 
-Each rule is a plain dict consumed by the engine in ``nodes/identity_forge.py``.
+Two rule types, and only two. The solver in ``nodes/identity_forge.py``
+(``_apply_constraints``) understands nothing else, so every kind of coherence —
+including allow-lists — is expressed as one of these.
 
-Schema
-------
 Exclusion rule (remove impossible values from a field's pool)::
 
     {
@@ -26,846 +26,784 @@ Requirement rule (force a field to a specific value)::
         "reason": <human-readable note>,   # optional, documentation only
     }
 
-Conventions
------------
-* ``value`` and every excluded/required value MUST be a real option of the
-  referenced field (enforced by ``tests/validate_data.py``).
-* A value that means "absent" (e.g. ``"None"``) never triggers a rule and is
-  never produced by a requirement.
-* Rules cascade: the engine re-applies the whole set until it reaches a fixed
-  point, so a requirement that changes field B can in turn trigger a rule on B.
+**Allow-lists are written as exclusions of the complement.** Every
+``*_BY_*`` table below is inverted into "exclude everything else" at import
+time. That way a value added to a pool later is excluded by default rather than
+silently acquiring permission everywhere — the safe direction to fail.
+
+**Requirement beats exclusion when a pool would collapse.** An exclusion that
+empties a field's pool forces the solver into its contrapositive repair, which
+re-rolls the *trigger* and can cycle to the 12-iteration cap. Where a rule has
+exactly one legal outcome — a mole fights with its claws, a Dibbun carries no
+weapon — it is written as a requirement instead, which the solver satisfies in
+one step. ``tests/test_species_shape.py`` pins the species side of that split;
+``ConstraintRepairDeadlockTests`` is the canary for the whole rule set.
 """
 from __future__ import annotations
 
-from collections import OrderedDict
-
-# The location<->lighting rules below are generated from the option pools and the
-# coherence buckets rather than restating ~166 location strings here, which would
-# drift the moment a location is added. Dual import mirrors nodes/identity_forge.py:
-# package-relative inside ComfyUI, absolute when run standalone for tests.
 try:
     from .fields import (
-        DEEP_SKIN_TONES, FIELD_DEFINITIONS, FIXTURE_LIGHTING,
+        FIELD_DEFINITIONS, FIXTURE_LIGHTING, INDOOR_LOCATIONS,
         INDOOR_ONLY_LIGHTING, OUTDOOR_LOCATIONS, OUTDOOR_ONLY_LIGHTING,
         STUDIO_BACKDROPS, VOID_ALLOWED_LIGHTING,
+    )
+    from .redwall_pools import SEASONS_BY_LIFE_STAGE
+    from .species import (
+        SCALE_BY_SPECIES, SIDE_BY_SPECIES, SPECIES, WEAPON_BY_SPECIES,
+        dialects_for,
     )
 except ImportError:  # pragma: no cover -- standalone/test context
     from data.fields import (
-        DEEP_SKIN_TONES, FIELD_DEFINITIONS, FIXTURE_LIGHTING,
+        FIELD_DEFINITIONS, FIXTURE_LIGHTING, INDOOR_LOCATIONS,
         INDOOR_ONLY_LIGHTING, OUTDOOR_LOCATIONS, OUTDOOR_ONLY_LIGHTING,
         STUDIO_BACKDROPS, VOID_ALLOWED_LIGHTING,
     )
-
-#: Hair styles that physically require enough length to braid, pin, or tie up.
-#: ``cornrows`` and ``bantu knots`` joined at 0.72.0: both need hair long enough to
-#: gather and section (cornrows want roughly two inches, a bantu knot is a coil), and
-#: neither had ever been slotted into a length list, so they landed on buzz cuts --
-#: 210 cornrow and 86 bantu-knot collisions in a 4000-seed sweep. They are texture-
-#: free (they read on any curl pattern), which is why the texture gate below leaves
-#: them alone; length is a separate axis.
-_LONG_HAIR_STYLES: list[str] = [
-    "side braid", "fishtail braid", "French braid", "dutch braids", "crown braid",
-    "waterfall braid", "loose braids", "box braids", "locs", "updo", "French twist",
-    "top knot", "chignon", "high ponytail", "low ponytail", "side ponytail",
-    "braided ponytail", "messy bun", "sleek bun", "ballerina bun", "space buns",
-    "pigtails", "high pigtails", "low pigtails", "curled pigtails", "braided pigtails",
-    "half up half down", "twist-out", "afro", "cornrows", "bantu knots",
-    # 0.83.0 additions. This slotting is MANDATORY, not optional -- it is the rule
-    # `cornrows` and `bantu knots` escaped until 0.72.0. A milkmaid braid crosses the
-    # crown, a rope braid twists two sections, a braided bun wraps a braid, twists
-    # need sectionable length, and a bubble ponytail needs enough to tie repeatedly.
-    # `hair puff` is here for a BIAS reason, not only a physical one. My first pass left
-    # it out reasoning "a puff is a short-coil look like its family-mates afro and
-    # twist-out" -- but both of those ARE in this list, so omitting the puff culled 2 of 3
-    # in the `texture` family at buzz lengths and would have concentrated that family's
-    # full frozen weight onto the puff alone. Caught by
-    # HairStyleFamilyTests::test_impossible_length_style_pairs_are_whole_sub_families.
-    # It is also true physically: gathering coils into a puff needs more than a buzz.
-    # `micro bangs` is deliberately ABSENT -- it is handled by the bangs buzz rule
-    # below, as a whole family, which is the same requirement satisfied a different way.
-    "milkmaid braids", "rope braid", "braided bun", "two-strand twists",
-    "bubble ponytail", "hair puff",
-]
-
-#: The four short barbered cuts (0.81.0). This list is EXACTLY the
-#: ``barbered_short`` family in fields.py, and the rules below rely on that: they
-#: exclude the whole family, so every other family keeps its share. If a fifth
-#: short cut is ever added to that family it must be added here too, or the
-#: exclusion becomes a partial cull and concentrates the family's frozen weight on
-#: whatever is left. ``HairStyleFamilyTests`` pins the two lists together.
-_BARBERED_SHORT_STYLES: list[str] = ["fade", "undercut", "pompadour", "quiff"]
-
-#: The three short crops (0.83.0). EXACTLY the ``barbered_crop`` family in fields.py,
-#: for the same reason the list above mirrors ``barbered_short``: the rules exclude the
-#: WHOLE family, so a fourth crop added there must be added here or the exclusion
-#: becomes a partial cull. ``HairStyleFamilyTests`` pins the two together.
-#:
-#: Their length gate is the MIRROR of the barbered_short one, which is precisely why
-#: they could not join that family: a crop IS a very short cut, so it is legal at a buzz
-#: and impossible from ear length up, where a fade or quiff is legal at a buzz-adjacent
-#: length and only fails past the shoulders.
-_BARBERED_CROP_STYLES: list[str] = ["crew cut", "textured crop", "high-top fade"]
-
-#: Every length at which a crew cut / textured crop / high-top fade stops describing
-#: the hair. Derived from the pool so a new length cannot silently escape the gate.
-_CROP_IMPOSSIBLE_LENGTHS: tuple[str, ...] = (
-    "ear length", "chin length bob", "jaw length", "shoulder length",
-    "slightly past shoulders", "mid back", "lower back", "long", "very long",
-    "waist length", "hip length",
-)
-
-#: Lengths at which a fade / undercut / pompadour / quiff no longer describes the
-#: cut. Deliberately starts past the shoulders: an undercut or a quiff on
-#: shoulder-length hair is an ordinary look, so shoulder lengths stay reachable.
-_PAST_SHOULDER_LENGTHS: tuple[str, ...] = (
-    "mid back", "lower back", "long", "very long", "waist length", "hip length",
-)
-
-CONSTRAINT_RULES: list[dict] = [
-    # --- "no makeup" zeroes out every cosmetic sub-field -------------------
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "eye_makeup", "requires_value": "no eyeshadow",
-     "reason": "bare face has no eyeshadow"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "eyeliner", "requires_value": "no eyeliner",
-     "reason": "bare face has no eyeliner"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "lashes", "requires_value": "natural bare",
-     "reason": "bare face has no mascara or falsies"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "lips_makeup", "requires_value": "bare natural lips",
-     "reason": "bare face has no lip product"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "blush", "requires_value": "no blush",
-     "reason": "bare face has no blush"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "eyebrow_makeup", "requires_value": "none",
-     "reason": "bare face has untouched brows"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "contour", "requires_value": "none",
-     "reason": "bare face has no contour"},
-    {"type": "requirement", "field": "makeup_style", "value": "no makeup",
-     "requires_field": "highlight", "requires_value": "none",
-     "reason": "bare face has no highlighter"},
-    {"type": "exclusion", "field": "makeup_style", "value": "no makeup",
-     "excludes_field": "skin_finish", "excludes_values": ["full coverage matte", "matte finish", "dewy skin"],
-     "reason": "these are foundation or cosmetic finishes, impossible bare-faced"},
-
-    # --- Hair length gates which styles are physically possible -----------
-    {"type": "exclusion", "field": "hair_length", "value": "buzzed very short",
-     "excludes_field": "hair_style", "excludes_values": _LONG_HAIR_STYLES,
-     "reason": "a buzz cut cannot be braided, tied, or pinned"},
-    {"type": "exclusion", "field": "hair_length", "value": "very short",
-     "excludes_field": "hair_style", "excludes_values": _LONG_HAIR_STYLES,
-     "reason": "very short hair cannot be braided, tied, or pinned"},
-    {"type": "exclusion", "field": "hair_length", "value": "buzzed very short",
-     "excludes_field": "hair_style", "excludes_values": ["comb over"],
-     "reason": "a buzz cut has no length on top to comb over"},
-    # 0.77.0: a buzz cut has no fringe to cut into bangs. A 12,000-sample sweep
-    # put bangs on a buzz 267 times (~2.2% of all output) -- the same class as the
-    # cornrows-on-a-buzz bug fixed at 0.72.0, and found the same way.
-    # ``curtain bangs`` + ``blunt bangs`` are EXACTLY the ``bangs`` family in
-    # HAIR_STYLE_FAMILIES, so excluding both drops a WHOLE family and the
-    # remaining families stay exactly proportional -- the bias rule the lighting
-    # buckets follow.
-    {"type": "exclusion", "field": "hair_length", "value": "buzzed very short",
-     "excludes_field": "hair_style",
-     # 0.83.0: `micro bangs` joined the family, so it MUST join this list -- the rule is
-     # only safe while it drops the bangs family whole. 0.90.0: `side-swept bangs` and
-     # `wispy bangs` joined for exactly the same reason, and the test caught their
-     # absence immediately (3 of 5 culled instead of 5 of 5). This list must stay
-     # EXACTLY the `bangs` family in fields.py.
-     "excludes_values": ["curtain bangs", "blunt bangs", "micro bangs",
-                         "side-swept bangs", "wispy bangs"],
-     "reason": "a buzz cut has no fringe to cut into bangs"},
-    # 0.78.0: the other half of the buzz-cut fix, unblocked by splitting the
-    # ``loose`` family in fields.py. These five need length to hold a style and a
-    # 12,000-sample sweep put them on a buzz cut 706 times (~5.9% of all output).
-    # They are EXACTLY the ``loose_styled`` sub-family, so this drops a whole unit
-    # and every other family stays proportional. Before the split they were 5 of 9
-    # in one ``loose`` family, and excluding them would have handed that family's
-    # full frozen weight to ``wet look`` + ``natural and unstyled``.
-    {"type": "exclusion", "field": "hair_length", "value": "buzzed very short",
-     "excludes_field": "hair_style",
-     "excludes_values": ['worn down', 'slicked back', 'windswept',
-                         'freshly blown out', 'tousled bedhead'],
-     "reason": "a buzz cut has no length to wear down, style, or blow out"},
-    {"type": "exclusion", "field": "hair_length", "value": "buzzed very short",
-     "excludes_field": "hair_style", "excludes_values": ["mullet"],
-     "reason": "a buzz cut has no back length for a mullet"},
-    {"type": "exclusion", "field": "hair_length", "value": "very short",
-     "excludes_field": "hair_style", "excludes_values": ["mullet"],
-     "reason": "very short hair has no back length for a mullet"},
-    {"type": "exclusion", "field": "hair_length", "value": "short pixie",
-     "excludes_field": "hair_style", "excludes_values": ["mullet"],
-     "reason": "a pixie cut has no back length for a mullet"},
-    # Deliberately narrower than _LONG_HAIR_STYLES: a pixie IS long enough for the
-    # short natural styles, so afro / twist-out (a pixie-length TWA is a real look),
-    # locs (starter locs), cornrows and the small buns stay reachable. Only the
-    # styles that need gatherable length are culled. ``box braids`` and ``bantu
-    # knots`` joined at 0.72.0 -- both hang or coil well past a pixie's length.
-    # ``dutch braids`` + ``crown braid`` joined at 0.78.0 (84 hits in a 12,000-sample
-    # sweep): both need enough length to section and wrap. They could not be culled
-    # before the ``braid`` family was split, because they would have left
-    # ``cornrows`` and ``locs`` as the family's only pixie survivors, roughly
-    # doubling both. With the split this rule now removes EXACTLY the ``braid_long``
-    # sub-family, leaving ``braid_short`` intact -- a whole-unit drop.
-    {"type": "exclusion", "field": "hair_length", "value": "short pixie",
-     "excludes_field": "hair_style",
-     "excludes_values": ["side braid", "fishtail braid", "French braid",
-                         "waterfall braid", "loose braids", "updo", "French twist",
-                         "space buns", "pigtails", "high pigtails", "low pigtails",
-                         "curled pigtails", "braided pigtails",
-                         "high ponytail", "low ponytail", "side ponytail",
-                         "braided ponytail", "box braids", "bantu knots",
-                         "dutch braids", "crown braid",
-                         # 0.83.0. `two-strand twists` is deliberately NOT here:
-                         # like its family-mates `cornrows` and `locs` it is real at
-                         # pixie length, and the pixie list stays narrower than
-                         # _LONG_HAIR_STYLES on purpose. `hair puff` also stays
-                         # legal -- a coil puff at pixie length is a real look.
-                         "milkmaid braids", "rope braid", "braided bun",
-                         "bubble ponytail"],
-     "reason": "a pixie cut is too short to braid or tie back"},
-    # 0.81.0: the barbered cuts. Both groups are excluded as WHOLE families
-    # (`barbered_short` = these four, `barbered_shag` = shag), which is the only
-    # reason they can be culled at all -- see the split note in fields.py.
-    #
-    # `buzzed very short` takes the whole short group rather than just the two that
-    # are flatly impossible: a pompadour and a quiff need top length a buzz does not
-    # have, and while "buzz fade" is a real barbershop order, the family cannot be
-    # cut in half without handing its weight to the survivors. Losing a marginal
-    # buzz-fade is the cheaper side of that trade.
-    {"type": "exclusion", "field": "hair_length", "value": "buzzed very short",
-     "excludes_field": "hair_style",
-     "excludes_values": _BARBERED_SHORT_STYLES,
-     "reason": "a buzz cut has no top length to fade into, sweep up, or undercut"},
-    *[
-        {"type": "exclusion", "field": "hair_length", "value": length,
-         "excludes_field": "hair_style", "excludes_values": _BARBERED_SHORT_STYLES,
-         "reason": f"{length} hair is far past the length these barbered cuts describe"}
-        for length in _PAST_SHOULDER_LENGTHS
-    ],
-    # A shag is a layered MID-length cut; there is nothing to layer on a crop.
-    *[
-        {"type": "exclusion", "field": "hair_length", "value": length,
-         "excludes_field": "hair_style", "excludes_values": ["shag"],
-         "reason": f"{length} hair is too short to cut into a shag's layers"}
-        for length in ("buzzed very short", "very short", "short pixie")
-    ],
-    # 0.83.0: barbered_crop, excluded as a WHOLE family at every length from ear
-    # length up. A crew cut is a very short cut by definition; a "chin length bob
-    # crew cut" is not a haircut. Legal at buzzed very short / very short / short
-    # pixie -- the three lengths the crops actually describe.
-    *[
-        {"type": "exclusion", "field": "hair_length", "value": length,
-         "excludes_field": "hair_style", "excludes_values": _BARBERED_CROP_STYLES,
-         "reason": f"{length} hair is far longer than a crew cut or crop describes"}
-        for length in _CROP_IMPOSSIBLE_LENGTHS
-    ],
-
-    # Note: the "Natural only" hair scope is enforced during randomization (see
-    # _build_option_pool), so randomized hair is always realistic. We do NOT add
-    # a constraint for it: that would only fire on a *locked* fantasy colour
-    # (e.g. an archetype's pink hair), which is an intentional choice to keep.
-
-    # --- Outfit style drives bag, jewellery, accessories, footwear --------
-    {"type": "requirement", "field": "outfit_style", "value": "athletic",
-     "requires_field": "bag", "requires_value": "no bag",
-     "reason": "you do not carry a handbag to a workout"},
-    {"type": "exclusion", "field": "outfit_style", "value": "athletic",
-     "excludes_field": "necklace",
-     "excludes_values": ["pearl strand", "statement necklace", "diamond pendant",
-                         "pearl necklace"],
-     "reason": "fine jewellery is out of place in sportswear"},
-
-    {"type": "exclusion", "field": "outfit_style", "value": "evening formal",
-     "excludes_field": "bag",
-     "excludes_values": ["canvas tote", "straw beach tote",
-                         "mini backpack in black", "mini backpack in tan"],
-     "reason": "casual carryalls clash with black-tie dress"},
-    {"type": "exclusion", "field": "outfit_style", "value": "evening formal",
-     "excludes_field": "accessories",
-     "excludes_values": ["baseball cap", "woven hat", "wide brim sun hat"],
-     "reason": "casual headwear clashes with black-tie dress"},
-    {"type": "exclusion", "field": "outfit_style", "value": "evening formal",
-     "excludes_field": "watch_type", "excludes_values": ["smart watch"],
-     "reason": "a sportwatch clashes with black-tie dress"},
-    {"type": "exclusion", "field": "outfit_style", "value": "evening formal",
-     "excludes_field": "bracelet", "excludes_values": ["leather wrap bracelet", "beaded bracelet"],
-     "reason": "formal looks favour fine jewellery over everyday pieces"},
-
-    {"type": "exclusion", "field": "outfit_style", "value": "business formal",
-     "excludes_field": "accessories",
-     "excludes_values": ["cat eye sunglasses", "round sunglasses",
-                         "baseball cap", "beret"],
-     "reason": "playful accessories undercut a formal suit"},
-
-    {"type": "exclusion", "field": "outfit_style", "value": "edgy alternative",
-     "excludes_field": "necklace",
-     "excludes_values": ["pearl strand", "delicate gold chain", "pearl necklace"],
-     "reason": "demure jewellery clashes with an edgy look"},
-
-    {"type": "exclusion", "field": "outfit_style", "value": "streetwear",
-     "excludes_field": "necklace",
-     "excludes_values": ["pearl strand", "pearl necklace"],
-     "reason": "pearls clash with streetwear"},
-
-    {"type": "exclusion", "field": "outfit_style", "value": "resort vacation",
-     "excludes_field": "accessories",
-     "excludes_values": ["western belt"],
-     "reason": "western office accessories clash with resort wear"},
-
-    # --- Hair: a buzz cut has no parting ----------------------------------
-    {"type": "requirement", "field": "hair_length", "value": "buzzed very short",
-     "requires_field": "hair_part", "requires_value": "no part",
-     "reason": "a buzz cut has no visible parting"},
-
-    # --- Body: very slim / plus-size builds vs fitness level --------------
-    # fitness_level is now the sole muscularity/conditioning axis (muscle_definition
-    # was merged out), so keep it plausible for the body_type silhouette: a
-    # "plus size, muscular" contradiction can never be rolled.
-    {"type": "exclusion", "field": "body_type", "value": "very slim",
-     "excludes_field": "fitness_level", "excludes_values": ["muscular"],
-     "reason": "a very slim frame lacks heavy muscle mass"},
-    {"type": "exclusion", "field": "body_type", "value": "petite and slim",
-     "excludes_field": "fitness_level", "excludes_values": ["muscular"],
-     "reason": "a petite slim frame lacks heavy muscle mass"},
-    {"type": "exclusion", "field": "body_type", "value": "plus size",
-     "excludes_field": "fitness_level", "excludes_values": ["athletic", "muscular"],
-     "reason": "a plus-size build reads as soft, not athletic"},
-    {"type": "exclusion", "field": "body_type", "value": "chubby",
-     "excludes_field": "fitness_level", "excludes_values": ["athletic", "muscular"],
-     "reason": "a chubby build reads as soft, not athletic"},
-    {"type": "exclusion", "field": "body_type", "value": "plump",
-     "excludes_field": "fitness_level", "excludes_values": ["athletic", "muscular"],
-     "reason": "a plump build reads as soft, not athletic"},
-    # Soft-curved silhouettes contradict heavy muscle mass (but stay compatible
-    # with "athletic"/"very fit" — strong curvy bodies exist; only the extreme
-    # is excluded). Conversely, a build *named* for conditioning can't be
-    # sedentary. These govern only the random fill: locked values (cosplayer
-    # physique, archetype, user) win with a warning, as with every rule here.
-    {"type": "exclusion", "field": "body_type", "value": "softly curved",
-     "excludes_field": "fitness_level", "excludes_values": ["muscular"],
-     "reason": "a softly curved build reads as soft, not heavily muscled"},
-    {"type": "exclusion", "field": "body_type", "value": "full figured",
-     "excludes_field": "fitness_level", "excludes_values": ["muscular"],
-     "reason": "a full-figured build reads as soft, not heavily muscled"},
-    {"type": "exclusion", "field": "body_type", "value": "voluptuous",
-     "excludes_field": "fitness_level", "excludes_values": ["muscular"],
-     "reason": "a voluptuous build reads as soft, not heavily muscled"},
-    {"type": "exclusion", "field": "body_type", "value": "athletic",
-     "excludes_field": "fitness_level", "excludes_values": ["sedentary"],
-     "reason": "an athletic build implies regular training"},
-    {"type": "exclusion", "field": "body_type", "value": "toned",
-     "excludes_field": "fitness_level", "excludes_values": ["sedentary"],
-     "reason": "a toned build implies regular training"},
-    {"type": "exclusion", "field": "body_type", "value": "fit",
-     "excludes_field": "fitness_level", "excludes_values": ["sedentary"],
-     "reason": "a fit build implies regular training"},
-]
+    from data.redwall_pools import SEASONS_BY_LIFE_STAGE
+    from data.species import (
+        SCALE_BY_SPECIES, SIDE_BY_SPECIES, SPECIES, WEAPON_BY_SPECIES,
+        dialects_for,
+    )
 
 
-# --- Generated coherence rules ------------------------------------------------
-# Built in loops to avoid repetition; appended to CONSTRAINT_RULES above.
-
-# Natural makeup styles never carry dramatic eye looks.
-_NATURAL_MAKEUP = [
-    "barely there natural makeup", "soft natural makeup",
-    "classic no-makeup makeup", "fresh-faced dewy look",
-]
-_HEAVY_EYESHADOW = ["smoky black", "smoky gray", "deep navy",
-                    "colorful bold eyeshadow", "glittery", "cut crease"]
-_HEAVY_EYELINER = ["bold cat eye", "dramatic winged", "smudged kohl",
-                   "graphic editorial liner"]
-_HEAVY_LASHES = ["bold thick mascara", "wispy false lashes",
-                 "dramatic falsies", "lash extension look"]
-for _style in _NATURAL_MAKEUP:
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "eye_makeup", "excludes_values": list(_HEAVY_EYESHADOW),
-        "reason": f"'{_style}' excludes dramatic eyeshadow"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "eyeliner", "excludes_values": list(_HEAVY_EYELINER),
-        "reason": f"'{_style}' excludes dramatic eyeliner"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "lashes", "excludes_values": list(_HEAVY_LASHES),
-        "reason": f"'{_style}' excludes false/heavy lashes"})
-
-# "fresh-faced dewy look" names its own finish: a matte skin_finish contradicts
-# it, and "dewy skin" doubles the word in one sentence. The luminous/glass/
-# natural finishes remain compatible.
-CONSTRAINT_RULES.append({
-    "type": "exclusion", "field": "makeup_style", "value": "fresh-faced dewy look",
-    "excludes_field": "skin_finish",
-    "excludes_values": ["matte finish", "full coverage matte", "dewy skin"],
-    "reason": "dewy makeup style conflicts with matte finishes and doubles 'dewy skin'"})
-
-# Glam makeup styles require visible cosmetics on every axis -- bare or absent
-# sub-field values contradict an intentionally dramatic look. The natural-makeup
-# block above already gates fantasy/high-drama values out of natural styles;
-# this gate does the reverse: it prevents bare cosmetics from landing under glam.
-_GLAM_MAKEUP = [
-    "full glam", "bold glam", "heavy glam",
-    "editorial makeup", "gothic dark makeup", "club makeup",
-    "vintage 1950s pin-up makeup", "mod 1960s eye makeup",
-    "soft everyday glam", "soft glam",
-]
-_BARE_EYE_MAKEUP = ["no eyeshadow"]
-_BARE_EYELINER = ["no eyeliner"]
-_BARE_LASHES = ["natural bare"]
-_BARE_LIPS = ["bare natural lips"]
-_NO_BLUSH = ["no blush"]
-_NO_CONTOUR = ["none"]
-_NO_HIGHLIGHT = ["none"]
-for _style in _GLAM_MAKEUP:
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "eye_makeup", "excludes_values": _BARE_EYE_MAKEUP,
-        "reason": f"'{_style}' requires visible eyeshadow; bare eyes contradicts it"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "eyeliner", "excludes_values": _BARE_EYELINER,
-        "reason": f"'{_style}' requires visible eyeliner; bare liner contradicts it"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "lashes", "excludes_values": _BARE_LASHES,
-        "reason": f"'{_style}' requires mascara or falsies; bare lashes contradict it"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "lips_makeup", "excludes_values": _BARE_LIPS,
-        "reason": f"'{_style}' requires visible lip colour; bare lips contradict it"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "blush", "excludes_values": _NO_BLUSH,
-        "reason": f"'{_style}' expects visible blush; bare cheeks contradict it"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "contour", "excludes_values": _NO_CONTOUR,
-        "reason": f"'{_style}' expects contouring; an untouched face contradicts it"})
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "makeup_style", "value": _style,
-        "excludes_field": "highlight", "excludes_values": _NO_HIGHLIGHT,
-        "reason": f"'{_style}' expects highlight; bare skin contradicts it"})
+def _pool(field: str) -> set[str]:
+    """Every option of a field, both genders."""
+    meta = FIELD_DEFINITIONS[field]
+    return set(meta["female_options"]) | set(meta["male_options"])
 
 
-# Expression drives the mouth/smile state so the rendered smile_type never
-# contradicts the face (smile_type is the single mouth field now -- teeth_visibility
-# was merged out). Three buckets: a closed non-smiling mouth, a closed-lip soft
-# smile, and an open toothy grin. Expressions left out of all three are genuinely
-# ambiguous (playful, smirking, surprised, coy, ...) and keep a free smile_type draw.
-_CLOSED_EXPRESSIONS = ["neutral", "serious", "stern", "intense gaze",
-                       "pensive and thoughtful", "contemplative", "sultry",
-                       "serene", "determined", "calm and composed", "at ease",
-                       "steely", "focused", "brooding", "melancholic",
-                       "lost in thought", "wistful", "skeptical", "daydreaming",
-                       # 0.82.0 additions
-                       "defiant", "solemn", "unimpressed"]
-_SOFT_SMILE_EXPRESSIONS = ["subtle soft smile", "warm smile", "bright smile",
-                           "gentle smile",
-                           # 0.82.0: "quietly content" is a closed-lip smile;
-                           # "delighted" reads open-mouthed but is safest as a
-                           # broad smile rather than a full toothy grin.
-                           "quietly content", "delighted"]
-_OPEN_EXPRESSIONS = ["wide toothy grin", "laughing", "candid mid-laugh", "beaming"]
-# `sly` is deliberately left unbucketed, matching `smirking` -- a sly look works
-# with a closed mouth or a one-sided smile, so the draw stays free.
-for _expr in _CLOSED_EXPRESSIONS:
-    CONSTRAINT_RULES.append({
-        "type": "requirement", "field": "expression", "value": _expr,
-        "requires_field": "smile_type", "requires_value": "closed mouth",
-        "reason": f"a {_expr} expression is not a smile"})
-for _expr in _SOFT_SMILE_EXPRESSIONS:
-    CONSTRAINT_RULES.append({
-        "type": "requirement", "field": "expression", "value": _expr,
-        "requires_field": "smile_type", "requires_value": "soft smile",
-        "reason": f"a {_expr} is a gentle closed-lip smile"})
-for _expr in _OPEN_EXPRESSIONS:
-    CONSTRAINT_RULES.append({
-        "type": "requirement", "field": "expression", "value": _expr,
-        "requires_field": "smile_type", "requires_value": "toothy grin",
-        "reason": f"a {_expr} expression is a broad toothy smile"})
-
-# Hairstyles with no visible parting force hair_part to "no part" (treated as absent
-# in prose), resolving the slicked-back/centre-part style conflict.
-_NO_PART_STYLES = ["slicked back", "wet look", "afro", "twist-out",
-                   "bantu knots", "space buns"]
-for _style in _NO_PART_STYLES:
-    CONSTRAINT_RULES.append({
-        "type": "requirement", "field": "hair_style", "value": _style,
-        "requires_field": "hair_part", "requires_value": "no part",
-        "reason": f"a {_style} style shows no visible parting"})
-
-# Hair texture gates the two styles that physically require coiled hair. An afro
-# or twist-out on pin-straight/silky/wavy hair is a visible contradiction (the
-# style IS the texture). Only these two styles are truly texture-bound — braids,
-# locs, cornrows and bantu knots read fine on any texture, so they stay unpaired.
-# Keyed on texture (the physical constraint) like the hair_length gate above:
-# when a straight/wavy texture is drawn, afro/twist-out leave the style pool. If a
-# preset instead LOCKS afro/twist-out, the engine's contrapositive repair re-rolls
-# the randomized texture toward a coiled value, so an afro archetype stays coherent.
-_TEXTURE_BOUND_STYLES = ["afro", "twist-out"]
-_NON_COILED_TEXTURES = [
-    "pin straight", "sleek straight", "silky and glossy", "slightly wavy",
-    "loosely wavy", "wavy", "beachy waves",
-]
-for _texture in _NON_COILED_TEXTURES:
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "hair_texture", "value": _texture,
-        "excludes_field": "hair_style", "excludes_values": _TEXTURE_BOUND_STYLES,
-        "reason": f"{_texture} hair cannot form an afro or twist-out"})
-
-# Masculine presentation defaults (gender == "Male").
-# Many fields (nails, lip colour, jewellery, hairstyle) share one option pool
-# across genders, so the random fill would otherwise hand a male character
-# feminine-coded makeup, polish, pearls or pigtails. These rules govern ONLY the
-# RANDOM fill: a value locked by the user, an archetype, or a cosplayer signature
-# is in the engine's ``locked`` set, so the constraint warns and KEEPS it — which
-# is exactly what faithful crossplay (a man cosplaying a pigtailed character)
-# needs. "Any" is unaffected (it deliberately mixes both genders' pools).
-# Makeup is a wardrobe *presentation* choice, not anatomy -- the same reasoning that
-# gates the jewellery/nail trims below. Before 0.72.0 this rule was ungated, so a man
-# with wardrobe="Feminine" drew feminine jewellery, nails and a skirt but was bare-
-# faced in 300 of 300 seeds: the most visible half of the femme look was the one part
-# the presentation switch could not reach. Gated, "Match gender" (the default) is
-# unchanged -- only an explicit Feminine/"Any" wardrobe opens the field, and even then
-# makeup_style's male pool is just "no makeup" plus the four natural styles, with
-# male_weights already leaning 2x toward "no makeup" (~1 in 3 stays bare-faced).
-# Bold/full glam still needs an explicit lock, which _GENDER_FLEXIBLE_GROUPS honours.
-CONSTRAINT_RULES.append({
-    "type": "requirement", "field": "gender", "value": "Male",
-    "requires_field": "makeup_style", "requires_value": "no makeup",
-    "presentation_gated": True,
-    "reason": "a male character is bare-faced by default (cascades to clear all cosmetics)"})
-
-#: field -> feminine-coded values a random Male should not pick up. The remaining
-#: (masculine / neutral) options stay available for the random re-pick.
-_MALE_EXCLUDED_VALUES: dict[str, list[str]] = {
-    "nails": [
-        "long nails", "almond nails", "coffin nails", "stiletto nails",
-        "french manicure", "nude polish", "red polish", "coral polish",
-        "pink polish", "mauve polish", "deep burgundy", "black polish",
-        "navy polish", "colorful nail art", "minimalist nail art",
-        "chrome nails", "gel nails",
-    ],
-    "earrings": [
-        "pearl studs", "medium gold hoops", "large bold gold hoops",
-        "chandelier earrings", "long drop earrings", "tassel earrings",
-        "mismatched earrings", "clip-on pearl earrings", "huggie hoops",
-        "threader earrings",
-    ],
-    "necklace": [
-        "pearl necklace", "pearl strand", "locket necklace", "choker",
-        "velvet choker", "statement necklace", "collar necklace",
-    ],
-    "other_jewelry": ["anklet", "body chain", "waist chain"],
-    "rings": ["stacked thin bands", "delicate gemstone", "midi ring"],
-    "bracelet": ["tennis bracelet", "charm bracelet", "bangle stack"],
-    # 0.83.0. `footwear` is a unisex pool, so feminine-coded shoes could always land on
-    # a random man -- they simply never RENDERED before this revision, which is why the
-    # trim was never needed. Caught in the preview pass: "a monochrome black tailored
-    # suit with a fine-knit shirt and no tie, in kitten heels" on a male subject. Gated
-    # on presentation like the jewellery trims, so a Feminine/"Any" wardrobe on a man
-    # keeps them available -- the whole point of that mechanism. `wedges` / `mules` /
-    # `heels` were in the pool before 0.83.0 and were already landing on men invisibly.
-    "footwear": ["heels", "kitten heels", "wedges", "mules", "ballet flats",
-                 "knee-high boots"],
-    "hair_style": [
-        "space buns", "pigtails", "high pigtails", "low pigtails", "curled pigtails",
-        "braided pigtails", "updo", "French twist",
-        "crown braid", "fishtail braid", "half up half down", "ballerina bun",
-    ],
-    "hair_length": ["chin length bob", "waist length", "hip length"],
-    "hair_highlights": ["subtle balayage", "face framing", "ombre", "sombre",
-                        "money piece", "peekaboo highlights"],
-    "eyebrows": ["thin and arched", "pencil thin", "well defined and arched"],
-    "lips": ["bow-shaped", "heart-shaped", "petite and defined"],
-    "eye_shape": ["doe-like"],
-    "bust": ["large"],
-}
-# Jewellery & nails are a wardrobe *presentation* choice, not anatomy: their trims
-# are gated on the resolved presentation so a man with a Feminine/"Any" wardrobe can
-# still draw feminine-coded pieces. The rest (hair, brows, lips, eye shape, bust) are
-# structural/anatomical male defaults and always apply for a male character.
-_PRESENTATION_GATED_FIELDS: frozenset[str] = frozenset({
-    "nails", "earrings", "necklace", "other_jewelry", "rings", "bracelet",
-    "footwear",   # 0.83.0 -- a wardrobe choice, not anatomy, so it gates like jewellery
-})
-for _field, _excluded in _MALE_EXCLUDED_VALUES.items():
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "gender", "value": "Male",
-        "excludes_field": _field, "excludes_values": _excluded,
-        "presentation_gated": _field in _PRESENTATION_GATED_FIELDS,
-        "reason": f"feminine-coded {_field} is not a male default"})
-
-# --- Setting: a featureless backdrop has no environment ------------------
-# Since 0.63.0 every shot_type describes the camera only, so shot choice is
-# otherwise independent of where the shot happens -- no indoor/outdoor rules are
-# needed. The one exception is the void backdrops: framings that promise to reveal
-# or establish an environment contradict a seamless sweep with nothing in it.
-#
-# ``location`` is the TRIGGER (not the target), so the picked location always
-# stands and the camera adapts to it. A user who *locks* one of these shots gets
-# the engine's contrapositive repair instead: the randomized location re-rolls
-# away from the void backdrops, which is the behaviour you want.
-#
-# "photography studio with backdrop" is deliberately absent: it is a real room
-# (stands, lights, sweep) and reads fine in an establishing or environment shot.
-#
-# 0.65.0: this used to hand-duplicate the four backdrop strings; now that the
-# module imports fields.py anyway, reuse STUDIO_BACKDROPS directly so the two
-# lists can't drift on a future backdrop addition.
-_VOID_BACKDROPS: list[str] = sorted(STUDIO_BACKDROPS)
-_ENVIRONMENT_SHOTS: list[str] = [
-    "extreme wide establishing shot", "full body shot with environment visible",
-]
-for _backdrop in _VOID_BACKDROPS:
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "location", "value": _backdrop,
-        "excludes_field": "shot_type", "excludes_values": _ENVIRONMENT_SHOTS,
-        "reason": f"a {_backdrop} is a featureless void with no environment to "
-                  f"establish or reveal"})
+CONSTRAINT_RULES: list[dict] = []
 
 
-# --- Setting: the light has to match where you are ---------------------------
-# shot_type lost this class of incoherence in 0.63.0 by becoming camera-only, but
-# lighting cannot follow: "golden hour sunlight" is inherently outdoors and there
-# is no way to say it that isn't. Without these rules the engine happily produced
-# "indoor spice market stall, under dappled sunlight through forest canopy".
-#
-# Same doctrine as the backdrop rule above: ``location`` is the TRIGGER, so the
-# picked place always stands and the light adapts to it. Locking a light instead
-# hands the engine its contrapositive repair -- the randomized location re-rolls
-# to somewhere that light can exist.
-#
-# The buckets live in data/fields.py next to OUTDOOR_LOCATIONS (which the
-# location_setting control already maintains) and are split along whole
-# LIGHTING_FAMILIES boundaries wherever possible to keep the post-exclusion draw
-# proportional. See the commentary there for why.
-_ALL_LOCATIONS: list[str] = list(FIELD_DEFINITIONS["location"]["female_options"])
-_ALL_FOOTWEAR: list[str] = list(FIELD_DEFINITIONS["footwear"]["female_options"])
-_ALL_PATTERNS: list[str] = list(FIELD_DEFINITIONS["clothing_pattern"]["female_options"])
-_ALL_LIGHTING: list[str] = list(FIELD_DEFINITIONS["lighting"]["female_options"])
-
-# Void backdrops are indoor, but get the stricter studio-only rule below instead.
-_INDOOR_LOCATIONS: list[str] = [
-    _loc for _loc in _ALL_LOCATIONS
-    if _loc not in OUTDOOR_LOCATIONS and _loc not in STUDIO_BACKDROPS
-]
-_VOID_EXCLUDED_LIGHTING: list[str] = sorted(
-    _light for _light in _ALL_LIGHTING if _light not in VOID_ALLOWED_LIGHTING
-)
-
-for _loc in _INDOOR_LOCATIONS:
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "location", "value": _loc,
-        "excludes_field": "lighting", "excludes_values": sorted(OUTDOOR_ONLY_LIGHTING),
-        "reason": f"'{_loc}' is indoors: open-sky light cannot reach it "
-                  f"(indoor daylight is the 'window' family's job)"})
-
-for _loc in sorted(OUTDOOR_LOCATIONS):
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "location", "value": _loc,
-        "excludes_field": "lighting", "excludes_values": sorted(INDOOR_ONLY_LIGHTING),
-        "reason": f"'{_loc}' is outdoors: no window, ceiling fixture, hearth, "
-                  f"or television lights it"})
-
-for _backdrop in _VOID_BACKDROPS:
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "location", "value": _backdrop,
-        "excludes_field": "lighting", "excludes_values": _VOID_EXCLUDED_LIGHTING,
-        "reason": f"a {_backdrop} is a studio sweep: only studio lighting exists "
-                  f"there, and every other value implies a place"})
-
-# Fixture lighting (0.82.0): indoors is necessary but not sufficient. A hearth, a
-# television and a stained-glass window are objects, so the rule is per-location
-# rather than per-bucket -- "a neighborhood pharmacy, under flickering firelight
-# from a hearth" is what prompted it.
-#
-# One rule per location listing every fixture that location LACKS, rather than one
-# rule per (location, fixture) pair: ~139 rules instead of ~380, and the engine
-# already unions all firing exclusions on a target, so a single combined rule
-# behaves identically. Each excluded value is its own single-variant LIGHTING
-# family, so every one of these is a whole-family drop and the surviving families
-# stay exactly proportional.
-#
-# Allowlist semantics mean a NEW location is excluded from all three fixtures
-# until it is deliberately added to a set in fields.py -- the safe default.
-# complexion <-> skin_tone (0.82.0). `peaches and cream` names a pink-white
-# colouring, not a surface quality, so it contradicts a deep tone outright --
-# real output read "deep ebony skin. ... Her skin shows a peaches and cream
-# complexion." The field is FLAT (no FIELD_FAMILIES entry, no `weights`), so
-# dropping one value re-picks flat-uniform over the other four and the
-# whole-family rule does not apply. `clear` / `rosy` / `ruddy` / `sallow` are
-# deliberately untouched: redness and pallor read on any skin tone.
-for _tone in sorted(DEEP_SKIN_TONES):
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "skin_tone", "value": _tone,
-        "excludes_field": "complexion", "excludes_values": ["peaches and cream"],
-        "reason": f"'peaches and cream' is a pink-white colouring, not a surface "
-                  f"quality: it cannot describe {_tone} skin"})
-
-# 0.83.0 widens this loop from _INDOOR_LOCATIONS to EVERY location, so the same
-# mechanism can carry `stage spotlight from above` -- a fixture that has to be
-# allowlisted at an OUTDOOR place (`outdoor amphitheater`) as well as excluded from
-# indoor places with no rig. For the three indoor-only fixtures an outdoor rule is
-# redundant with the bucket rule above; that is harmless, because the engine unions
-# every firing exclusion on a target.
 # =========================================================================
-# The wardrobe axis (0.83.0): footwear x outfit_style, and palette x pattern
+# Weapons by species
 # =========================================================================
 #
-# `footwear` renders as of 0.83.0. Before that it was drawn and thrown away, so the
-# three rules that existed (athletic / business formal / evening formal) were silently
-# correct and invisible, and the other ELEVEN styles had no rule at all. Turning the
-# field on would immediately have started rendering slippers with a business suit.
+# The single most Redwall-feeling rule in the pack: a mouse cannot lift a
+# badger's battleaxe, and a mole fights with its claws and nothing else.
 #
-# Those three hand-written rules were replaced by the ALLOWLIST below -- what each
-# style CAN wear rather than what it cannot. Two reasons. The old deny-lists were
-# incomplete in a way that is invisible on inspection (`athletic` denied heels,
-# loafers, oxfords, slippers and sandals but still permitted bare feet, wedges and
-# mules), and a deny-list silently admits every value added later -- the 12 -> 20
-# footwear growth in this same revision would have leaked `kitten heels` into
-# sportswear. An allowlist fails safe: a NEW shoe is excluded from every style until
-# it is deliberately listed, the same safety model as the fixture-lighting allowlists.
-#
-# BIAS: `footwear` is FLAT -- no FIELD_FAMILIES entry, no `weights` map -- so an
-# exclusion re-picks flat-uniform over the survivors. This is the case the 0.82.0
-# "a flat field is where a partial cull is FINE" note exists for; the whole-family
-# rule does not apply.
-FOOTWEAR_BY_STYLE: "OrderedDict[str, frozenset[str]]" = OrderedDict([
-    ("casual", frozenset([
-        'sneakers', 'loafers', 'boots', 'flats', 'sandals', 'ankle boots', 'mules',
-        'chelsea boots', 'combat boots', 'ballet flats', 'high-top sneakers',
-        'espadrilles'])),
-    ("smart casual", frozenset([
-        'sneakers', 'loafers', 'boots', 'heels', 'flats', 'oxfords', 'ankle boots',
-        'wedges', 'mules', 'chelsea boots', 'knee-high boots', 'ballet flats',
-        'derbies', 'kitten heels'])),
-    ("business casual", frozenset([
-        'loafers', 'heels', 'flats', 'oxfords', 'ankle boots', 'wedges', 'mules',
-        'chelsea boots', 'ballet flats', 'derbies', 'kitten heels'])),
-    ("business formal", frozenset([
-        'loafers', 'heels', 'oxfords', 'derbies', 'kitten heels', 'ankle boots'])),
-    ("evening formal", frozenset(['heels', 'oxfords', 'derbies', 'kitten heels'])),
-    ("cocktail semi-formal", frozenset([
-        'heels', 'oxfords', 'loafers', 'ankle boots', 'mules', 'derbies',
-        'kitten heels', 'knee-high boots'])),
-    ("streetwear", frozenset([
-        'sneakers', 'boots', 'ankle boots', 'combat boots', 'high-top sneakers',
-        'chelsea boots', 'mules'])),
-    ("bohemian", frozenset([
-        'sandals', 'boots', 'flats', 'ankle boots', 'wedges', 'mules', 'bare feet',
-        'espadrilles', 'ballet flats', 'knee-high boots'])),
-    ("athletic", frozenset(['sneakers', 'high-top sneakers'])),
-    ("resort vacation", frozenset([
-        'sandals', 'flats', 'wedges', 'mules', 'bare feet', 'espadrilles',
-        'sneakers', 'ballet flats'])),
-    ("edgy alternative", frozenset([
-        'boots', 'combat boots', 'ankle boots', 'chelsea boots', 'knee-high boots',
-        'heels', 'sneakers', 'high-top sneakers'])),
-    ("preppy", frozenset([
-        'loafers', 'oxfords', 'sneakers', 'flats', 'ankle boots', 'chelsea boots',
-        'ballet flats', 'derbies', 'espadrilles', 'kitten heels'])),
-    ("vintage retro", frozenset([
-        'loafers', 'oxfords', 'heels', 'flats', 'ankle boots', 'wedges', 'mules',
-        'derbies', 'kitten heels', 'ballet flats', 'chelsea boots'])),
-    ("loungewear", frozenset(['slippers', 'bare feet', 'flats', 'ballet flats'])),
-])
+# Species with more than one legal weapon get the complement of their allow-list
+# excluded. Species with exactly one get a requirement, because excluding
+# thirty-two of thirty-three values leaves a pool of one and any lock on the
+# weapon field then drives a contrapositive re-roll of the species itself.
 
-for _style, _allowed in FOOTWEAR_BY_STYLE.items():
-    _banned = sorted(set(_ALL_FOOTWEAR) - _allowed)
+_ALL_WEAPONS = _pool("weapon")
+
+for _species, _allowed in sorted(WEAPON_BY_SPECIES.items()):
+    _allowed_set = set(_allowed)
+    if len(_allowed_set) == 1:
+        CONSTRAINT_RULES.append({
+            "type": "requirement", "field": "species", "value": _species,
+            "requires_field": "weapon", "requires_value": next(iter(_allowed_set)),
+            "reason": f"a {_species} fights with {next(iter(_allowed_set))} "
+                      f"and nothing else"})
+        continue
+    # "no weapon" is the field's ABSENT token, not a weapon. Excluding it makes
+    # an unarmed beast of that species a constraint violation, which is both
+    # wrong and unreachable-by-design: _maybe_absent and the optional fallback
+    # can both put it there after the solver has run.
+    _banned = sorted(_ALL_WEAPONS - _allowed_set - {"no weapon"})
     if _banned:
         CONSTRAINT_RULES.append({
-            "type": "exclusion", "field": "outfit_style", "value": _style,
-            "excludes_field": "footwear", "excludes_values": _banned,
-            "reason": f"these shoes do not belong with {_style} dress"})
+            "type": "exclusion", "field": "species", "value": _species,
+            "excludes_field": "weapon", "excludes_values": _banned,
+            "reason": f"a {_species} fights with "
+                      f"{', '.join(sorted(_allowed_set))}"})
 
-# `mixed prints` is a PATTERN claim living in the colour field (a pre-existing wart, and
-# not worth a breaking rename), while `all black` / `all white` / `black monochrome` /
-# `white and cream` are MONOCHROME claims. Either way, composing them with a second,
-# multi-colour pattern renders a contradiction the preview caught immediately: "an
-# all-white quilted field jacket ... in denim" and "a mixed-print gown ... in a floral
-# print". Both fields are flat, so these culls re-pick flat-uniform.
+
+# =========================================================================
+# Dialect by species
+# =========================================================================
 #
-# `stripes` and `subtle texture` are deliberately still allowed on a monochrome palette:
-# tonal stripes and a self-coloured texture are real, and an all-black pinstripe is a
-# staple. `solid` is allowed everywhere by construction.
-_MULTICOLOUR_PATTERNS: list[str] = [
-    'floral', 'animal print', 'geometric', 'abstract', 'camouflage', 'denim', 'plaid',
-]
-for _colour in ('all black', 'all white', 'black monochrome', 'white and cream'):
-    CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "clothing_color", "value": _colour,
-        "excludes_field": "clothing_pattern", "excludes_values": _MULTICOLOUR_PATTERNS,
-        "reason": f"'{_colour}' is a monochrome palette: a multi-colour print "
-                  f"contradicts it outright"})
-CONSTRAINT_RULES.append({
-    "type": "exclusion", "field": "clothing_color", "value": 'mixed prints',
-    "excludes_field": "clothing_pattern",
-    "excludes_values": sorted(set(_ALL_PATTERNS) - {'solid'}),
-    "reason": "'mixed prints' already states the pattern; naming a second one "
-              "renders 'a mixed-print gown in a floral print'"})
+# Canon fixes speech to the beast: moles speak molespeech, hares speak Patrol
+# regimental, Guosim shrews bluster. A requirement rather than an exclusion --
+# there is exactly one right answer per species, and it costs the solver one
+# assignment instead of a twenty-value pool cull.
 
-for _loc in _ALL_LOCATIONS:
-    _absent_fixtures = sorted(
-        _light for _light, _places in FIXTURE_LIGHTING.items() if _loc not in _places
-    )
-    if _absent_fixtures:
+_ALL_DIALECTS = _pool("dialect")
+for _species in sorted(SPECIES):
+    _allowed_d = set(dialects_for(_species)) & _ALL_DIALECTS
+    _banned = sorted(_ALL_DIALECTS - _allowed_d)
+    if _banned:
         CONSTRAINT_RULES.append({
-            "type": "exclusion", "field": "location", "value": _loc,
-            "excludes_field": "lighting", "excludes_values": _absent_fixtures,
-            "reason": f"'{_loc}' has no such fixture: a hearth, a television, a "
-                      f"stained-glass window or a stage rig has to actually be there"})
+            "type": "exclusion", "field": "species", "value": _species,
+            "excludes_field": "dialect", "excludes_values": _banned,
+            "reason": f"a {_species} speaks {' or '.join(sorted(_allowed_d))}"})
 
-# --- composition <-> shot_type coherence (0.85.0) -----------------------------------
-# `composition` is frame LAYOUT (where the subject sits), `shot_type` is camera distance
-# / height / angle / lens. Both are flat fields (absent from FIELD_FAMILIES, no `weights`
-# map), so every exclusion below re-picks uniform rather than concentrating weight on
-# survivors -- the same reasoning that already governs shot_type's own exclusions.
-_ENVIRONMENT_DEPENDENT_COMPOSITIONS = [
-    'the subject small against open negative space',
-    'leading lines drawing the eye to the subject',
-    'a low horizon line and open sky above',
-    'a high horizon line and a sliver of sky',
+
+# =========================================================================
+# Allegiance by species
+# =========================================================================
+#
+# Two layers, both deliberately soft enough to leave a wide pool.
+#
+# 1. Side clash. A goodbeast does not ride with a horde and a vermin does not
+#    hold the Abbey. Wild species (owl, adder, pike) are unconstrained: they
+#    genuinely go either way in the books.
+# 2. Clan membership. The Guosim are shrews, the Long Patrol is hares, a holt is
+#    otters. Everyone else is excluded from those specific allegiances.
+#
+# Not written as a per-species allow-list: three permitted allegiances out of
+# fifteen is exactly at the pool floor, and stacking the role rules on top of
+# that is how a solver cycle starts.
+
+_VERMIN_ALLEGIANCES = [
+    "a searat crew", "a corsair ship", "a vermin horde", "a Juska tribe",
 ]
-_TIGHT_SHOT_TYPES = [
-    'extreme close-up on face', 'close-up portrait', 'medium close-up from chest up',
+_GOODBEAST_ALLEGIANCES = [
+    "Redwall Abbey", "the Long Patrol", "Salamandastron", "the Guosim shrews",
+    "an otter holt", "the Sparra tribe", "a squirrel treetop clan", "a mole crew",
 ]
-for _shot in _TIGHT_SHOT_TYPES:
+
+#: Allegiance -> the only species that may claim it.
+_CLAN_ALLEGIANCES: dict[str, set[str]] = {
+    "the Guosim shrews": {"shrew"},
+    "the Long Patrol": {"hare"},
+    "an otter holt": {"otter", "sea otter"},
+    "a squirrel treetop clan": {"squirrel"},
+    "a mole crew": {"mole"},
+    "the Sparra tribe": {"sparrow"},
+    "Salamandastron": {"badger", "hare", "Bloodwrath badger", "kestrel", "falcon"},
+    "a searat crew": {"rat", "searat", "stoat", "weasel", "ferret", "fox", "gull",
+                      "polecat", "sand lizard"},
+    "a corsair ship": {"searat", "rat", "fox", "ferret", "stoat", "weasel",
+                       "sea otter", "gull", "monitor lizard", "pine marten",
+                       "sable", "polecat", "Wearet", "toad"},
+}
+
+#: Canon side-crossings. The side-clash rule below is a sensible *default* --
+#: it stops the randomizer putting a mouse in a horde -- but "the beast raised
+#: by the other side" is one of Redwall's central story shapes, and the rule as
+#: written made its best-known examples illegal: Veil Sixclaw, the ferret raised
+#: at the Abbey, and Deyna, the otter raised by a Juska tribe.
+#:
+#: Listed rather than special-cased so the combination stays reachable at
+#: RANDOM too. That is deliberate: an outcast is a good generator result, not an
+#: incoherent one.
+_CANON_CROSSINGS: dict[str, set[str]] = {
+    "ferret": {"Redwall Abbey"},
+    "otter": {"a Juska tribe"},
+    "sea otter": {"a corsair ship"},
+    "squirrel": {"a Juska tribe"},
+    "mouse": {"a corsair ship"},
+}
+
+for _species in sorted(SPECIES):
+    _banned = set()
+    _side = SIDE_BY_SPECIES[_species]
+    if _side == "goodbeast":
+        _banned |= set(_VERMIN_ALLEGIANCES)
+    elif _side == "vermin":
+        _banned |= set(_GOODBEAST_ALLEGIANCES)
+    _banned -= _CANON_CROSSINGS.get(_species, set())
+    for _allegiance, _members in _CLAN_ALLEGIANCES.items():
+        if _species not in _members:
+            _banned.add(_allegiance)
+    _banned &= _pool("allegiance")
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "species", "value": _species,
+            "excludes_field": "allegiance", "excludes_values": sorted(_banned),
+            "reason": f"a {_species} does not belong to those"})
+
+
+# =========================================================================
+# Roles by allegiance
+# =========================================================================
+#
+# No vermin holds an Abbey, Patrol or Guosim office, and no Abbey beast is a
+# slavemaster. Keyed on allegiance rather than species so a redeemed vermin
+# (Veil, Blaggut, Romsca) can still be given an Abbey allegiance by hand and
+# pick up the roles that go with it.
+
+_ABBEY_ROLES = [
+    "Abbot", "Abbess", "Abbey Champion", "Recorder", "Friar", "Cellarhog",
+    "Infirmary Keeper", "Gatekeeper", "Bellringer", "Abbey Dibbun",
+]
+_ORDER_ROLES = [
+    "Foremole", "Skipper of Otters", "Guosim Log-a-Log", "Badger Lord",
+    "Badger Mother", "Long Patrol Colonel", "Long Patrol runner", "galloper",
+    "mountain forge-smith",
+]
+_VERMIN_ROLES = [
+    "vermin warlord", "horde captain", "searat corsair", "slavemaster",
+    "vermin seer", "assassin",
+]
+
+for _allegiance in _VERMIN_ALLEGIANCES:
     CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "shot_type", "value": _shot,
-        "excludes_field": "composition",
-        "excludes_values": list(_ENVIRONMENT_DEPENDENT_COMPOSITIONS),
-        "reason": "a tight shot leaves no environment in frame to compose"})
+        "type": "exclusion", "field": "allegiance", "value": _allegiance,
+        "excludes_field": "role", "excludes_values": sorted(_ABBEY_ROLES + _ORDER_ROLES),
+        "reason": "no vermin holds an Abbey, Patrol, Guosim or mountain office"})
 
-CONSTRAINT_RULES.append({
-    "type": "exclusion", "field": "shot_type", "value": "wide shot with subject at center",
-    "excludes_field": "composition",
-    "excludes_values": ["the subject on a rule-of-thirds line",
-                         "the subject small against open negative space"],
-    "reason": "the shot type already states the subject is centered"})
-CONSTRAINT_RULES.append({
-    "type": "exclusion", "field": "shot_type", "value": "wide shot with subject off-center",
-    "excludes_field": "composition", "excludes_values": ["centered symmetry"],
-    "reason": "the shot type already states the subject is off-center"})
-
-_WIDE_ENVIRONMENT_SHOTS = ['full body shot with environment visible',
-                           'extreme wide establishing shot']
-for _shot in _WIDE_ENVIRONMENT_SHOTS:
+for _allegiance in ("Redwall Abbey", "the Long Patrol", "Salamandastron",
+                    "the Guosim shrews", "an otter holt", "a mole crew",
+                    "a squirrel treetop clan", "the Sparra tribe"):
     CONSTRAINT_RULES.append({
-        "type": "exclusion", "field": "shot_type", "value": _shot,
-        "excludes_field": "composition",
-        "excludes_values": ["a tight crop and little headroom",
-                             "the subject filling most of the frame"],
-        "reason": "a wide establishing shot cannot also be a tight crop"})
+        "type": "exclusion", "field": "allegiance", "value": _allegiance,
+        "excludes_field": "role", "excludes_values": sorted(_VERMIN_ROLES),
+        "reason": "a goodbeast order does not appoint warlords or slavemasters"})
 
-# A selfie is framed like the other tight shots -- little to no environment in view --
-# so it shares the tight-shot exclusion above rather than a hand-rolled duplicate list.
+#: Roles only one allegiance can hold. Same shape as the clan allegiances.
+_ROLE_HOME: dict[str, str] = {
+    "Abbot": "Redwall Abbey", "Abbess": "Redwall Abbey",
+    "Abbey Champion": "Redwall Abbey", "Recorder": "Redwall Abbey",
+    "Friar": "Redwall Abbey", "Cellarhog": "Redwall Abbey",
+    "Infirmary Keeper": "Redwall Abbey", "Gatekeeper": "Redwall Abbey",
+    "Bellringer": "Redwall Abbey", "Abbey Dibbun": "Redwall Abbey",
+    "Foremole": "a mole crew", "Skipper of Otters": "an otter holt",
+    "Guosim Log-a-Log": "the Guosim shrews",
+    "Long Patrol Colonel": "the Long Patrol",
+    "Long Patrol runner": "the Long Patrol", "galloper": "the Long Patrol",
+    "Badger Lord": "Salamandastron",
+    "mountain forge-smith": "Salamandastron",
+}
+for _allegiance in sorted(_pool("allegiance")):
+    _banned = sorted(r for r, home in _ROLE_HOME.items() if home != _allegiance)
+    _banned = [r for r in _banned if r in _pool("role")]
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "allegiance", "value": _allegiance,
+            "excludes_field": "role", "excludes_values": _banned,
+            "reason": f"those offices are not in the gift of {_allegiance}"})
+
+#: A goodbeast does not hold a vermin office, whatever its allegiance says.
+#: Keyed on species as well as allegiance because "masterless" is a legitimate
+#: allegiance for a goodbeast and would otherwise leave the vermin roles open --
+#: which is how a molewife came out a vermin seer.
+for _species, _side in sorted(SIDE_BY_SPECIES.items()):
+    if _side != "goodbeast":
+        continue
+    CONSTRAINT_RULES.append({
+        "type": "exclusion", "field": "species", "value": _species,
+        "excludes_field": "role", "excludes_values": sorted(_VERMIN_ROLES),
+        "reason": f"a {_species} is a goodbeast, not a warlord or a slavemaster"})
+
+
+#: An Abbot is a mouse, a Foremole is a mole, a Badger Lord is a badger. The
+#: books are unambiguous, and a squirrel Foremole reads as a bug.
+_ROLE_SPECIES: dict[str, set[str]] = {
+    "Foremole": {"mole"},
+    "Skipper of Otters": {"otter", "sea otter"},
+    "Guosim Log-a-Log": {"shrew"},
+    "Badger Lord": {"badger", "Bloodwrath badger"},
+    "Badger Mother": {"badger", "Bloodwrath badger"},
+    "Cellarhog": {"hedgehog"},
+    "treetop scout": {"squirrel"},
+    "Long Patrol Colonel": {"hare"},
+    "Long Patrol runner": {"hare"},
+    "galloper": {"hare"},
+}
+for _role, _members in sorted(_ROLE_SPECIES.items()):
+    _banned = sorted(_pool("species") - _members)
+    CONSTRAINT_RULES.append({
+        "type": "exclusion", "field": "role", "value": _role,
+        "excludes_field": "species", "excludes_values": _banned,
+        "reason": f"a {_role} is always {' or '.join(sorted(_members))}"})
+
+
+# =========================================================================
+# Garb by allegiance
+# =========================================================================
+
+_GARB_BANNED_BY_ALLEGIANCE: dict[str, list[str]] = {
+    "Redwall Abbey": ["corsair plunder", "horde war gear", "vermin rags"],
+    "the Long Patrol": ["corsair plunder", "horde war gear", "vermin rags",
+                        "Abbey habit", "Guosim kilt", "otter holt rig"],
+    "Salamandastron": ["corsair plunder", "horde war gear", "vermin rags",
+                       "Abbey habit", "Guosim kilt"],
+    "the Guosim shrews": ["Abbey habit", "corsair plunder", "horde war gear",
+                          "Long Patrol tunic", "Long Patrol field kit"],
+    "an otter holt": ["Abbey habit", "corsair plunder", "horde war gear",
+                      "Long Patrol tunic", "Long Patrol field kit"],
+    "a mole crew": ["corsair plunder", "horde war gear", "Long Patrol tunic",
+                    "mountain war dress"],
+    "a searat crew": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
+                      "Long Patrol field kit", "Guosim kilt", "otter holt rig"],
+    "a corsair ship": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
+                       "Long Patrol field kit", "Guosim kilt", "otter holt rig"],
+    "a vermin horde": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
+                       "Long Patrol field kit", "Guosim kilt", "otter holt rig"],
+    "a Juska tribe": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
+                      "Long Patrol field kit", "Guosim kilt"],
+}
+for _allegiance, _banned_garb in sorted(_GARB_BANNED_BY_ALLEGIANCE.items()):
+    _banned = sorted(set(_banned_garb) & _pool("garb_style"))
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "allegiance", "value": _allegiance,
+            "excludes_field": "garb_style", "excludes_values": _banned,
+            "reason": f"{_allegiance} does not dress like that"})
+
+#: Heavy armour over an Abbey habit or a bard's motley is a costume error, not a
+#: character choice.
+_UNARMOURED_GARB = ["Abbey habit", "Abbey working dress", "bardic motley",
+                    "slave rags"]
+#: Anything that reads as a war-fitting rather than a working layer. Kept as an
+#: explicit list rather than "everything but no armour" because a padded arming
+#: coat under a habit is merely odd, while a cuirass under one is wrong. Every
+#: value added to ``ARMOUR`` has to be triaged into this list or deliberately
+#: left out of it -- an addition that is silently neither is the bug this
+#: comment exists to prevent.
+_HEAVY_ARMOUR = ["ring-mail", "a scavenged breastplate", "banded plate",
+                 "a scale corselet", "a short mail shirt", "a padded gambeson",
+                 "a brigandine of cloth over riveted plates",
+                 "lamellar of laced leather plates",
+                 "a knee-length mail hauberk", "a jack of plates",
+                 "a coat sewn with overlapping tin scraps",
+                 "a cuirass of stitched turtle shell",
+                 "a mail vest green with age",
+                 "a scale shirt of hammered fish-scale bronze",
+                 "a breastplate chased with an Abbey leaf",
+                 "mismatched half-armour taken off three dead beasts",
+                 "a hide coat sewn with bone plates",
+                 "a rusted mail hood and shoulders",
+                 "a war-harness of studded straps",
+                 "plate greaves and a plain cuirass",
+                 "an ill-fitting suit taken off a bigger beast",
+                 "a burnished bronze breastplate", "blackened splint armour",
+                 "a padded arming coat", "ring-sewn leather",
+                 "a corselet of dark green enamelled scales",
+                 "a chest-plate beaten flat and left unpolished",
+                 "a mail shirt worn under a plain tunic",
+                 "a great plate harness sized for a badger"]
+for _style in _UNARMOURED_GARB:
+    CONSTRAINT_RULES.append({
+        "type": "exclusion", "field": "garb_style", "value": _style,
+        "excludes_field": "armour",
+        "excludes_values": sorted(set(_HEAVY_ARMOUR) & _pool("armour")),
+        "reason": f"{_style} is not worn under plate"})
+
+#: Armour a small beast cannot fill. The species allow-lists already stop a
+#: mouse swinging a battleaxe; this is the same rule for what it wears, and it
+#: matters more now that ARMOUR carries badger-sized plate.
+_OVERSIZED_ARMOUR = ["a great plate harness sized for a badger", "banded plate",
+                     "a half-suit of blackened plate",
+                     "plate greaves and a plain cuirass",
+                     "a knee-length mail hauberk"]
+#: The inverse: armour written small. On a Badger Lord it reads as a scrap.
+_UNDERSIZED_ARMOUR = ["a corselet of woven willow withies",
+                      "a shoulder-guard of layered bark",
+                      "a hardened clay-and-hide vest", "bark-and-hide armour"]
+for _sp, _tier in sorted(SCALE_BY_SPECIES.items()):
+    if _tier in ("tiny", "small"):
+        _banned = sorted(set(_OVERSIZED_ARMOUR) & _pool("armour"))
+        _why = f"a {_tier} beast is swallowed by armour that size"
+    elif _tier == "towering":
+        _banned = sorted(set(_UNDERSIZED_ARMOUR) & _pool("armour"))
+        _why = f"a {_tier} beast could not fasten it across one shoulder"
+    else:
+        continue
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "species", "value": _sp,
+            "excludes_field": "armour", "excludes_values": _banned,
+            "reason": _why})
+
+#: The two shoe families every garb style draws from.
+_SOFT_SHOE = ("bare paws", "soft hide pawwraps", "woven grass sandals",
+              "cloth bindings", "rope-soled slippers", "felted overshoes",
+              "worn deck shoes")
+_HARD_SHOE = ("stout travelling boots", "studded war boots",
+              "mud-caked field boots", "buckled marching boots",
+              "fur-lined winter boots", "clogs of carved beech",
+              "a single boot and one bare paw", "sandals cut from old harness leather")
+
+#: Pawwear by garb style. An allow-list, inverted: war boots under an Abbey
+#: habit, or tall sea boots on a mole in a tunnel, both read wrong.
+PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
+    "Abbey habit": _SOFT_SHOE,
+    "Abbey working dress": _SOFT_SHOE,
+    "woodlander homespun": _SOFT_SHOE + ("stout travelling boots",
+                                         "clogs of carved beech"),
+    "Guosim kilt": _SOFT_SHOE,
+    "otter holt rig": ("bare paws", "soft hide pawwraps", "cloth bindings",
+                       "rope-soled slippers"),
+    "Long Patrol tunic": _HARD_SHOE + ("soft hide pawwraps", "bare paws"),
+    "Long Patrol field kit": _HARD_SHOE + ("cloth bindings",),
+    "mountain war dress": _HARD_SHOE + ("bare paws", "cloth bindings"),
+    "travelling gear": _HARD_SHOE + _SOFT_SHOE,
+    "bardic motley": _SOFT_SHOE + ("clogs of carved beech",),
+    "vermin rags": ("bare paws", "cloth bindings",
+                    "a single boot and one bare paw", "soft hide pawwraps",
+                    "sandals cut from old harness leather", "mud-caked field boots"),
+    "horde war gear": _HARD_SHOE + ("cloth bindings",),
+    "corsair plunder": ("tall sea boots", "bare paws", "cloth bindings",
+                        "a single boot and one bare paw",
+                        "sandals cut from old harness leather"),
+    "slave rags": ("bare paws", "cloth bindings",
+                   "a single boot and one bare paw"),
+}
+_ALL_PAWWEAR = _pool("pawwear")
+for _style, _allowed_pw in sorted(PAWWEAR_BY_STYLE.items()):
+    _banned = sorted(_ALL_PAWWEAR - set(_allowed_pw))
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "garb_style", "value": _style,
+            "excludes_field": "pawwear", "excludes_values": _banned,
+            "reason": f"{_style} goes with {', '.join(sorted(_allowed_pw))}"})
+
+
+# =========================================================================
+# Life stage
+# =========================================================================
+#
+# The season count and the life stage are two views of one fact, so they must
+# agree. Written as exclusions of the other buckets rather than a requirement,
+# because each bucket has three to five legal values and the variety matters.
+
+for _stage, _seasons in sorted(SEASONS_BY_LIFE_STAGE.items()):
+    _banned = sorted(_pool("age_seasons") - set(_seasons))
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "life_stage", "value": _stage,
+            "excludes_field": "age_seasons", "excludes_values": _banned,
+            "reason": f"a {_stage} is {' or '.join(_seasons)} seasons old"})
+
+# A requirement, not an exclusion of every martial weapon: several species have
+# an all-martial allow-list, so the exclusion would empty their pool outright.
 CONSTRAINT_RULES.append({
-    "type": "exclusion", "field": "shot_type", "value": "selfie framing at arm's length",
-    "excludes_field": "composition",
-    "excludes_values": list(_ENVIRONMENT_DEPENDENT_COMPOSITIONS),
-    "reason": "an arm's-length selfie leaves no environment in frame to compose"})
+    "type": "requirement", "field": "life_stage", "value": "Dibbun",
+    "requires_field": "weapon", "requires_value": "no weapon",
+    "reason": "an Abbey infant carries no weapon"})
+CONSTRAINT_RULES.append({
+    "type": "requirement", "field": "life_stage", "value": "Dibbun",
+    "requires_field": "armour", "requires_value": "no armour",
+    "reason": "an Abbey infant wears no armour"})
+CONSTRAINT_RULES.append({
+    "type": "requirement", "field": "role", "value": "Abbey Dibbun",
+    "requires_field": "life_stage", "requires_value": "Dibbun",
+    "reason": "a Dibbun is by definition an Abbey infant"})
+CONSTRAINT_RULES.append({
+    "type": "exclusion", "field": "life_stage", "value": "Dibbun",
+    "excludes_field": "battle_scars",
+    "excludes_values": sorted(_pool("battle_scars") - {"no battle scars"}),
+    "reason": "an infant has not been to war"})
+
+
+#: Age coherence at the infant end. A Dibbun is two to six seasons old, so a
+#: pelt "patchy with age", "worn-down old teeth" or a body "stiff with age" is a
+#: flat contradiction with the lead sentence -- and the lead sentence is the part
+#: a reader and a t2i model both weight hardest.
+#:
+#: Only the infant end is gated. An elder rolling an unmarked pelt is merely
+#: unremarkable rather than wrong, and culling it would cost variety for nothing.
+_AGED_VALUES: dict[str, list[str]] = {
+    "pelt_condition": ['patchy with age'],
+    "teeth": ['worn-down old teeth', 'broken yellow teeth', 'a chipped tooth'],
+    "whiskers": ['drooping grey whiskers', 'singed whiskers', 'sparse whiskers'],
+    "condition": ['stiff with age', 'battle-hardened', 'road-worn', 'half-starved'],
+    "brow": ['a scarred brow', 'a permanently furrowed brow'],
+    "muzzle": ['a greying muzzle', 'a scarred and crooked muzzle'],
+    "posture": ['leaning on a staff'],
+    "paws_claws": ['scarred and thickened paws', 'calloused paws'],
+}
+for _field, _values in sorted(_AGED_VALUES.items()):
+    _banned = sorted(set(_values) & _pool(_field))
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "life_stage", "value": "Dibbun",
+            "excludes_field": _field, "excludes_values": _banned,
+            "reason": "an infant has not lived long enough for that"})
+
+#: The same gate at the "young" end, but shorter. A young beast can be scarred
+#: and weather-beaten -- Mariel and Triss both are -- so only the values that
+#: state actual AGE are culled, not the ones that state hard living.
+_ELDERLY_ONLY: dict[str, list[str]] = {
+    "pelt_condition": ["patchy with age"],
+    "teeth": ["worn-down old teeth"],
+    "condition": ["stiff with age"],
+    "muzzle": ["a greying muzzle"],
+    "posture": ["leaning on a staff"],
+    "whiskers": ["drooping grey whiskers"],
+}
+for _stage in ("Dibbun", "young"):
+    for _field, _values in sorted(_ELDERLY_ONLY.items()):
+        _banned = sorted(set(_values) & _pool(_field))
+        if _banned:
+            CONSTRAINT_RULES.append({
+                "type": "exclusion", "field": "life_stage", "value": _stage,
+                "excludes_field": _field, "excludes_values": _banned,
+                "reason": f"a {_stage} beast is not aged"})
+
+#: An infant is small. "A very young otter kit ... towering" is a contradiction
+#: two words from the subject noun, which is the highest-attention part of the
+#: whole prompt.
+CONSTRAINT_RULES.append({
+    "type": "exclusion", "field": "life_stage", "value": "Dibbun",
+    "excludes_field": "stature",
+    "excludes_values": sorted(_pool("stature") - {"very small", "small", "short"}),
+    "reason": "an infant is small"})
+CONSTRAINT_RULES.append({
+    "type": "exclusion", "field": "life_stage", "value": "Dibbun",
+    "excludes_field": "build",
+    "excludes_values": sorted(_pool("build") & {
+        "heavy-shouldered", "barrel-chested", "powerfully built", "broad",
+        "thickset", "gaunt", "stooped"}),
+    "reason": "an infant is not heavy-set or stooped"})
+
+#: An infant carries no gear either. The weapon and armour requirements are
+#: above; these are the rest of the kit.
+for _field, _absent in (("sidearm", "no sidearm"), ("shield", "no shield"),
+                        ("markings", "no markings")):
+    CONSTRAINT_RULES.append({
+        "type": "requirement", "field": "life_stage", "value": "Dibbun",
+        "requires_field": _field, "requires_value": _absent,
+        "reason": "an Abbey infant carries no gear and bears no marks"})
+
+#: A mole's digging cap is a mole's. The same one-species-owns-it shape as the
+#: role rules, applied to the two headgear values that name their wearer.
+for _item, _owners in (("a mole's digging cap", {"mole"}),
+                       ("a feathered corsair hat",
+                        {"searat", "rat", "fox", "ferret", "stoat", "weasel",
+                         "sea otter", "gull", "monitor lizard"})):
+    if _item not in _pool("headgear"):
+        continue
+    for _species in sorted(_pool("species") - _owners):
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "species", "value": _species,
+            "excludes_field": "headgear", "excludes_values": [_item],
+            "reason": f"{_item} is not a {_species}'s"})
+
+
+# =========================================================================
+# Location x lighting coherence
+# =========================================================================
+#
+# Three layers, generated per location so the solver sees flat value lists:
+#
+# 1. Indoors cannot have open-sky light; outdoors cannot have a window slit.
+# 2. Fixture light needs the fixture. Firelight needs a hearth, forge-glare
+#    needs the forge, stained glass needs the Abbey. Written as an allow-list
+#    inverted per location, so a location added later has no fixtures until it
+#    is deliberately added to a set in fields.py -- the safe default.
+# 3. A plain backdrop has no world at all, so only studio-neutral light.
+
+_ALL_LIGHTING = _pool("lighting")
+
+for _location in sorted(INDOOR_LOCATIONS):
+    _banned = sorted(OUTDOOR_ONLY_LIGHTING & _ALL_LIGHTING)
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "location", "value": _location,
+            "excludes_field": "lighting", "excludes_values": _banned,
+            "reason": "no open-sky light indoors"})
+
+for _location in sorted(OUTDOOR_LOCATIONS):
+    _banned = sorted(INDOOR_ONLY_LIGHTING & _ALL_LIGHTING)
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "location", "value": _location,
+            "excludes_field": "lighting", "excludes_values": _banned,
+            "reason": "no window light without a window"})
+
+for _location in sorted(set(INDOOR_LOCATIONS) | set(OUTDOOR_LOCATIONS)):
+    _banned = sorted(
+        light for light, homes in FIXTURE_LIGHTING.items()
+        if _location not in homes and light in _ALL_LIGHTING)
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "location", "value": _location,
+            "excludes_field": "lighting", "excludes_values": _banned,
+            "reason": "that light needs a fixture this place does not have"})
+
+for _backdrop in sorted(STUDIO_BACKDROPS):
+    _banned = sorted(_ALL_LIGHTING - VOID_ALLOWED_LIGHTING)
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "location", "value": _backdrop,
+            "excludes_field": "lighting", "excludes_values": _banned,
+            "reason": "a plain backdrop has no world to light it"})
+    CONSTRAINT_RULES.append({
+        "type": "exclusion", "field": "location", "value": _backdrop,
+        "excludes_field": "season",
+        "excludes_values": sorted(_pool("season") - {"summer"}),
+        "reason": "a plain backdrop has no season; summer is the neutral default"})
+
+
+# =========================================================================
+# Adornment coherence
+# =========================================================================
+
+#: A beast in slave rags owns nothing. This is the one place the books are
+#: consistently pointed about jewellery.
+for _field, _absent in (("medallion", "no medallion"), ("ear_rings", "no ear-rings"),
+                        ("arm_ring", "no arm-ring"), ("tail_ring", "no tail-ring"),
+                        ("charm", "no charm"), ("badge", "no badge"),
+                        ("back_carried", "nothing on the back"),
+                        ("surcoat", "no over-layer")):
+    CONSTRAINT_RULES.append({
+        "type": "requirement", "field": "garb_style", "value": "slave rags",
+        "requires_field": _field, "requires_value": _absent,
+        "reason": "a slave owns nothing worth wearing"})
+
+#: An Abbey habit is a vow of simplicity, not a display case.
+CONSTRAINT_RULES.append({
+    "type": "exclusion", "field": "garb_style", "value": "Abbey habit",
+    "excludes_field": "medallion",
+    "excludes_values": ["a heavy gold locket, plainly stolen"],
+    "reason": "an Abbey habit does not come with stolen gold"})
+
+#: Tail rings need a tail worth ringing.
+CONSTRAINT_RULES.append({
+    "type": "requirement", "field": "tail", "value": "no tail to speak of",
+    "requires_field": "tail_ring", "requires_value": "no tail-ring",
+    "reason": "no tail, no tail-ring"})
+
+
+# =========================================================================
+# Tails and paws by species
+# =========================================================================
+#
+# The last two axes where a flat draw produced an obviously wrong silhouette:
+# a mouse with an otter's rudder tail, a badger with a whip. Allow-lists again,
+# kept three or four values wide so a scarred or half-docked tail is still
+# reachable -- the point is the shape of the tail, not its condition.
+
+_LONG_THIN = ("a long thin tail", "a whip-thin tail",
+              "a scarred and half-docked tail", "a sleek tapering tail",
+              "a tail kinked by an old break")
+_BRUSH = ("a great bushy brush", "a plumed tail carried high",
+          "a scarred and half-docked tail", "a ragged, half-chewed brush",
+          "a tail thick with winter fur")
+_RUDDER = ("a thick rudder tail", "a scarred and half-docked tail",
+           "a heavy scaled tail", "a sleek tapering tail")
+_STUB = ("a short stub of a tail", "no tail to speak of",
+         "a scarred and half-docked tail", "a stub bandaged at the tip",
+         "a curled tail")
+_COIL = ("a heavy scaled tail", "a long thin tail", "no tail to speak of",
+         "a sleek tapering tail")
+
+TAIL_BY_SPECIES: dict[str, tuple[str, ...]] = {
+    "mouse": _LONG_THIN, "rat": _LONG_THIN, "searat": _LONG_THIN,
+    "vole": _STUB, "shrew": _LONG_THIN, "watervole": _LONG_THIN,
+    "squirrel": _BRUSH, "fox": _BRUSH, "pine marten": _BRUSH,
+    "sable": _BRUSH, "Marlfox": _BRUSH,
+    "otter": _RUDDER, "sea otter": _RUDDER, "beaver": _RUDDER,
+    "hedgehog": _STUB, "mole": _STUB, "badger": _STUB,
+    "Bloodwrath badger": _STUB, "hare": _STUB, "Wearet": _RUDDER,
+    "stoat": _LONG_THIN, "weasel": _LONG_THIN, "ermine": _LONG_THIN,
+    "ferret": _BRUSH,
+    "wildcat": _BRUSH,
+    "adder": _COIL, "grass snake": _COIL, "giant adder": _COIL,
+    "Deepcoiler": _COIL, "monitor lizard": _RUDDER, "toad": _STUB,
+    "newt": _COIL, "pike": _RUDDER,
+    "sparrow": _STUB, "owl": _STUB, "magpie": _BRUSH, "raven": _STUB,
+    "gull": _STUB, "falcon": _STUB, "heron": _STUB,
+    # -- Phase 5 --
+    "dormouse": _LONG_THIN, "harvest mouse": _LONG_THIN,
+    "water shrew": _RUDDER, "mountain hare": _STUB,
+    "polecat": _BRUSH, "wolverine": _BRUSH, "painted rat": _LONG_THIN,
+    "crow": _STUB, "rook": _STUB, "kestrel": _STUB, "robin": _STUB,
+    "eel": _COIL, "frog": _STUB, "sand lizard": _LONG_THIN,
+    "Gloomer": _RUDDER,
+}
+
+_DEFT = ("neat deft paws", "small nimble paws", "scarred and thickened paws",
+         "delicate long-fingered paws", "ink-stained paws",
+         "paws bound in strips of linen")
+_DIGGER = ("broad digging claws", "heavy blunt-clawed paws",
+           "scarred and thickened paws", "cracked and weather-split paws",
+           "soot-blackened paws")
+_WEBBED = ("webbed paws", "calloused paws", "scarred and thickened paws",
+           "paws hardened by rope and oar")
+_HOOKED = ("long hooked claws", "calloused paws", "scarred and thickened paws",
+           "cracked and weather-split paws")
+_HEAVY = ("heavy blunt-clawed paws", "calloused paws",
+          "scarred and thickened paws", "paws hardened by rope and oar",
+          "soot-blackened paws")
+
+PAWS_BY_SPECIES: dict[str, tuple[str, ...]] = {
+    "mouse": _DEFT, "shrew": _DEFT, "vole": _DEFT, "squirrel": _DEFT,
+    "hedgehog": _DIGGER, "mole": _DIGGER,
+    "otter": _WEBBED, "sea otter": _WEBBED, "beaver": _WEBBED,
+    "watervole": _WEBBED, "toad": _WEBBED, "newt": _WEBBED,
+    "badger": _HEAVY, "Bloodwrath badger": _HEAVY, "Wearet": _HEAVY,
+    "hare": _DEFT, "wildcat": _HOOKED, "pine marten": _HOOKED,
+    "sable": _HOOKED, "Marlfox": _HOOKED, "fox": _HOOKED,
+    "rat": _HOOKED, "searat": _HOOKED, "stoat": _DEFT, "weasel": _DEFT,
+    "ermine": _DEFT, "ferret": _HEAVY, "monitor lizard": _HOOKED,
+    # -- Phase 5 --
+    "dormouse": _DEFT, "harvest mouse": _DEFT, "water shrew": _WEBBED,
+    "mountain hare": _DEFT, "polecat": _HEAVY, "wolverine": _HOOKED,
+    "painted rat": _HOOKED, "frog": _WEBBED, "sand lizard": _HOOKED,
+    "Gloomer": _WEBBED,
+}
+
+for _table, _field in ((TAIL_BY_SPECIES, "tail"), (PAWS_BY_SPECIES, "paws_claws")):
+    _all = _pool(_field)
+    for _species, _allowed in sorted(_table.items()):
+        if _species not in _pool("species"):
+            continue
+        _banned = sorted(_all - set(_allowed))
+        if _banned:
+            CONSTRAINT_RULES.append({
+                "type": "exclusion", "field": "species", "value": _species,
+                "excludes_field": _field, "excludes_values": _banned,
+                "reason": f"a {_species} does not have that {_field}"})
+
+
+#: A badge names its wearer's allegiance out loud, so it has to agree with one.
+#: Written as an allow-list per allegiance, inverted like the rest.
+_BADGE_HOME: dict[str, str] = {
+    "an Abbey leaf-and-bell badge": "Redwall Abbey",
+    "a Recorder's quill pinned at the breast": "Redwall Abbey",
+    "a champion's oak-leaf clasp": "Redwall Abbey",
+    "a Long Patrol shoulder flash": "the Long Patrol",
+    "a Salamandastron flame token": "Salamandastron",
+    "a Guosim clan knot": "the Guosim shrews",
+    "a holt-mark burned into a leather tag": "an otter holt",
+    "a Foremole's badge of office": "a mole crew",
+    "a mole crew's dig-mark": "a mole crew",
+    "a Sparra feather-token": "the Sparra tribe",
+    "a horde captain's iron sigil": "a vermin horde",
+    "a slave-master's tally ring": "a vermin horde",
+    "a corsair crew's brand": "a corsair ship",
+    "a Juska tribe cord of dyed beads": "a Juska tribe",
+}
+for _allegiance in sorted(_pool("allegiance")):
+    _banned = sorted(b for b, home in _BADGE_HOME.items()
+                     if home != _allegiance and b in _pool("badge"))
+    if _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "allegiance", "value": _allegiance,
+            "excludes_field": "badge", "excludes_values": _banned,
+            "reason": f"that badge is not {_allegiance}'s to wear"})
+
+
+# =========================================================================
+# Sanity: every rule must reference real fields and real values
+# =========================================================================
+#
+# A generated rule set is exactly where a stale value hides, so the check runs
+# at import rather than waiting for validate_data.py. Cheap, and it fails at the
+# point the mistake was made.
+
+def _self_check() -> list[str]:
+    problems: list[str] = []
+    for rule in CONSTRAINT_RULES:
+        field = rule["field"]
+        if field not in FIELD_DEFINITIONS:
+            problems.append(f"unknown trigger field {field!r}")
+            continue
+        if rule["value"] not in _pool(field):
+            problems.append(f"{field}={rule['value']!r} is not an option")
+        if rule["type"] == "exclusion":
+            target = rule["excludes_field"]
+            values = rule["excludes_values"]
+        else:
+            target = rule["requires_field"]
+            values = [rule["requires_value"]]
+        if target not in FIELD_DEFINITIONS:
+            problems.append(f"unknown target field {target!r}")
+            continue
+        unknown = sorted(set(values) - _pool(target))
+        if unknown:
+            problems.append(f"{field}={rule['value']!r} -> {target}: {unknown}")
+    return problems
+
+
+_PROBLEMS = _self_check()
+if _PROBLEMS:  # pragma: no cover -- a data bug, not a runtime path
+    raise ValueError(
+        "data/constraints.py references values that do not exist:\n  "
+        + "\n  ".join(_PROBLEMS[:20]))

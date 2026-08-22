@@ -1,4 +1,4 @@
-"""Static integrity checks for the IdentityForge data layer.
+"""Static integrity checks for the Redwall Forge data layer.
 
 Run directly (``python tests/validate_data.py``) for a human-readable report,
 or import :func:`validate` from the unit tests. Exits non-zero on any failure.
@@ -21,10 +21,11 @@ if str(ROOT) not in sys.path:
 
 
 from data.fields import (
-    FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS, SKIN_TONE_BANDS,
+    FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
     PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES, SHOE_RE, LEADING_ARTICLE_RE,
-    ETHNICITY_REGION, STUDIO_BACKDROPS,
+    STUDIO_BACKDROPS,
 )
+from data.species import SPECIES, SPECIES_SLOTS, dialects_for
 from data.constraints import CONSTRAINT_RULES
 from data.templates import ARCHETYPES, COSTUME_SLOTS
 from data.cosplayers import COSPLAYERS
@@ -32,19 +33,21 @@ from data.creatures import CREATURES, CREATURE_CLASSES, CREATURE_SLOTS
 from data.user_options import USER_ADDED_FIELD_VALUES, USER_ADDED_OUTFIT_STYLES
 
 _EXPECTED_GROUPS = {
-    "Demographics", "Body", "Face", "Hair", "Makeup",
-    "Jewelry & Nails", "Clothing", "Setting & Shot",
+    "Beast", "Species & Anatomy", "Bearing", "Head & Features", "Garb",
+    "Arms & Gear", "Adornment", "Manner", "Setting & Shot",
 }
+#: The shipped garb styles. Pinned as a literal rather than read from the pool
+#: so that deleting a style is a deliberate two-place edit, not a silent one.
 _EXPECTED_OUTFIT_STYLES = {
-    "casual", "smart casual", "business casual", "business formal",
-    "evening formal", "cocktail semi-formal", "streetwear", "bohemian",
-    "athletic", "resort vacation", "edgy alternative",
-    "preppy", "vintage retro", "loungewear",
+    "Abbey habit", "Abbey working dress", "woodlander homespun", "Guosim kilt",
+    "otter holt rig", "Long Patrol tunic", "Long Patrol field kit",
+    "mountain war dress", "travelling gear", "bardic motley", "vermin rags",
+    "horde war gear", "corsair plunder", "slave rags",
 }
 #: Hidden fields whose values are free-form prose (a costume override, a held
 #: prop), so their values are not validated against an option pool — and they are
 #: not allowed in a cosplayer's signature/physique maps.
-_FREEFORM_FIELDS = {"outfit_description", "held_item"}
+_FREEFORM_FIELDS = {"outfit_description", "prop"}
 
 
 def _options(field: str) -> set[str]:
@@ -65,7 +68,7 @@ def _validate_field_map(name: str, section: str, mapping: dict) -> list[str]:
     """Validate a signature/physique map: real fields, valid options, no free-form."""
     errs: list[str] = []
     for field, value in mapping.items():
-        if field in _FREEFORM_FIELDS or field in ("gender", "hair_color_scope"):
+        if field in _FREEFORM_FIELDS or field in ("gender", "pelt_color_scope"):
             errs.append(f"cosplayer '{name}': {section}.{field} is not allowed here")
         elif field not in FIELD_DEFINITIONS:
             errs.append(f"cosplayer '{name}': {section} unknown field {field!r}")
@@ -109,8 +112,8 @@ def validate() -> list[str]:
     errors: list[str] = []
 
     # --- fields -------------------------------------------------------
-    if len(FIELD_DEFINITIONS) < 65:
-        errors.append(f"FIELD_DEFINITIONS has {len(FIELD_DEFINITIONS)} fields; need >= 65")
+    if len(FIELD_DEFINITIONS) < 50:
+        errors.append(f"FIELD_DEFINITIONS has {len(FIELD_DEFINITIONS)} fields; need >= 50")
 
     groups = {meta["group"] for meta in FIELD_DEFINITIONS.values()}
     missing_groups = _EXPECTED_GROUPS - groups
@@ -159,36 +162,36 @@ def validate() -> list[str]:
                     errors.append(
                         f"{name}: {weight_key}[{value!r}] must be a positive number")
 
-    for control in ("gender", "hair_color_scope"):
+    for control in ("gender", "pelt_color_scope"):
         if not FIELD_DEFINITIONS.get(control, {}).get("control"):
             errors.append(f"control field '{control}' missing or not marked control=True")
 
     # --- hair_color's "Natural only" scope key (0.91.1) ---------------
     # The scope control filters the hair_color randomization pool through
-    # ``natural_hair_colors`` (nodes/identity_forge.py _build_option_pool). Two
+    # ``natural_pelt_colors`` (nodes/identity_forge.py _build_option_pool). Two
     # ways that can rot silently, so both are pinned here:
-    #   1. The filter FAILS OPEN -- `field_def.get("natural_hair_colors", base)`
+    #   1. The filter FAILS OPEN -- `field_def.get("natural_pelt_colors", base)`
     #      means a missing/renamed key is not an error, it is "no filter at all",
     #      and "Natural only" would quietly start emitting fantasy shades.
     #   2. A value that drifts out of the option pool is simply unreachable.
-    # A "full_spectrum_hair_colors" twin also shipped in the field until 0.91.1,
+    # A "full_spectrum_pelt_colors" twin also shipped in the field until 0.91.1,
     # read by nothing (the full spectrum IS the option pool) -- the last rule keeps
     # a dead lookalike from being re-added and mistaken for a live one.
-    _hair = FIELD_DEFINITIONS.get("hair_color", {})
-    natural = _hair.get("natural_hair_colors")
+    _hair = FIELD_DEFINITIONS.get("pelt_color", {})
+    natural = _hair.get("natural_pelt_colors")
     if not natural:
-        errors.append("hair_color: missing 'natural_hair_colors' -- the 'Natural only' "
+        errors.append("hair_color: missing 'natural_pelt_colors' -- the 'Natural only' "
                       "scope filter fails open without it (every fantasy shade returns)")
     else:
-        stray = sorted(set(natural) - _options("hair_color"))
+        stray = sorted(set(natural) - _options("pelt_color"))
         if stray:
-            errors.append(f"hair_color: natural_hair_colors values not in the option "
+            errors.append(f"hair_color: natural_pelt_colors values not in the option "
                           f"pool (unreachable): {stray}")
     dead = sorted(k for k in _hair
-                  if k.endswith("_hair_colors") and k != "natural_hair_colors")
+                  if k.endswith("_pelt_colors") and k != "natural_pelt_colors")
     if dead:
         errors.append(f"hair_color: {dead} is not read by the engine -- "
-                      f"'natural_hair_colors' is the only scope key")
+                      f"'natural_pelt_colors' is the only scope key")
 
     # --- weighted families: each must partition its field's options exactly ---
     # The weighted random picker (_pick_family_weighted) draws from FIELD_FAMILIES;
@@ -210,6 +213,11 @@ def validate() -> list[str]:
         # engine draws them via the implicit leftover family) — exempt them so a
         # user's extensions don't read as shipped-data drift.
         field_options = _options(field_name) - USER_ADDED_FIELD_VALUES.get(field_name, set())
+        if field_name == "location":
+            # Plain backdrops are reachable only through the location_setting
+            # control. Putting them in a family would add them to the random
+            # rotation, so they are deliberately outside the partition.
+            field_options -= set(STUDIO_BACKDROPS)
         if set(family_variants) != field_options:
             missing = sorted(field_options - set(family_variants))
             extra = sorted(set(family_variants) - field_options)
@@ -226,7 +234,7 @@ def validate() -> list[str]:
     # Mirrors nodes/identity_forge.py's _HIDDEN_FIELDS. Duplicated by hand rather
     # than imported, the same way _LOOK_OVERRIDE_KEYS is: this validator must not
     # depend on the node package. Both are asserted equal in tests/test_engine.py.
-    hidden_fields = {"outfit_description", "held_item"}
+    hidden_fields = {"outfit_description", "prop"}
     visible_fields = {
         name for name, field_def in FIELD_DEFINITIONS.items()
         if not field_def.get("control") and name not in hidden_fields
@@ -247,8 +255,9 @@ def validate() -> list[str]:
     shipped_styles = set(OUTFIT_DESCRIPTIONS) - USER_ADDED_OUTFIT_STYLES
     if shipped_styles != _EXPECTED_OUTFIT_STYLES:
         errors.append(f"OUTFIT_DESCRIPTIONS keys mismatch: {sorted(shipped_styles)}")
-    if set(OUTFIT_DESCRIPTIONS) != set(FIELD_DEFINITIONS.get("outfit_style", {}).get("female_options", [])):
-        errors.append("OUTFIT_DESCRIPTIONS keys do not match outfit_style options")
+    if set(OUTFIT_DESCRIPTIONS) != set(
+            FIELD_DEFINITIONS.get("garb_style", {}).get("female_options", [])):
+        errors.append("OUTFIT_DESCRIPTIONS keys do not match garb_style options")
     for style, buckets in OUTFIT_DESCRIPTIONS.items():
         if style in USER_ADDED_OUTFIT_STYLES:
             continue
@@ -308,8 +317,8 @@ def validate() -> list[str]:
 
     # Every palette / pattern option must have a phrasing entry, or the composed prose
     # silently drops that clause -- the exact class of bug this phase exists to kill.
-    for field, table, label in (("clothing_color", PALETTE_ADJECTIVES, "PALETTE_ADJECTIVES"),
-                                ("clothing_pattern", PATTERN_TAILS, "PATTERN_TAILS")):
+    for field, table, label in (("garb_color", PALETTE_ADJECTIVES, "PALETTE_ADJECTIVES"),
+                                ("garb_fabric", PATTERN_TAILS, "PATTERN_TAILS")):
         options = set(FIELD_DEFINITIONS.get(field, {}).get("female_options", []))
         missing = sorted(options - set(table))
         if missing:
@@ -650,18 +659,66 @@ def validate() -> list[str]:
     if missing_backdrops:
         errors.append(f"STUDIO_BACKDROPS not in location options: {sorted(missing_backdrops)}")
 
-    # --- skin-tone affinity maps -------------------------------------
-    skin_options = _options("skin_tone")
-    for band, tones in SKIN_TONE_BANDS.items():
-        bad = [t for t in tones if t not in skin_options]
+    # --- archetype x species coherence ---------------------------------
+    # An archetype that locks a weapon or a dialect must do so for EVERY
+    # species it can roll, or the constraint solver fights the preset: the
+    # lock survives, a warning is printed, and the beast ends up carrying
+    # something its species cannot. Eleven presets shipped like that before
+    # this check existed, and a manual sweep was the only thing that found them.
+    for name, preset in ARCHETYPES.items():
+        raw_species = preset.get("species")
+        if not raw_species:
+            continue
+        options = raw_species if isinstance(raw_species, list) else [raw_species]
+        weapon = preset.get("weapon")
+        dialect = preset.get("dialect")
+        for option in options:
+            entry = SPECIES.get(option)
+            if entry is None:
+                errors.append(f"archetype '{name}': unknown species {option!r}")
+                continue
+            if weapon and weapon not in set(entry["weapons"]) | {"no weapon"}:
+                errors.append(
+                    f"archetype '{name}': a {option} cannot carry {weapon!r}")
+            if dialect and dialect not in dialects_for(option):
+                errors.append(
+                    f"archetype '{name}': a {option} does not speak {dialect!r}")
+
+    # --- species table ------------------------------------------------
+    # The species field, the pelt bias, the weapon and dialect rules and the
+    # creature roster all read one table, so a value that drifts out of the
+    # pelt pool silently disables the bias rather than failing loudly.
+    species_options = _options("species")
+    pelt_options = _options("pelt_color")
+    for name, entry in SPECIES.items():
+        if name not in species_options:
+            errors.append(f"species {name!r} is not a species option")
+        palette = [entry.get("palette"), *(entry.get("palette_pool") or [])]
+        bad = [c for c in palette if c and c not in pelt_options]
         if bad:
-            errors.append(f"SKIN_TONE_BANDS['{band}']: not skin_tone options: {bad}")
-    ethnicities = _options("ethnicity")
-    for ethnicity, band in ETHNICITY_REGION.items():
-        if ethnicity not in ethnicities:
-            errors.append(f"ETHNICITY_REGION: unknown ethnicity {ethnicity!r}")
-        if band not in SKIN_TONE_BANDS:
-            errors.append(f"ETHNICITY_REGION['{ethnicity}']: unknown band {band!r}")
+            errors.append(f"species '{name}': palette not a pelt_color option: {bad}")
+        pool = entry.get("palette_pool")
+        if pool and pool[0] != entry.get("palette"):
+            errors.append(f"species '{name}': palette must lead palette_pool")
+        for weapon in entry.get("weapons", ()):
+            if weapon not in _options("weapon"):
+                errors.append(f"species '{name}': unknown weapon {weapon!r}")
+        if entry.get("dialect") not in _options("dialect"):
+            errors.append(
+                f"species '{name}': unknown dialect {entry.get('dialect')!r}")
+        for allegiance in entry.get("allegiances", ()):
+            if allegiance not in _options("allegiance"):
+                errors.append(
+                    f"species '{name}': unknown allegiance {allegiance!r}")
+        nouns = entry.get("nouns") or {}
+        for sex in ("Female", "Male", "Any"):
+            if not nouns.get(sex):
+                errors.append(f"species '{name}': no {sex} noun")
+        unknown = set(entry) - (set(SPECIES_SLOTS) | {
+            "class", "side", "scale", "nouns", "palette", "palette_pool",
+            "weapons", "dialect", "allegiances", "furred", "pelt_noun"})
+        if unknown:
+            errors.append(f"species '{name}': unknown key(s) {sorted(unknown)}")
 
     return errors
 

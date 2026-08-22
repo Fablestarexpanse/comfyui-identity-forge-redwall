@@ -1,357 +1,240 @@
-# ComfyUI Identity Forge
+# ComfyUI Redwall Forge
 
-**Believable people from dropdowns — no prompt-wrangling.** Queue once and you get a coherent,
-fully described person. Queue again and you get someone completely new. Identity Forge turns menu
-choices into clean natural-language prose (straight into CLIP Text Encode) plus a structured JSON
-record.
+**Woodland beasts from dropdowns — no prompt-wrangling.** Queue once and you get a coherent,
+fully described Redwall beast. Queue again and you get someone completely new. Redwall Forge turns
+menu choices into clean natural-language prose (straight into CLIP Text Encode) plus a structured
+JSON record.
 
-A constraint engine keeps every result sensible — no beard on the buzz cut, no handbag with the
-gym kit, no open-sky sunlight indoors, and a skin tone that stays plausible for the chosen
-ancestry in either direction. Lock the few traits you care about; let the rest roll.
+A constraint engine keeps every result sensible — no mouse swinging a badger's battleaxe, no
+vermin holding an Abbey office, no Dibbun of two seasons covered in blade scars, no heron with
+whiskers, and no candlelight out on the open dunes. Lock the few traits you care about; let the
+rest roll.
+
+> A seasoned ottermaid of thirty-four seasons, a Skipper of Otters, with a river-lean build, of
+> middling height, hard-muscled. Her pelt is dark russet brown, pale-bellied, and glossy. She has
+> bright hazel eyes, upright ears with one notch torn out, a short blunt muzzle and long white
+> whiskers. She has a thick rudder tail. She wears a moss-green short river tunic in oiled hide, a
+> woven grass girdle and soft hide pawwraps. She bears a plaited sling. She speaks in otter
+> riverbank drawl. Standing on the north rampart of Redwall Abbey, warm early-morning light…
+
+<table>
+  <tr>
+    <td align="center"><img width="190" alt="A rolled wildcat queen" src="docs/images/rolled-wildcat-queen.jpg" /></td>
+    <td align="center"><img width="190" alt="A rolled hare leveret" src="docs/images/rolled-hare-leveret.jpg" /></td>
+    <td align="center"><img width="190" alt="A rolled adder" src="docs/images/rolled-adder.jpg" /></td>
+    <td align="center"><img width="190" alt="A rolled old hare" src="docs/images/rolled-old-hare.jpg" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>a mature wildcat queen<br/>of forty seasons</sub></td>
+    <td align="center"><sub>a very young hare leveret<br/>of six seasons</sub></td>
+    <td align="center"><sub>an old adder<br/>of sixty seasons</sub></td>
+    <td align="center"><sub>an old hare<br/>of sixty seasons</sub></td>
+  </tr>
+</table>
+
+<sub>Four seeds, nothing locked. Every trait above — species, life stage, garb, armour, arms,
+adornment, setting — was rolled and reconciled by the constraint engine.</sub>
 
 **Why you'll like it**
 
 - **Coherent by design** — clashing traits get resolved for you, automatically.
-- **Reproducible** — seed-driven, so a person you liked comes back exactly.
+- **Reproducible** — seed-driven, so a beast you liked comes back exactly.
 - **Yours to steer** — every field is roll it, lock it, or leave it out.
 - **Zero dependencies, fully offline** — no LLM, no API keys, no model downloads.
-
-### Optional layers
-
-Four preset nodes stack in front of Identity Forge to steer the look. Each one is optional and
-passes through when you set it to `None`, so you can leave them all wired and just toggle.
-**Archetype** drops a themed look (knight, sorceress, astronaut, surgeon…) onto a still-random
-person. **Creature** turns that person into an animal, monster or alien. **Modifier** tweaks one
-field or a whole group. And **Cosplayer** puts a fictional character's costume on a random,
-optionally cross-gender person.
-
-The Cosplayer node is worth a special mention: most character wildcards emit a name and hope the
-model recognises it. Every character here instead carries a hand-written, canon-checked
-description of the *costume* — garments, colours, masks, markings, signature props — so the look
-renders even on checkpoints that have never heard of the character. Ask a plain wildcard for
-Chun-Li and your prompt says `Chun-Li`; ask this one and you get the blue qipao with gold trim,
-the brown tights, the white cross-laced boots and the spiked bracelets.
-
-**Browse what's on offer** — a searchable sample render for every entry:
-[cosplay gallery](https://enragedantelope.github.io/comfyui-identity-forge/gallery/cosplay/) ·
-[archetype gallery](https://enragedantelope.github.io/comfyui-identity-forge/gallery/archetypes/) ·
-[creature gallery](https://enragedantelope.github.io/comfyui-identity-forge/gallery/creatures/).
-Or read the full lists: [cosplay characters](docs/reference/cosplayers.md) ·
-[archetypes](docs/reference/archetypes.md) · [creatures](docs/reference/creatures.md).
-Something obvious missing? [Open an issue](https://github.com/EnragedAntelope/comfyui-identity-forge/issues) —
-suggestions are welcome.
 
 Built on the ComfyUI **V3 API** (`comfy_api.latest`). Category: `conditioning/character`.
 
 ---
 
-## Showcase
+## What it generates
 
-Chain the preset nodes into the main Identity Forge node — the node **closest to Identity Forge
-wins** any conflict:
+Sixty fields across nine groups, every one of them Redwall:
 
-<img width="560" alt="Sample node chain" src="https://github.com/user-attachments/assets/82d80ecd-b25a-475a-a4e0-ae0d6116a744" />
+| Group | What it covers |
+|---|---|
+| **Beast** | species, sex, life stage (Dibbun → elder), age in seasons, allegiance, homeland |
+| **Species & Anatomy** | pelt colour, pattern and condition, markings, tail, ears, paws |
+| **Bearing** | build, stature, condition, posture, battle scars and where they show |
+| **Head & Features** | head shape, muzzle, eyes, brow, whiskers, teeth, jaw |
+| **Garb** | Abbey habit, Long Patrol tunic, Guosim kilt, corsair plunder, vermin rags… plus colour, fabric, cloak, headgear, pawwear and girdle |
+| **Arms & Gear** | weapon, sidearm, armour, shield, what is carried in paw |
+| **Adornment** | medallion, ear-rings, arm-ring, tail-ring, charm, piercings |
+| **Manner** | office, dialect, temperament, expression |
+| **Setting & Shot** | 142 Redwall locations, lighting, pose, framing, composition, season, mood |
 
-A taste of archetypes, cosplay characters and creatures:
+**Fifty-five species** across seven classes — Woodlanders, Riverbeasts, Warriors of the Mountain,
+Birds, Vermin, Coldbloods, and Legends & Monsters. Each one carries its own anatomy, its
+sex-and-species noun (mousemaid, molewife, haremaid, Badger Lord), its natural pelt palette, the
+weapons it can plausibly wield, its dialect and its scale.
 
-> [!TIP]
-> **Browse the galleries —
-> [cosplay](https://enragedantelope.github.io/comfyui-identity-forge/gallery/cosplay/) ·
-> [archetypes](https://enragedantelope.github.io/comfyui-identity-forge/gallery/archetypes/) ·
-> [creatures](https://enragedantelope.github.io/comfyui-identity-forge/gallery/creatures/)**
-> Every entry on every roster with a sample render, searchable by name and franchise —
-> so you can see the look before you pick the name. Each gallery also links the exact
-> ComfyUI workflow its samples were made with. Generated with the Krea2 T2I model on
-> randomized identities, so your own results will vary.
+### Optional layers
 
-<table>
-  <tr>
-    <td><img width="240" alt="Archetypes" src="https://github.com/user-attachments/assets/c1871f28-f52d-42b6-8ca6-6dff2d1793f8" /></td>
-    <td><img width="240" alt="Cosplay characters" src="https://github.com/user-attachments/assets/256d81e2-ed75-47cd-80f5-e8e7e2837a91" /></td>
-    <td><img width="240" alt="Creatures" src="https://github.com/user-attachments/assets/65b0cbfa-6e93-47de-bf39-8d497c9dfb47" /></td>
-  </tr>
-</table>
+Four preset nodes stack in front of Redwall Forge. Each is optional and passes through when set to
+`None`, so you can leave them all wired and just toggle.
 
-### Sample outputs
+- **Role** (`IdentityForgeArchetype`) — 68 Redwall offices and trades: Abbot, Abbey Champion, Cellarhog,
+  Foremole, Skipper of Otters, Guosim Log-a-Log, Badger Lord, Long Patrol Colonel, Searat Corsair,
+  Vermin Warlord, Marlfox…
+- **Canon Beast** (`IdentityForgeCosplayer`) — 158 named characters across all twenty-two novels, each with a
+  hand-written, book-checked description. Matthias, Cornflower, Constance, Basil Stag Hare, Cluny
+  the Scourge, Martin the Warrior, Tsarmina, Mariel Gullwhacker, Gabool the Wild, Lord Brocktree,
+  Deyna the Taggerung, Vilaya the Sable Quean…
+- **Species** (`IdentityForgeCreature`) — hybrids, monsters and feral forms: graft a badger's head
+  onto a heron's legs, or roll a Wearet, a Deepcoiler or a giant adder.
+- **Modifier** (`IdentityForgeModifier`) — tweak one field or a whole group.
 
-**Identity Forge** — random people:
-
-<table>
-  <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/5c6d404d-8cb8-4466-9575-21783c6f2287" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/82d0bb40-d3c6-47c9-83f1-6f33aa7e9260" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/9755ef20-0429-4d64-949f-2826a83cc2e7" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/15d61d28-d79a-4ad0-b17f-7346b83ab56c" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/00172e67-12f7-4518-b08f-663afce2a363" /></td>
-  </tr>
-</table>
-
-**Archetypes** — themed looks on a random person:
+### What the layers look like
 
 <table>
   <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/8bc9809d-c0be-4edd-b60c-cd8ac84d9f05" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/d48eddbb-97a8-4e61-ab11-de41d4ef386c" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/7ce1a556-dc01-454b-ac7e-0646815ecddc" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/a75a9f6f-3db1-4e08-b219-249a029a2aba" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/90857fdd-7d17-4e36-aa4d-15e42a1a5424" /></td>
+    <td align="center"><img width="150" alt="Matthias" src="docs/images/matthias.jpg" /></td>
+    <td align="center"><img width="150" alt="Cluny the Scourge" src="docs/images/cluny-the-scourge.jpg" /></td>
+    <td align="center"><img width="150" alt="Constance" src="docs/images/constance.jpg" /></td>
+    <td align="center"><img width="150" alt="Warbeak" src="docs/images/warbeak.jpg" /></td>
+    <td align="center"><img width="150" alt="Vilaya the Sable Quean" src="docs/images/vilaya-the-sable-quean.jpg" /></td>
   </tr>
   <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/9fa83b75-2028-4362-b67b-4459810fd2d6" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/6a25443a-e040-44f4-8d48-33a4118ab55b" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/c0d28e5e-094b-413e-babc-d88d03fc539c" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/6526567f-c660-4be3-b426-0a7c80438405" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/9132bccc-9f3b-49f9-9968-a7510048f2f8" /></td>
-  </tr>
-  <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/9a2acf90-ef21-4acc-9161-b132b9245130" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/33bd47f1-1789-473f-b041-4b1af0332146" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/757f60c8-8ebc-42f8-a3d8-9d2b79abae57" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/1ffecfc2-b2c7-4ff2-aa95-a998e798283a" /></td>
-    <td></td>
+    <td align="center"><sub><b>Matthias</b><br/><i>Redwall</i></sub></td>
+    <td align="center"><sub><b>Cluny the Scourge</b><br/><i>Redwall</i></sub></td>
+    <td align="center"><sub><b>Constance</b><br/><i>Redwall</i></sub></td>
+    <td align="center"><sub><b>Warbeak</b><br/><i>Redwall</i></sub></td>
+    <td align="center"><sub><b>Vilaya</b><br/><i>The Sable Quean</i></sub></td>
   </tr>
 </table>
 
-**Cosplayers** — a fictional character's costume on a random (optionally cross-gender) person:
+<sub>Canon Beast node — 158 named characters, each with a hand-written, book-checked description.</sub>
 
 <table>
   <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/62c88ab8-52d3-4798-a8e2-b9aa47be82c9" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/286001ec-b6ff-43aa-be11-4e8adbcc5c82" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/0661c12c-5e6f-47a9-9315-0435e3950c61" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/a88405b4-0e94-4092-886a-550b49a59c1a" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/5ebb67c2-ce9c-4099-a1a4-8fcc91dbad81" /></td>
+    <td align="center"><img width="150" alt="Badger Lord" src="docs/images/badger-lord.jpg" /></td>
+    <td align="center"><img width="150" alt="Foremole" src="docs/images/foremole.jpg" /></td>
+    <td align="center"><img width="150" alt="Otter" src="docs/images/otter.jpg" /></td>
   </tr>
   <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/3ee5c9bf-1c76-4161-a6b7-f0dbfc889a78" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/1018c740-86f9-4da4-88f1-de2b8615bb53" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/0c26529d-e39e-4696-a674-39efe2681f9d" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/3d91ddf8-5a41-4ec7-995e-b6cae00628fc" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/2b0fd5c6-08e8-4a2a-bfb9-e829823d7c13" /></td>
-  </tr>
-  <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/5eb24c4f-4812-4d3e-953a-147aec5db6d5" /></td>
-    <td></td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td align="center"><sub><b>Badger Lord</b><br/>Role node</sub></td>
+    <td align="center"><sub><b>Foremole</b><br/>Role node</sub></td>
+    <td align="center"><sub><b>Otter</b><br/>Species node</sub></td>
   </tr>
 </table>
 
-**Creatures** — the character rendered as a non-human form:
+<sub>All sample images rendered from this pack's own output with no hand-editing of the prompt.
+Your model will not reproduce them exactly — a t2i model is not seed-stable across checkpoints,
+and the prose, not the picture, is what this pack guarantees.</sub>
 
-<table>
-  <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/42802824-755a-4a7d-aebf-2b2c4c9183e2" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/32267bfd-0b15-4312-be08-9b378f7783a9" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/c4236750-a597-4680-b1a1-5a610b2b172a" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/08d138c7-c05f-436c-ba65-c4d9768f7cef" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/f1f30601-754b-4fcd-b44f-15314f0804c7" /></td>
-  </tr>
-  <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/6b58cce8-eec8-46a8-bb8a-893a35cd7d72" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/a0ab604d-7aaa-482b-af7c-3020ba9eac38" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/de7237f7-3989-409a-939c-1cd607965aa8" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/e9b96ae3-e795-4cee-a6da-8c39789dde74" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/d4a1714d-72ec-40d1-bc01-f5be5b019d1e" /></td>
-  </tr>
-  <tr>
-    <td><img width="200" src="https://github.com/user-attachments/assets/0eac2c2a-e93a-422d-99a6-b870a13242ae" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/41ffb934-702d-4299-8fdf-f260a3836ec2" /></td>
-    <td><img width="200" src="https://github.com/user-attachments/assets/0ba4e7a2-b897-4d8b-9132-2eca3e3262f7" /></td>
-    <td></td>
-    <td></td>
-  </tr>
-</table>
-
----
-
-## The nodes
-
-| Node | What it does |
-| --- | --- |
-| **Identity Forge** | Lockable dropdowns in collapsible groups + the constraint engine → `prompt_text` (prose) and `prompt_json`. |
-| **Archetype** | Themed presets (knight, sorceress, pirate, samurai, pop star, astronaut, surgeon, 1950s homemaker…) that set the *look* while the person randomizes. |
-| **Cosplayer** | Fictional characters (Spider-Man, 2B, She-Hulk, Zelda…) as a *cosplay look* — the costume on a random, optionally cross-gender person. |
-| **Creature** | Render the character as a non-human form (animal, insect, marine, reptile, bird, monster, alien, mythic, plant), across all classes or one, hybridized slot-by-slot. |
-| **Modifier** | Prepend a custom descriptor to one field (`footwear: sci-fi`) or a whole group (`Clothing: weathered`). |
-| **Vault Save / Load** | Save a generated character (with a thumbnail) to a local vault; recall it later as a chainable preset, with a Manage Vault gallery. |
+Browse the full lists: [canon beasts](docs/reference/cosplayers.md) ·
+[roles](docs/reference/archetypes.md) · [species](docs/reference/creatures.md).
 
 ---
 
 ## Install
 
-Clone into `custom_nodes` and restart ComfyUI (no Python dependencies):
-
-```bash
-cd ComfyUI/custom_nodes
-git clone https://github.com/EnragedAntelope/comfyui-identity-forge
-```
-
-Or install via **ComfyUI Manager** (search *Identity Forge*).
-
-## Quick start
-
-1. Add **Identity Forge**, connect `prompt_text` → **CLIP Text Encode**.
-2. Leave fields on `Random`, or pick a value to lock the ones you care about.
-3. Queue. The seed auto-randomizes, so each run is a new character (set the seed control to
-   *fixed* to reproduce one).
+Drop the folder into ComfyUI's `custom_nodes/` and restart. There is nothing to `pip install` —
+the pack uses only the Python standard library plus the ComfyUI V3 API that ships with ComfyUI.
 
 ---
 
-## Chaining presets
+## Using it
 
-The Archetype, Cosplayer, Creature and Modifier nodes all feed Identity Forge's single
-`archetype_json` socket. Instead of swapping plugs, chain them through each node's optional
-`upstream` input:
+Wire the main node's `prompt_text` output into a CLIP Text Encode. `prompt_json` carries the same
+character as structured data, which is what the vault stores and what an LLM chain can read.
 
-```
-Archetype ─▶ Cosplayer ─▶ Creature ─▶ Modifier ─(character_json)─▶ Identity Forge.archetype_json
-```
+Every field widget offers **Random** (roll it), a concrete value (lock it) or **None** (leave it
+out). Two master buttons at the top of the node set every field at once.
 
-- **The node closest to Identity Forge wins** where fields overlap; non-overlapping upstream
-  values survive.
-- Set any node to `None` and it passes its upstream through — keep every preset wired and just
-  toggle which is active.
+**Controls**, which are read from their toggle and never described:
 
-The headline combo: a Cosplayer in front of a Creature gives *Superman as an anthropomorphic
-praying-mantis hybrid with a sloth's head* — the costume survives, the body becomes the creature.
+- `seed` — the whole beast is a function of this.
+- `gender` — Female / Male / Any.
+- `wardrobe` — whether garb follows the beast's sex or deliberately mixes.
+- `size_scale` — manual scale override. On `Auto` the **species** supplies it, so a badger is
+  towering and a shrew is tiny without you doing anything.
+- `pelt_color_scope` — `Natural only` keeps to born colours; `Full spectrum` also allows the dyed
+  and daubed pelts a Marlfox or a Doomwyte masker turns up in.
+- `accessory_density` — how much adornment and gear a beast carries.
+- `location_setting` — indoor, outdoor, or a plain backdrop for a reference sheet.
 
----
-
-## Using with Stylebook
-
-[Stylebook](https://github.com/EnragedAntelope/comfyui-stylebook) describes the
-*rendering*: medium, lighting, colour grade, era, finish and mood. Identity Forge
-describes the *subject* — who or what is in the picture, and where the camera is:
-framing, shot type, composition, pose, expression and eye contact. Connect Identity
-Forge's `prose` output into Stylebook's `user_prompt` and chain Stylebook downstream.
-
-Stylebook owns lighting and mood, so set both to `None` here when pairing the two packs
-— otherwise you get two descriptions competing for the same axis. See Stylebook's
-[`examples/stylebook_with_identity_forge.json`](https://github.com/EnragedAntelope/comfyui-stylebook/blob/main/examples/stylebook_with_identity_forge.json)
-for a ready-to-run workflow.
+Full walkthrough in [docs/usage.md](docs/usage.md).
 
 ---
 
-## Must-know
+## The vault
 
-- **Seed** auto-randomizes each run; set it to *fixed* to reproduce a character. Not written to the JSON.
-- **Every field is `Random` (roll) / a value (lock) / `None` (omit).** Set scene fields
-  (`location`, `lighting`, framing) to `None` for a character-only description to splice elsewhere.
-- **`accessory_density`** — drop it to `Minimal`/`None` for clean portraits without locking fields by hand.
-- **`size_scale`** — force an unrealistic body scale on an ordinary person: a doll-sized office
-  worker, a fifty-foot commuter. It is **manual only**; `Auto` is the default and is never
-  chosen at random, so it can't affect normal output. Picking a tier replaces the height
-  description in the opening sentence and overrides a wired character's own scale, so you can
-  make anyone giant or tiny.
-- **The scene shows the scale.** A giant only *looks* giant if the frame has something to
-  compare against, so a giant tier — or a canonically giant character like Godzilla or the
-  Iron Giant — moves the shot outdoors and picks a wide, low or establishing framing, and stops
-  the build being described as petite. Lock `location` or `shot_type` yourself and your choice
-  wins as always. Tiny characters get the lighter version: only the framings too wide to
-  resolve them are dropped.
-- **The light matches the place.** Indoor locations never draw open-sky light and outdoor ones never
-  draw window or hearth light, and a light naming a physical fixture — a hearth, a television, a
-  stained-glass window, a stage rig — only appears where that fixture exists. The **location**
-  stands and the light adapts; lock a light instead and the location re-rolls to somewhere it can
-  exist. Most locations are interiors, so set `location_setting: Outdoor` when you want sunny,
-  golden-hour looks. The pool includes named world landmarks (the Eiffel Tower plaza, Shibuya
-  Crossing, Uluru, the Cliffs of Moher) alongside everyday places.
-- **The outfit is built, not just picked.** `outfit_style` chooses a garment set, then
-  `clothing_color`, `clothing_pattern` and `footwear` are composed onto it — "a jewel-toned satin
-  slip gown with delicate straps, in strappy heels". Locking any of them changes the outfit, and
-  the shoes are kept plausible for the style (no slippers with a business suit). A garment that
-  names its own colour or shoes keeps them and the matching field steps aside. A costume from the
-  Cosplayer or Archetype node is a complete look and overrides all of this.
-- **Nothing is worn twice.** If a costume or outfit already names a necklace, earrings, a ring, a
-  bangle, a bag or a hat, the randomizer does not add a second one.
-- **The pose fits the body.** Poses that reach for something the subject does not have are never
-  drawn: hair to run a hand through under a helmet, pockets on a mascot suit, a *free hand* when
-  a signature prop is switched on (no more "hands in pockets, holding Mjolnir"), or a seat to
-  perch on when the subject is fifty feet tall outdoors. Lock a pose and your choice wins.
-- **A mask hides the face — unless you say otherwise.** A full-mask character drops the randomized
-  face, hair, makeup and expression, so nothing contradicts the helmet. Set any of those widgets
-  yourself and it renders anyway: the character's own look stays hidden, your explicit choice does
-  not.
-- **Gender & crossplay.** The *person's* gender is the Identity Forge `gender` widget, independent
-  of any character's. `Any` rolls a coherent man or woman each run; pair it with `wardrobe: Any`
-  for fully mixed-gender output. Locked / archetype / cosplayer values always win.
-- **Scope the random character.** On the Cosplayer node, `random_scope` narrows the `Random — …`
-  picks to an attribute (Giant, Tiny, Non-human / colored, Masked, Mascot / full-suit), a broad category (Anime &
-  Manga, Marvel, DC, …), or a single franchise. It combines with gender, and the console prints
-  the in-scope pool size the first time you use a combination. If a franchise has nobody of the
-  chosen gender, the **scope wins and the gender relaxes** — crossplay makes that valid anyway.
-- **Alternate costumes.** Characters with more than one iconic look (Harley Quinn, Catwoman,
-  Poison Ivy, …) rotate between them by seed, so the same character yields a different signature
-  costume each roll.
-- **Non-human skin colour skips ethnicity too.** When a character's colour covers the whole
-  body (She-Hulk's green, Lobo's chalk-white), the wearer's ethnicity is dropped along with the
-  human skin tone — naming one only fought the colour and left the face rendering as an
-  ordinary human above a coloured body.
-- **Fully-encased cosplays skip ethnicity.** With no visible skin or face left (Iron Giant, a
-  droid), mentioning the cosplayer's ethnicity only risked nudging the render toward a stray human
-  trait. Face-visible cosplays still describe the person underneath as usual.
-- **Masked characters** (Spider-Man, a Mandalorian helmet) suppress the randomized face/hair so
-  only the mask shows; the Cosplayer `Unmask` toggle reveals the head under the suit.
-- **Vault** — *Vault Save* is a terminal node used like Save Image (branch `prompt_json` in,
-  optionally the image for a thumbnail; mute it to skip). *Vault Load* recalls a save as a
-  `character_json` that wires into `archetype_json`.
+`IdentityForgeVaultSave` stores a finished beast (and optionally its image); `IdentityForgeVaultLoad`
+recalls it as a preset you can chain. A recalled beast round-trips exactly — the same fields, at a
+different seed.
+
+> [!WARNING]
+> **A vault entry saved before 1.0.0 cannot be recalled.** Those describe humans, and none of their
+> fields exist any more. Vault Load detects them and refuses with a message rather than silently
+> dropping every trait and rolling a random beast in their place. Keep them by pinning the pack to
+> `0.92.0`, or delete them.
 
 ---
 
-## Troubleshooting
+## Upgrading from 0.x
 
-- **A `NoneType` error (or a missing/blank widget) after updating.** A node's fields are built when
-  it is created, so a node on a saved graph can hold a stale widget after an update changes the
-  options. Right-click the node and choose **Fix node (recreate)** and the error clears — every
-  widget value and every link is preserved (this pack ships its own working recreate; ComfyUI-
-  Manager's own version of that menu entry can fail on the current frontend — see
-  [docs/architecture.md](docs/architecture.md#a-working-fix-node-recreate)).
-  
+**1.0.0 is a breaking change, on purpose.** This pack began as *Identity Forge*, a human person
+generator, and 1.0.0 replaces that domain wholesale while keeping the engine.
+
+What that costs you:
+
+- **Saved workflows lose their widget values.** ComfyUI stores widget values *positionally*, and
+  the field schema was rebuilt from scratch. Re-set the widgets on any `IdentityForge*` node in an
+  existing workflow.
+- **Pre-1.0.0 vault entries stop working**, as above.
+
+What it deliberately does *not* cost you: node ids, the `conditioning/character` category, the
+vault routes and the on-disk vault path are all unchanged, so your graphs still *load* and your
+links still connect.
+
+The pivot is documented end to end in [docs/redwall-pivot.md](docs/redwall-pivot.md).
+
 ---
-
-## Learn more
-
-- [docs/usage.md](docs/usage.md) — controls, locking, constraints, custom options
-  (`user_options.json`), the field set, and a worked example.
-- [docs/cosplayer-notes.md](docs/cosplayer-notes.md) · [docs/creature-notes.md](docs/creature-notes.md)
-  — per-node design notes and how to add your own characters / creatures.
-- [docs/architecture.md](docs/architecture.md) — schemas and engine internals for contributors.
-
-## Contributing characters & archetypes
-
-Add private entries via `user_options.json` (see *Custom options* in
-[docs/usage.md](docs/usage.md)) — or open an
-[issue](https://github.com/EnragedAntelope/comfyui-identity-forge/issues) / PR proposing new
-cosplayers, archetypes, outfit styles, creatures or fields to fold into the built-in set. For
-cosplayers, a costume description (worn items only) and the franchise are enough to start; mark
-`covers_face` + `mask` if the head is fully covered. The advanced flags (`covers_body`,
-`covers_hair`, `bald`, `body_paint` + `skin`) also work in custom entries — see the commented
-examples in [user_options.example.json](user_options.example.json).
 
 ## Development
 
-The engine runs without ComfyUI:
+`pytest` **does not work here** — it imports `comfy_api` before the test stub can register. Use:
 
 ```bash
-python tests/validate_data.py                 # data integrity
-python -m unittest discover -s tests -t . -v  # engine + integration tests
+python -m unittest discover -s tests -t . -v
 ```
 
-`js/identity_forge.js` embeds data generated from `data/fields.py` by
-`scripts/generate_js_data.py` — rerun it (and commit the result) after changing the field set
-or the gender-divergent pools; CI's `--check` catches a stale commit.
-
-A jsdom suite exercises the real, unmodified frontend files outside a browser (wiring,
-collapse/expand, gender pool swaps, the vault dialog, "Fix node (recreate)") — see
-[docs/architecture.md](docs/architecture.md) for what it does and doesn't catch.
+The `-t .` is load-bearing. Other gates:
 
 ```bash
-npm ci
-npm run test:frontend
+python tests/validate_data.py
+```
+```bash
+python -m ruff check .
+```
+```bash
+npm ci && npm run test:frontend
 ```
 
-## License
+After a data change, regenerate and commit the derived files:
 
-MIT — see [LICENSE](LICENSE).
+```bash
+python scripts/generate_reference_docs.py && python scripts/generate_js_data.py && python scripts/dump_frontend_fixtures.py
+```
+
+The prose writer has a golden snapshot. When output *should* change, regenerate it and review the
+diff by eye — an unreviewed regeneration launders a regression into the baseline:
+
+```bash
+python tests/test_golden.py --regenerate
+```
+
+Architecture and the reasoning behind the constraint engine:
+[docs/architecture.md](docs/architecture.md).
+
+---
+
+## Credits and licence
+
+The pack is MIT licensed. It is a fork of
+[comfyui-identity-forge](https://github.com/EnragedAntelope/comfyui-identity-forge) by
+EnragedAntelope, whose constraint engine, preset-chaining and vault it keeps.
+
+Redwall, Mossflower, Salamandastron and its characters are the creation of **Brian Jacques**. This
+is unofficial fan-made tooling with no affiliation to, or endorsement by, the Redwall estate or its
+publishers.

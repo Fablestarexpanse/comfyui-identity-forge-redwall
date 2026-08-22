@@ -202,7 +202,7 @@ test("a full recreate restores locked values by name, removes the original befor
   const node = makeStubNode(graph, 30, {
     comfyClass: "IdentityForge",
     widgets: [
-      { name: "age", type: "combo", value: "18" },
+      { name: "age_seasons", type: "combo", value: "twenty" },
       { name: "composition", type: "combo", value: "the subject on a rule-of-thirds line" },
     ],
     inputs: ["archetype_json"], outputs: ["prompt_text", "prompt_json"],
@@ -225,9 +225,9 @@ test("a full recreate restores locked values by name, removes the original befor
   assert.equal(freshNode.comfyClass, "IdentityForge");
 
   // Rule 2: values restored by name.
-  const ageW = freshNode.widgets.find((w) => w.name === "age");
+  const ageW = freshNode.widgets.find((w) => w.name === "age_seasons");
   const compW = freshNode.widgets.find((w) => w.name === "composition");
-  assert.equal(ageW.value, "18");
+  assert.equal(ageW.value, "twenty");
   assert.equal(compW.value, "the subject on a rule-of-thirds line");
 
   // Rule 3 + the input side of rule 1: the upstream node's output link now
@@ -252,9 +252,9 @@ test("a button whose name changed at runtime (a collapsed header) is skipped, ne
     comfyClass: "IdentityForge",
     widgets: [
       // Simulates a group collapsed by the user before recreate: the
-      // header's *name* is "▸ Body", which will not exist verbatim on a
-      // fresh node (freshly created headers always start expanded, "▾ Body").
-      { name: "▸ Body", type: "button", value: null, options: { serialize: false } },
+      // header's *name* is "▸ Bearing", which will not exist verbatim on a
+      // fresh node (freshly created headers always start expanded, "▾ Bearing").
+      { name: "▸ Bearing", type: "button", value: null, options: { serialize: false } },
     ],
     inputs: ["archetype_json"], outputs: ["prompt_text", "prompt_json"],
   });
@@ -263,7 +263,7 @@ test("a button whose name changed at runtime (a collapsed header) is skipped, ne
   instrumentGraph(graph, node);
 
   const warnings = await captureWarnings(async () => callback());
-  assert.ok(!warnings.some((w) => w.includes("▸ Body")),
+  assert.ok(!warnings.some((w) => w.includes("▸ Bearing")),
     "a renamed button must never be reported as a dropped widget");
 });
 

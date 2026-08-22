@@ -1,172 +1,91 @@
-# Cosplayer node — design notes & known limitations
+# Canon Beast node — design notes & known limitations
 
-Reference notes for the **Identity Forge Cosplayer** node. These are intentional
-trade-offs, not bugs — recorded so behaviour is predictable and future changes
-are informed.
+Reference notes for the node that ships the named characters of Redwall. These are
+intentional trade-offs, not bugs — recorded so behaviour is predictable and future
+changes are informed.
+
+> **On the name.** The node id is still `IdentityForgeCosplayer` and the data module
+> is still `data/cosplayers.py`. Both are deliberate: the id is serialized into every
+> saved workflow, and renaming the module would have collided with the Phase 4 schema
+> reset. The *semantics* changed at 1.0.0 — see [redwall-pivot.md](redwall-pivot.md).
+
+## Cosplayer vs. canon beast
+
+The human pack's version of this node dressed a randomized person in a character's
+**costume**. This one is different in a way that matters: a canon beast **is** the
+beast. Matthias is a mouse, Cluny is a rat, and the entry says so.
+
+That single `species` key is what the whole constraint engine hangs off. Once it is
+locked, Cluny cannot be given a mouse's short sword, cannot speak molespeech, and
+cannot hold an Abbey office — none of which the entry has to state, because the rules
+derive it all from the species and the allegiance.
 
 ## How it works
 
-The Cosplayer node emits the same grouped-JSON document the Archetype node does
-and wires into Identity Forge's `archetype_json` socket. A character is stored as
-a **costume** (worn items only) plus a small **signature** look (hair, eyes) and
-an optional **physique** (body/skin/height). Identity Forge randomizes everything
-else, so each run is a different person wearing the same costume.
+The node emits the same grouped-JSON document the Role node does and wires into the
+main node's `archetype_json` socket. An entry is stored as:
 
-- **Costume only** (default): costume + signature; body, face, ethnicity randomize.
-- **Full character**: also locks the physique for a faithful look.
+- **`species`** — the beast. Must be a `data/species.py` entry.
+- **`costume`** — free-form prose for what it wears. Unlike the garment corpus in
+  `data/fields.py`, this DOES carry its article: it is a finished costume, not a
+  phrase to compose a colour and fabric onto.
+- **`signature`** — a small field map that is always applied (eyes, role, allegiance).
+- **`physique`** — a field map applied only in Full character mode (build, stature).
+- **`prop`** — an optional free-form signature object, off by default.
 
-An entry may set **`covers_face: True`** when the head is fully masked/helmeted
-(Spider-Man, a Mandalorian helmet, a ninja hood, a featureless chrome head). The
-head covering is stored in a separate **`mask`** string, kept *out* of `costume`.
-The Cosplayer node forwards the mask beside `covers_face` in its `_meta` (since
-0.90.0 — it is *not* glued onto the costume), and IdentityForge voices it as its
-own sentence ahead of the clothing; IdentityForge then drops the randomized
-**Face / Hair / Makeup** fields (plus earrings/piercings) from both the prose and
-JSON — so a random face never gets described fighting the mask. Leave both off
-whenever the face is visible (an open cowl, a domino mask, a body-painted but
-visible face like Hulk).
+Two look levels:
 
-The node's **`mask`** widget controls this per render: **Default** keeps the mask
-on, while **Unmask (show face)** drops the mask *and* clears `covers_face`,
-so the randomized head/hair shows under the suit — a helmet-off look (Tony Stark in
-the Iron Man armor). It is a no-op for face-visible characters. Keeping the head
-covering in its own field is what lets it be removed cleanly, with no stray
-"faceplate" reference stranded in the costume prose.
+- **Costume only** (default): species, costume and signature. Bearing and setting roll.
+- **Full character**: also locks the physique for a faithful silhouette.
 
-### Signature props
+## Masks
 
-Costumes stay **worn, not held** — but a character with a *truly iconic* held prop
-may carry it in an optional **`prop`** string (Thor's hammer, Captain America's
-shield, Link's Master Sword). The node's **`props`** widget is **off by default**;
-**Include signature prop** emits the prop as the hidden `held_item` field, voiced
-downstream as *holding …*. It is a no-op for characters without a `prop`. The prop
-is described richly, like a costume (shape, colours, materials, markings), and lives
-*outside* `costume` so the toggle can add or drop it cleanly. It is opt-in because
-most characters have no signature prop and because held objects can stress hand
-rendering in some text-to-image models.
+An entry sets **`covers_face: True`** when the head is concealed — Slagar's harlequin
+hood, the Sable Quean's veil, a Marlfox's chalk-and-ochre paint, Cluny's ruined face.
+The head text lives in a separate **`mask`** string, kept *out* of `costume`.
 
-### Chaining presets
+This separation is load-bearing and was learned the hard way. Appending the head to
+the costume made it the last item of a "He wears …" list, and t2i models reliably
+rendered the garments and ignored the head. The mask is now voiced as **its own
+sentence, before the clothing**, using *has* rather than *wears* — because a mask slot
+describes what the head **is**, not something worn on top of it.
 
-Both preset nodes expose an optional **`upstream`** input, so Archetype and
-Cosplayer nodes chain into one wire (`Archetype → Cosplayer → Identity Forge`)
-instead of competing for the single socket. Documents are deep-merged with the
-**downstream** node (closest to Identity Forge) winning on overlap, including
-`_meta`; non-overlapping upstream values survive. A node set to `None` emits `{}`,
-which passes its upstream through unchanged — so both presets can stay wired and
-you just toggle which one is active.
+A masked beast also has its head-feature fields and its expression suppressed: a
+facial expression behind a moulded head is a contradiction. A widget lock overrides
+that; a preset's own signature does not.
 
-### Scoping the Random picks
+## Scale
 
-The **`random_scope`** widget limits the `Random — any / female / male` picks. It offers
-three families, in this order:
+`size_scale` (`giant` / `tiny`) pairs with a hand-authored `scale_prose` phrase that
+replaces the `stature` value, so it lands in the **lead sentence** rather than
+somewhere weaker. When a scale is in play the framing and location narrow to shots
+that can show it.
 
-1. **Attribute scopes** — Giant characters, Tiny characters, Non-human / colored, Masked,
-   Mascot / full-suit. Filtered by a predicate over the entry (`_SPECIAL_SCOPES` in the
-   node), not by franchise. *Mascot / full-suit* is derived from `covers_body and
-   covers_face` — a person inside a full creature suit (Pikachu, the TMNT, Godzilla,
-   Moogle, Teemo); around 109 entries that were previously findable only by luck.
-2. **Broad categories** — Anime & Manga, Marvel, DC, Star Wars, Disney, Video Games,
-   Fantasy & Literature, Movies & TV, Comics & Cartoons.
-3. **Single franchises** — `Franchise: Pokemon`, `Franchise: Final Fantasy`, … Derived at
-   import from the roster for every franchise with at least `_FRANCHISE_SCOPE_MINIMUM` (8)
-   characters, minus the three whose name is already a category (Marvel, DC, Star Wars).
-   The threshold matters: 135 of the 263 franchises are singletons and would each return
-   one fixed character forever, which is why the whole franchise list is *not* exposed.
-   Because it is derived, `user_options.json` additions count toward the threshold and the
-   list self-maintains as the roster grows.
+`scale_prose` must use **concrete description, never a comparison object**. "beside a
+towering oak" makes the model render the oak; "the size of a mouse" renders a mouse.
+`validate_data.py` rejects both.
 
-Any scope **combines** with the gender scope — `Random — female` + `Marvel` draws a random
-female Marvel character — and is ignored when a specific character is chosen; `Any`
-(default) applies no limit. The first time you use a `(character, scope)` combination the
-console prints how many characters are in scope, so a small pool that repeats across seeds
-is legible rather than looking broken. If a combination is empty it falls back to the full
-gender pool and says so loudly. Each franchise's category lives in `_FRANCHISE_CATEGORY` in
-`data/cosplayers.py`; an unmapped franchise falls back to a default so a new entry still
-scopes sensibly.
+## Random scopes
+
+The dropdown offers scopes as well as names, all derived from the entries rather than
+from a hand-maintained list, so they self-maintain as the roster grows:
+
+`Vermin` · `Goodbeasts` · `Warriors` · `Masked` · `Badger Lords and giants` ·
+`Dibbuns and tiny beasts` · `Redwall Abbey` · `Long Patrol and Salamandastron` ·
+`Searats and corsairs`, plus the five publication arcs and every individual book.
+
+`Vermin`/`Goodbeasts` read the species table, so a redeemed vermin can be moved by
+editing one field rather than by adding a flag to the entry.
 
 ## Known limitations
 
-1. **One preset input on Identity Forge.** Identity Forge still has a single
-   `archetype_json` socket, but preset nodes now chain through their `upstream`
-   input (see *Chaining presets* above), so you no longer have to unplug one to use
-   the other. Combining an Archetype with a Cosplayer is allowed but unusual; the
-   downstream node wins on overlap.
-
-2. **`Any` gender follows the character.** With a cosplayer connected and the
-   Identity Forge `gender` widget on `Any`, the person defaults to the *character's*
-   gender. Crossplay requires explicitly setting `gender` to `Male`/`Female`. This
-   mirrors how archetypes behave.
-
-3. **Full-character coherence is soft, not exact.** `fitness_level` still
-   randomizes alongside a locked physique, but since 0.46 exclusion rules cull
-   the outright contradictions (a soft-curved / plus-size build never rolls
-   `muscular`; an `athletic`/`toned`/`fit` build never rolls `sedentary`).
-   Mid-range pairings stay free on purpose — only extremes are constrained,
-   and explicit locks on both fields still win (warn + keep).
-
-4. **Hair under partial headpieces.** For characters whose head is *partly* covered
-   (montrals, a circlet, an open cowl) but whose face shows, hair still randomizes
-   underneath in Costume-only mode. Give the entry a `signature` hair value to tame
-   it, or — for a *fully* masked head — set `covers_face: True` (see above) to drop
-   the face/hair entirely.
-
-5. **Iconic non-standard eye colours use an `eyes` override.** The main node's
-   `eye_color` dropdown stays focused on believable people (no red / violet / gold
-   cat-slit), so a character with canonical fantasy eyes carries a free-text **`eyes`**
-   string (e.g. `"crimson"`, `"yellow with vertical cat-slit pupils"`, `"violet"`) that
-   overrides `eye_color` and is voiced verbatim. It works because `eye_color`'s two
-   gender pools are identical, so the gender gate passes the free text straight through;
-   `validate_data` only checks that it is a non-empty string (and not also pinned in the
-   signature). The override also locks `eye_shape` to absent, so the random shape word never
-   piggybacks on it — you get *"crimson eyes"*, not *"crimson deep-set eyes"*. No effect on
-   `covers_face` characters, whose eyes are hidden.
-
-6. **Costume overrides suppress auto garment fields.** When a costume is supplied,
-   the separately-randomized `outfit_style` / `footwear` / `clothing_color` /
-   `clothing_pattern` are dropped from the JSON so they can't contradict the
-   costume. `bag` / `accessories` remain (they are additive and density-driven).
-
-7. **User entries are validated by `validate_data`.** Custom archetypes/cosplayers
-   added via `user_options.json` are merged in-memory, so `python tests/validate_data.py`
-   also checks them — handy for catching a typo'd field value. They are *not*
-   strictly validated at load time, so an invalid value never breaks node loading;
-   for unisex fields it passes through to the prompt text, for gender-specific
-   fields the gender gate drops it.
-
-## Extending the character set
-
-The shipped set is a curated starter list and grows over time. Add your own
-without editing the source (survives `git pull`) via the `cosplayers` section of
-`user_options.json` — see `user_options.example.json`. A `gender: "Male"` entry is
-how the `Random — male` pick gets populated. `costume` lists worn items only; give
-a character its one iconic held item via the optional `"prop"` string (emitted only
-when the node's `props` toggle is on), and add any other held items by editing the
-prompt before rendering. For a canonical **non-standard eye colour** outside the main
-node's pool (red / violet / gold cat-slit), add an optional free-text `"eyes"` string
-(e.g. `"crimson"`) — it overrides `eye_color` and is voiced verbatim. For a fully masked
-head set `"covers_face": true` **and** put the head covering in a separate `"mask"`
-string (kept out of `costume`) so the *Unmask* toggle can drop it. Keep costume
-text and names plain ASCII (no em dashes / smart quotes) so text-to-image
-tokenizers don't mangle them.
-
-For a **bald / shaven-headed character** (Mace Windu, Saitama, Professor X, Lex
-Luthor, Dhalsim), state the bald head in `costume` (e.g. `"…, and a clean-shaven bald
-head"`) and do **not** give the entry a `hair_length` / `hair_style` signature —
-locking a short cut like `"buzzed very short"` makes the character render *with* hair
-(a buzz cut). The costume text carries the baldness; the unlocked hair fields under it
-simply randomize and read as absent. A clean-shaven `facial_hair` lock is fine and
-keeps the male randomizer from adding a beard.
-
-For a **non-natural skin colour** (green, blue, chrome, …), word it skin-native:
-`"smooth, flawless <colour> skin"` — never as "body paint" or "dye". Live A/B
-testing (0.52) showed paint/dye wording makes models render a streaky applied
-coat *over* a human skin tone, while describing it as the character's own skin
-renders one uniform colour (the builder suppresses the randomized human skin
-underneath either way). Textured surfaces (scales, craggy rock, pebbled hide)
-use `"uniform, all-over <colour> <material>"` and keep their texture word;
-patterns/markings/plating follow as `"… with <pattern>"`. Fur/feather/flame/ice
-entries may keep the older `"an even, all-over coat of …"` wording — all three
-markers are auto-detected.
-
-Contributions are welcome, too: if you'd rather a character ship in the built-in
-set than live in your own `user_options.json`, open an issue or PR suggesting it.
+1. **The beast's sex does not force the node's gender.** The main node's `gender`
+   control still wins, which is what lets you deliberately render a female Matthias.
+   The entry's own sex is emitted in `_meta` and is used when gender is `Any`.
+2. **57 entries across 12 books** is a seed, not a finished roster. Growth is Phase 7
+   of the pivot: one book per commit. Ten of the twenty-two novels have no entries yet.
+3. **Costume text is not validated against the field pools.** It is free-form prose by
+   design — that is what lets an entry describe something no pool contains. The cost is
+   that a costume naming a belt will render a belt whatever the `girdle` field says.
+4. **Alternate looks (`costumes`) are picked by seed, not chosen.** There is no widget
+   to select "Martin as slave" over "Martin as Warrior"; re-roll until you get it.
