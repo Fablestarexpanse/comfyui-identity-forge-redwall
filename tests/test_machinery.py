@@ -721,5 +721,110 @@ class FieldHygieneTests(unittest.TestCase):
             self.assertIn(name, resolved, f"{name} was never drawn")
 
 
+class ProsePlanTests(unittest.TestCase):
+    """The seed-chosen sentence order added in 1.0.3.
+
+    Two properties matter and neither is obvious from reading the plan table:
+    a plan may only REORDER (never add, drop or reword a sentence), and the
+    plan draw must not disturb a single field draw. The second is what keeps
+    the golden snapshot a reviewable diff instead of 200 new characters.
+    """
+
+    def test_every_plan_is_a_valid_permutation(self) -> None:
+        from nodes.identity_forge import _check_prose_plans
+        _check_prose_plans()      # raises with a specific message on failure
+
+    def test_a_plan_that_breaks_an_invariant_is_rejected(self) -> None:
+        """The import-time check is the guard; prove it actually bites."""
+        import nodes.identity_forge as engine
+        good = dict(engine._PROSE_PLANS)
+        bad_cases = {
+            "lead not first": ("pelt", "lead", "anatomy", "tail", "marks",
+                               "mask", "garb", "adornment", "arms", "manner",
+                               "scene"),
+            "scene not last": ("lead", "scene", "pelt", "anatomy", "tail",
+                               "marks", "mask", "garb", "adornment", "arms",
+                               "manner"),
+            "mask adrift": ("lead", "mask", "pelt", "anatomy", "tail", "marks",
+                            "garb", "adornment", "arms", "manner", "scene"),
+            "not a permutation": ("lead", "garb", "scene"),
+        }
+        for label, order in bad_cases.items():
+            with self.subTest(label):
+                engine._PROSE_PLANS = dict(good, broken=order)
+                engine._PROSE_PLAN_WEIGHTS = dict(
+                    engine._PROSE_PLAN_WEIGHTS, broken=1.0)
+                try:
+                    with self.assertRaises(AssertionError):
+                        engine._check_prose_plans()
+                finally:
+                    engine._PROSE_PLANS = good
+                    engine._PROSE_PLAN_WEIGHTS = {
+                        k: v for k, v in engine._PROSE_PLAN_WEIGHTS.items()
+                        if k != "broken"}
+
+    def test_a_plan_reorders_but_never_rewords(self) -> None:
+        """Same seed, every plan: identical sentences, different sequence."""
+        from nodes.identity_forge import _PROSE_PLANS, generate_character
+        import nodes.identity_forge as engine
+        for seed in (1000, 2500, 31337):
+            baseline = None
+            orders = set()
+            for plan in sorted(_PROSE_PLANS):
+                original = engine._PROSE_PLAN_WEIGHTS
+                try:
+                    # Pin the draw to this one plan.
+                    engine._PROSE_PLAN_WEIGHTS = {
+                        k: (1.0 if k == plan else 0.0) for k in _PROSE_PLANS}
+                    prose = _quiet(generate_character, seed, "Female", {})[0]
+                finally:
+                    engine._PROSE_PLAN_WEIGHTS = original
+                sents = tuple(s.strip() for s in prose.split(". ") if s.strip())
+                orders.add(sents)
+                if baseline is None:
+                    baseline = sorted(sents)
+                else:
+                    self.assertEqual(
+                        baseline, sorted(sents),
+                        f"plan {plan!r} changed the CONTENT at seed {seed}, "
+                        f"not just the order")
+            self.assertGreater(
+                len(orders), 1,
+                f"every plan produced the same sequence at seed {seed}; the "
+                f"plan is not being applied")
+
+    def test_the_plan_draw_does_not_disturb_a_field_draw(self) -> None:
+        """The plan stream is separate, so the JSON is plan-independent."""
+        from nodes.identity_forge import _PROSE_PLANS, generate_character
+        import nodes.identity_forge as engine
+        docs = set()
+        for plan in sorted(_PROSE_PLANS):
+            original = engine._PROSE_PLAN_WEIGHTS
+            try:
+                engine._PROSE_PLAN_WEIGHTS = {
+                    k: (1.0 if k == plan else 0.0) for k in _PROSE_PLANS}
+                docs.add(_quiet(generate_character, 4242, "Male", {})[1])
+            finally:
+                engine._PROSE_PLAN_WEIGHTS = original
+        self.assertEqual(
+            len(docs), 1,
+            "the prose plan leaked into the field rng -- same seed produced "
+            "different field values under different plans")
+
+    def test_every_plan_is_reachable_from_a_seed_sweep(self) -> None:
+        from nodes.identity_forge import _PROSE_PLANS, _PROSE_PLAN_WEIGHTS
+        _PLAN_STREAM = getattr(
+            __import__("nodes.identity_forge", fromlist=["x"]), "_PLAN_STREAM")
+        names = sorted(_PROSE_PLANS)
+        weights = [_PROSE_PLAN_WEIGHTS[n] for n in names]
+        seen = {
+            random.Random(seed ^ _PLAN_STREAM).choices(names, weights)[0]
+            for seed in range(2000)
+        }
+        self.assertEqual(
+            seen, set(names),
+            f"plan(s) unreachable from any seed: {sorted(set(names) - seen)}")
+
+
 if __name__ == "__main__":
     unittest.main()

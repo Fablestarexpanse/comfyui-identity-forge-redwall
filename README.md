@@ -38,6 +38,9 @@ adornment, setting — was rolled and reconciled by the constraint engine.</sub>
 **Why you'll like it**
 
 - **Coherent by design** — clashing traits get resolved for you, automatically.
+- **Described five different ways** — the sentence order is drawn from the seed, so two
+  beasts never read from the same template. One leads with the weapon, one with the
+  costume, one with the face.
 - **Reproducible** — seed-driven, so a beast you liked comes back exactly.
 - **Yours to steer** — every field is roll it, lock it, or leave it out.
 - **Zero dependencies, fully offline** — no LLM, no API keys, no model downloads.
@@ -48,7 +51,7 @@ Built on the ComfyUI **V3 API** (`comfy_api.latest`). Category: `conditioning/ch
 
 ## What it generates
 
-Sixty fields across nine groups, every one of them Redwall:
+Sixty-four fields across nine groups, every one of them Redwall:
 
 | Group | What it covers |
 |---|---|
@@ -56,13 +59,13 @@ Sixty fields across nine groups, every one of them Redwall:
 | **Species & Anatomy** | pelt colour, pattern and condition, markings, tail, ears, paws |
 | **Bearing** | build, stature, condition, posture, battle scars and where they show |
 | **Head & Features** | head shape, muzzle, eyes, brow, whiskers, teeth, jaw |
-| **Garb** | Abbey habit, Long Patrol tunic, Guosim kilt, corsair plunder, vermin rags… plus colour, fabric, cloak, headgear, pawwear and girdle |
-| **Arms & Gear** | weapon, sidearm, armour, shield, what is carried in paw |
-| **Adornment** | medallion, ear-rings, arm-ring, tail-ring, charm, piercings |
+| **Garb** | 30 styles — Abbey habit, Recorder's robe, infirmary dress, Friar's kitchen dress, Long Patrol mess dress, Salamandastron forge gear, Guosim river rig, Rhulain sea dress, Juska tribal dress, corsair plunder… plus colour, fabric, surcoat, cloak, headgear, pawwear, pawwraps and girdle |
+| **Arms & Gear** | 88 weapons, 44 armours, 26 shields, 32 sidearms, what is carried in paw, what rides on the back |
+| **Adornment** | medallion, ear-rings, arm-ring, tail-ring, charm, piercings, clan or office badge |
 | **Manner** | office, dialect, temperament, expression |
 | **Setting & Shot** | 142 Redwall locations, lighting, pose, framing, composition, season, mood |
 
-**Fifty-five species** across seven classes — Woodlanders, Riverbeasts, Warriors of the Mountain,
+**Sixty-six species** across seven classes — Woodlanders, Riverbeasts, Warriors of the Mountain,
 Birds, Vermin, Coldbloods, and Legends & Monsters. Each one carries its own anatomy, its
 sex-and-species noun (mousemaid, molewife, haremaid, Badger Lord), its natural pelt palette, the
 weapons it can plausibly wield, its dialect and its scale.

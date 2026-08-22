@@ -65,7 +65,7 @@ field's pool and register new garb styles, roles, species and named beasts, and 
 
 ## The field set
 
-Sixty fields in nine groups. The widget order follows the group; the *prose* order is separate and
+Sixty-four fields in nine groups. The widget order follows the group; the *prose* order is separate and
 fixed in the engine, because the sentence plan is not the same shape as the UI.
 
 Run `python scripts/generate_reference_docs.py` to regenerate the full value lists, or read them

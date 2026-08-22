@@ -39,10 +39,21 @@ _EXPECTED_GROUPS = {
 #: The shipped garb styles. Pinned as a literal rather than read from the pool
 #: so that deleting a style is a deliberate two-place edit, not a silent one.
 _EXPECTED_OUTFIT_STYLES = {
-    "Abbey habit", "Abbey working dress", "woodlander homespun", "Guosim kilt",
-    "otter holt rig", "Long Patrol tunic", "Long Patrol field kit",
-    "mountain war dress", "travelling gear", "bardic motley", "vermin rags",
-    "horde war gear", "corsair plunder", "slave rags",
+    # Abbey
+    "Abbey habit", "Abbey working dress", "Recorder's robe", "infirmary dress",
+    "cellarer's leathers", "Friar's kitchen dress", "festival best",
+    # Mossflower
+    "woodlander homespun", "mole tunnelling smock",
+    "herbalist's gathering gear", "hunting leathers", "wanderer's patchwork",
+    "travelling gear", "bardic motley",
+    # Water
+    "Guosim kilt", "Guosim river rig", "otter holt rig", "Rhulain sea dress",
+    # Mountain
+    "Long Patrol tunic", "Long Patrol field kit", "Long Patrol mess dress",
+    "mountain war dress", "Salamandastron forge gear",
+    # Vermin
+    "vermin rags", "horde war gear", "corsair plunder", "Juska tribal dress",
+    "plundered finery", "Northlands furs", "slave rags",
 }
 #: Hidden fields whose values are free-form prose (a costume override, a held
 #: prop), so their values are not validated against an option pool — and they are

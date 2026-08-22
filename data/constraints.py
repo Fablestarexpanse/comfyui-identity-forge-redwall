@@ -306,25 +306,60 @@ for _role, _members in sorted(_ROLE_SPECIES.items()):
 # =========================================================================
 
 _GARB_BANNED_BY_ALLEGIANCE: dict[str, list[str]] = {
-    "Redwall Abbey": ["corsair plunder", "horde war gear", "vermin rags"],
+    "Redwall Abbey": ["corsair plunder", "horde war gear", "vermin rags",
+                      "Juska tribal dress", "plundered finery"],
     "the Long Patrol": ["corsair plunder", "horde war gear", "vermin rags",
-                        "Abbey habit", "Guosim kilt", "otter holt rig"],
+                        "Abbey habit", "Guosim kilt", "otter holt rig",
+                        "Recorder's robe", "cellarer's leathers",
+                        "Friar's kitchen dress", "Juska tribal dress",
+                        "plundered finery", "Guosim river rig",
+                        "Rhulain sea dress", "mole tunnelling smock"],
     "Salamandastron": ["corsair plunder", "horde war gear", "vermin rags",
-                       "Abbey habit", "Guosim kilt"],
+                       "Abbey habit", "Guosim kilt",
+                       "Recorder's robe", "Friar's kitchen dress",
+                       "Juska tribal dress", "plundered finery",
+                       "Guosim river rig", "Rhulain sea dress"],
     "the Guosim shrews": ["Abbey habit", "corsair plunder", "horde war gear",
-                          "Long Patrol tunic", "Long Patrol field kit"],
+                          "Long Patrol tunic", "Long Patrol field kit",
+                          "Long Patrol mess dress", "Recorder's robe",
+                          "Salamandastron forge gear", "plundered finery",
+                          "Juska tribal dress"],
     "an otter holt": ["Abbey habit", "corsair plunder", "horde war gear",
-                      "Long Patrol tunic", "Long Patrol field kit"],
+                      "Long Patrol tunic", "Long Patrol field kit",
+                      "Long Patrol mess dress", "Recorder's robe",
+                      "Salamandastron forge gear", "plundered finery",
+                      "Juska tribal dress", "mole tunnelling smock"],
     "a mole crew": ["corsair plunder", "horde war gear", "Long Patrol tunic",
-                    "mountain war dress"],
+                    "mountain war dress", "Long Patrol mess dress",
+                    "Rhulain sea dress", "Juska tribal dress",
+                    "plundered finery", "Guosim river rig"],
     "a searat crew": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
-                      "Long Patrol field kit", "Guosim kilt", "otter holt rig"],
+                      "Long Patrol field kit", "Guosim kilt", "otter holt rig",
+                      "Recorder's robe", "infirmary dress",
+                      "cellarer's leathers", "Friar's kitchen dress",
+                      "festival best", "Long Patrol mess dress",
+                      "Guosim river rig", "Rhulain sea dress",
+                      "Salamandastron forge gear", "herbalist's gathering gear"],
     "a corsair ship": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
-                       "Long Patrol field kit", "Guosim kilt", "otter holt rig"],
+                       "Long Patrol field kit", "Guosim kilt", "otter holt rig",
+                      "Recorder's robe", "infirmary dress",
+                      "cellarer's leathers", "Friar's kitchen dress",
+                      "festival best", "Long Patrol mess dress",
+                      "Guosim river rig", "Rhulain sea dress",
+                      "Salamandastron forge gear", "herbalist's gathering gear"],
     "a vermin horde": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
-                       "Long Patrol field kit", "Guosim kilt", "otter holt rig"],
+                       "Long Patrol field kit", "Guosim kilt", "otter holt rig",
+                      "Recorder's robe", "infirmary dress",
+                      "cellarer's leathers", "Friar's kitchen dress",
+                      "festival best", "Long Patrol mess dress",
+                      "Guosim river rig", "Rhulain sea dress",
+                      "Salamandastron forge gear", "herbalist's gathering gear"],
     "a Juska tribe": ["Abbey habit", "Abbey working dress", "Long Patrol tunic",
-                      "Long Patrol field kit", "Guosim kilt"],
+                      "Long Patrol field kit", "Guosim kilt",
+                      "Recorder's robe", "infirmary dress",
+                      "cellarer's leathers", "Friar's kitchen dress",
+                      "Long Patrol mess dress", "Guosim river rig",
+                      "Salamandastron forge gear"],
 }
 for _allegiance, _banned_garb in sorted(_GARB_BANNED_BY_ALLEGIANCE.items()):
     _banned = sorted(set(_banned_garb) & _pool("garb_style"))
@@ -337,7 +372,10 @@ for _allegiance, _banned_garb in sorted(_GARB_BANNED_BY_ALLEGIANCE.items()):
 #: Heavy armour over an Abbey habit or a bard's motley is a costume error, not a
 #: character choice.
 _UNARMOURED_GARB = ["Abbey habit", "Abbey working dress", "bardic motley",
-                    "slave rags"]
+                    "slave rags", "Recorder's robe", "infirmary dress",
+                    "Friar's kitchen dress", "festival best",
+                    "mole tunnelling smock", "herbalist's gathering gear",
+                    "Long Patrol mess dress", "Rhulain sea dress"]
 #: Anything that reads as a war-fitting rather than a working layer. Kept as an
 #: explicit list rather than "everything but no armour" because a padded arming
 #: coat under a habit is merely odd, while a cuirass under one is wrong. Every
@@ -432,7 +470,54 @@ PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
                         "sandals cut from old harness leather"),
     "slave rags": ("bare paws", "cloth bindings",
                    "a single boot and one bare paw"),
+    # -- 1.0.3 styles -------------------------------------------------------
+    "Recorder's robe": _SOFT_SHOE,
+    "infirmary dress": _SOFT_SHOE,
+    "cellarer's leathers": _SOFT_SHOE + ("clogs of carved beech",
+                                         "stout travelling boots"),
+    "Friar's kitchen dress": _SOFT_SHOE + ("clogs of carved beech",),
+    "festival best": _SOFT_SHOE + ("clogs of carved beech",
+                                   "stout travelling boots"),
+    "mole tunnelling smock": ("bare paws", "cloth bindings",
+                              "soft hide pawwraps", "mud-caked field boots",
+                              "clogs of carved beech"),
+    "herbalist's gathering gear": _SOFT_SHOE + ("stout travelling boots",
+                                                "mud-caked field boots"),
+    "hunting leathers": ("soft hide pawwraps", "cloth bindings", "bare paws",
+                         "stout travelling boots", "mud-caked field boots",
+                         "sandals cut from old harness leather"),
+    "wanderer's patchwork": _SOFT_SHOE + _HARD_SHOE,
+    "Guosim river rig": ("bare paws", "soft hide pawwraps", "cloth bindings",
+                         "rope-soled slippers", "woven grass sandals"),
+    "Rhulain sea dress": ("bare paws", "soft hide pawwraps",
+                          "woven grass sandals", "rope-soled slippers",
+                          "cloth bindings"),
+    "Long Patrol mess dress": ("buckled marching boots", "studded war boots",
+                               "stout travelling boots", "felted overshoes"),
+    "Salamandastron forge gear": ("stout travelling boots",
+                                  "studded war boots", "mud-caked field boots",
+                                  "clogs of carved beech", "bare paws"),
+    "Juska tribal dress": ("bare paws", "cloth bindings", "soft hide pawwraps",
+                           "sandals cut from old harness leather",
+                           "woven grass sandals"),
+    "plundered finery": ("tall sea boots", "stout travelling boots",
+                         "buckled marching boots", "bare paws",
+                         "rope-soled slippers",
+                         "sandals cut from old harness leather"),
+    "Northlands furs": ("fur-lined winter boots", "stout travelling boots",
+                        "studded war boots", "felted overshoes",
+                        "cloth bindings"),
 }
+#: Every garb style needs a pawwear allow-list. A missing key is not an error
+#: anywhere else -- it is simply no rule -- so the 1.0.3 style additions would
+#: have shipped with war boots under an infirmary smock and nothing would have
+#: gone red. Assert it instead.
+_STYLES_WITHOUT_PAWWEAR = sorted(_pool("garb_style") - set(PAWWEAR_BY_STYLE))
+if _STYLES_WITHOUT_PAWWEAR:
+    raise AssertionError(
+        f"garb style(s) with no PAWWEAR_BY_STYLE allow-list: "
+        f"{_STYLES_WITHOUT_PAWWEAR}. Add one, or the style draws from the "
+        f"whole pawwear pool and pairs war boots with an Abbey habit.")
 _ALL_PAWWEAR = _pool("pawwear")
 for _style, _allowed_pw in sorted(PAWWEAR_BY_STYLE.items()):
     _banned = sorted(_ALL_PAWWEAR - set(_allowed_pw))

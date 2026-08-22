@@ -377,6 +377,78 @@ _GROUP_ORDER: tuple[str, ...] = (
     "Arms & Gear", "Adornment", "Manner", "Setting & Shot",
 )
 
+#: Sentence blocks, in the order ``_format_prose`` builds them. A prose plan is
+#: a permutation of these; the keys are what ``emit`` tags each sentence with.
+_PROSE_BLOCKS: tuple[str, ...] = (
+    "lead", "pelt", "anatomy", "tail", "marks", "mask", "garb", "adornment",
+    "arms", "manner", "scene",
+)
+
+#: The orderings a beast can be described in, and how often each is drawn.
+#: See the module note on why this exists at all: pool size was never the limit
+#: on variety, sentence shape was.
+#:
+#: ``portrait`` is the pre-1.0.3 order and stays the plurality, because it is
+#: the one the whole roster was written and eyeballed against. The others move
+#: a different block into the positions a t2i model reads hardest.
+_PROSE_PLANS: dict[str, tuple[str, ...]] = {
+    # The original: anatomy outward, then what is worn, then what is carried.
+    "portrait": ("lead", "pelt", "anatomy", "tail", "marks", "mask", "garb",
+                 "adornment", "arms", "manner", "scene"),
+    # Arms up front. For a warrior this is the difference between a beast
+    # holding an axe and a beast who happens to own one.
+    "armed": ("lead", "arms", "mask", "garb", "pelt", "anatomy", "tail",
+              "marks", "adornment", "manner", "scene"),
+    # Costume up front, anatomy after. Reads like a character sheet.
+    "costume": ("lead", "mask", "garb", "adornment", "arms", "pelt", "anatomy",
+                "tail", "marks", "manner", "scene"),
+    # Face up front, and the scars with it. Closest thing to a portrait crop.
+    "face": ("lead", "anatomy", "marks", "pelt", "tail", "mask", "garb",
+             "adornment", "arms", "manner", "scene"),
+    # Manner early -- temperament and dialect before any of the hardware.
+    "bearing": ("lead", "manner", "pelt", "anatomy", "tail", "marks", "mask",
+                "garb", "adornment", "arms", "scene"),
+}
+
+#: Draw weights. ``portrait`` keeps the plurality; nothing else dominates.
+_PROSE_PLAN_WEIGHTS: dict[str, float] = {
+    "portrait": 3.0, "armed": 1.6, "costume": 1.6, "face": 1.3, "bearing": 1.0,
+}
+
+#: A stream of its own, XORed with the seed, so choosing a plan cannot shift a
+#: single field draw. Without it every golden case would change content as well
+#: as order and the snapshot would stop being reviewable.
+_PLAN_STREAM = 0x504C414E
+
+
+def _check_prose_plans() -> None:
+    """Fail at import if a plan breaks one of the three invariants."""
+    blocks = set(_PROSE_BLOCKS)
+    for name, order in _PROSE_PLANS.items():
+        if set(order) != blocks:
+            missing = sorted(blocks - set(order)) or sorted(set(order) - blocks)
+            raise AssertionError(
+                f"prose plan {name!r} is not a permutation of _PROSE_BLOCKS "
+                f"(offending keys: {missing})")
+        if order[0] != "lead":
+            raise AssertionError(
+                f"prose plan {name!r} must lead with the lead sentence -- it "
+                f"carries the species, the anthro cue and the age gloss")
+        if order[-1] != "scene":
+            raise AssertionError(
+                f"prose plan {name!r} must end on the scene -- every scene "
+                f"element after the first is a lowercase fragment")
+        if order.index("mask") + 1 != order.index("garb"):
+            raise AssertionError(
+                f"prose plan {name!r} must place mask immediately before garb "
+                f"-- a mask says what the head IS, not what is worn on it")
+    if set(_PROSE_PLAN_WEIGHTS) != set(_PROSE_PLANS):
+        raise AssertionError("every prose plan needs a draw weight")
+
+
+_check_prose_plans()
+
+
 #: Pronoun maps keyed by gender.
 _SUBJ = {"Female": "She", "Male": "He", "Any": "They"}
 _POSS = {"Female": "Her", "Male": "His", "Any": "Their"}
@@ -2053,7 +2125,7 @@ def _species_subject(species: dict, gender: str, life_stage: str = "") -> str:
 def _format_prose(
     resolved: dict[str, str], gender: str, cosplay_label: str | None = None,
     species: dict | None = None, hands_visible: bool = True,
-    mask_text: str | None = None,
+    mask_text: str | None = None, plan: str = "portrait",
 ) -> str:
     """Build a natural-language description of a beast from resolved fields.
 
@@ -2102,7 +2174,13 @@ def _format_prose(
     anatomy = [slots[s] for s in _SPECIES_SLOT_ORDER if slots.get(s)]
     anatomy += [v for k, v in slots.items() if k not in _SPECIES_SLOT_ORDER and v]
 
-    sentences: list[str] = []
+    # (block key, sentence). Ordered by the plan at the join, not here -- see
+    # the _PROSE_PLANS note. A stable sort keeps the within-block order, which
+    # matters for `arms` and `manner`, which each emit two or three.
+    sentences: list[tuple[str, str]] = []
+
+    def emit(block: str, text: str) -> None:
+        sentences.append((block, text))
 
     # --- 2. Lead --------------------------------------------------------
     # "A young ottermaid of eleven seasons, a Skipper of Otters, with a
@@ -2146,7 +2224,7 @@ def _format_prose(
         core.append(g("condition"))
     if g("posture"):
         core.append(g("posture"))
-    sentences.append(lead + (" with " + _join(core) if core else ""))
+    emit("lead", lead + (" with " + _join(core) if core else ""))
 
     # --- 4. Pelt --------------------------------------------------------
     # The species anatomy already carries an integument phrase, so when a
@@ -2171,13 +2249,13 @@ def _format_prose(
                 species.get("creature_of", ""), "pelt")
             # "scales" is plural; pelt, plumage, hide and skin are mass nouns.
             pelt_verb = "are" if pelt_word.endswith("s") else "is"
-            sentences.append(f"{poss} {pelt_word} {pelt_verb} {_join(pelt_bits)}")
+            emit("pelt", f"{poss} {pelt_word} {pelt_verb} {_join(pelt_bits)}")
 
     # --- 3b/5. Creature anatomy, or the field-side head ------------------
     if species_lead:
         # A Creature node replaced the beast wholesale, so its slots ARE the
         # description and the field-side features would only contradict them.
-        sentences.append(f"{subj} {has} " + _join(anatomy))
+        emit("anatomy", f"{subj} {has} " + _join(anatomy))
     else:
         head = []
         colour, shape = g("eye_color"), g("eye_shape")
@@ -2195,20 +2273,20 @@ def _format_prose(
             if g(field):
                 head.append(g(field))
         if head:
-            sentences.append(f"{subj} {has} {_join(head)}")
+            emit("anatomy", f"{subj} {has} {_join(head)}")
         # Species limbs, wings and extras: no field covers these, and they carry
         # most of the per-beast silhouette. "also" only when a head sentence
         # actually preceded it -- an unfurred beast has no field-side features,
         # so its species slots are the first thing said about the body.
         if anatomy:
             lead_in = f"{subj} also {has} " if head else f"{subj} {has} "
-            sentences.append(lead_in + _join(anatomy))
+            emit("anatomy", lead_in + _join(anatomy))
 
     # --- 6. Tail ---------------------------------------------------------
     # Its own clause: a rudder tail or a great brush is a silhouette feature and
     # gets lost as the seventh item of a face list.
     if not species_lead and g("tail"):
-        sentences.append(f"{subj} {has} {g('tail')}")
+        emit("tail", f"{subj} {has} {g('tail')}")
 
     # --- 7. Markings and battle scars ------------------------------------
     marks = []
@@ -2220,11 +2298,11 @@ def _format_prose(
             scars += f" {g('scar_placement')}"
         marks.append(scars)
     if marks:
-        sentences.append(f"{subj} {has} {_join(marks)}")
+        emit("marks", f"{subj} {has} {_join(marks)}")
 
     # --- 8. Mask ---------------------------------------------------------
     if mask_text:
-        sentences.append(f"{subj} {has} {mask_text}")
+        emit("mask", f"{subj} {has} {mask_text}")
 
     # --- 9. Garb ---------------------------------------------------------
     garb = g("outfit_description")
@@ -2249,14 +2327,14 @@ def _format_prose(
             if pattern is not None and any(pattern.search(w) for w in worn[1:]):
                 continue
             worn.append(value)
-        sentences.append(f"{subj} {wears} {_join(worn)}")
+        emit("garb", f"{subj} {wears} {_join(worn)}")
 
     # --- 10. Adornment ----------------------------------------------------
     adornment = [v for v in (g("medallion"), g("badge"), g("ear_rings"),
                              g("arm_ring"), g("tail_ring"), g("charm"),
                              g("piercings")) if v]
     if adornment:
-        sentences.append(f"{subj} {has} {_join(adornment)}")
+        emit("adornment", f"{subj} {has} {_join(adornment)}")
 
     # --- 11. Arms and gear ------------------------------------------------
     # Never inside the garment list: a weapon buried after five garments is the
@@ -2276,9 +2354,9 @@ def _format_prose(
         clause = f"{subj} {fights} with {weapon}"
         if arms:
             clause += f", and {bears} {_join(arms)}"
-        sentences.append(clause)
+        emit("arms", clause)
     elif arms:
-        sentences.append(f"{subj} {bears} {_join(arms)}")
+        emit("arms", f"{subj} {bears} {_join(arms)}")
     carried = prop_text or g("carried_item")
     back = g("back_carried")
     if back == "nothing on the back":
@@ -2287,9 +2365,9 @@ def _format_prose(
         clause = f"{subj} {carries} {carried}"
         if back:
             clause += f", with {back}"
-        sentences.append(clause)
+        emit("arms", clause)
     elif back:
-        sentences.append(f"{subj} {carries} {back}")
+        emit("arms", f"{subj} {carries} {back}")
 
     # --- 12. Manner -------------------------------------------------------
     # The office lands HERE, not as an appositive on the lead. An occupational
@@ -2298,15 +2376,15 @@ def _format_prose(
     # the beast rather than as a second subject.
     role = g("role")
     if role and role.lower() not in subject_noun.lower():
-        sentences.append(f"{subj} {is_v} {_a(role)} {role}")
+        emit("manner", f"{subj} {is_v} {_a(role)} {role}")
     if g("temperament"):
-        sentences.append(f"{subj} {is_v} {g('temperament')}")
+        emit("manner", f"{subj} {is_v} {g('temperament')}")
     if g("dialect"):
-        sentences.append(f"{subj} {speaks} in {g('dialect')}")
+        emit("manner", f"{subj} {speaks} in {g('dialect')}")
 
     # --- 13. Pose and scene -----------------------------------------------
     if g("pose"):
-        sentences.append(f"{subj} {is_v} {g('pose')}")
+        emit("scene", f"{subj} {is_v} {g('pose')}")
 
     scene = []
     if g("expression"):
@@ -2326,15 +2404,22 @@ def _format_prose(
     if g("mood") and g("mood") != g("expression"):
         scene.append(f"with {_a(g('mood'))} {g('mood')} mood")
     if scene:
-        sentences.append(_join(scene) if len(scene) > 1 else scene[0])
+        emit("scene", _join(scene) if len(scene) > 1 else scene[0])
 
     # Capitalize each sentence's first letter. The join is a plain ". " and every
     # scene element after the first is a lowercase fragment ("set in", "under",
     # "during"), so without this a character with no expression renders the whole
     # scene sentence lowercase. Fixed at the join so the class is closed rather
     # than the instance -- any future field that opens a sentence is covered.
+    # Order the blocks by the plan. A STABLE sort by block position keeps the
+    # within-block order the builders emitted, which `arms` and `manner` rely
+    # on -- each emits two or three sentences that read in sequence.
+    order = _PROSE_PLANS.get(plan) or _PROSE_PLANS["portrait"]
+    rank = {block: i for i, block in enumerate(order)}
+    ordered = sorted(sentences, key=lambda kv: rank.get(kv[0], len(rank)))
     text = ". ".join(
-        (s[0].upper() + s[1:]) for s in (s.strip() for s in sentences) if s
+        (s[0].upper() + s[1:])
+        for s in (s.strip() for _, s in ordered) if s
     )
     text = (text + ".") if text else ""
     # A named canon beast IS the beast, so the label is a name and a book rather
@@ -2898,10 +2983,16 @@ def generate_character(
     # randomizer. Costs no RNG (the field is dropped after the fill) and respects an
     # explicit lock, so a user who deliberately locks a necklace still gets it. Only the
     # NAMED field is dropped — this is not the 0.66.0 group-level question.
+    # The absent value is dropped too, and that is deliberate. Popping only the
+    # REAL values left two spellings of the same fact -- a garment that names
+    # ring-mail dropped a real `armour` outright but kept an absent one as
+    # "no armour" -- and the vault could not round-trip between them: a recall
+    # whose re-roll happened to land on "no armour" grew a key the original
+    # document did not have. The garment owns the axis either way, so the field
+    # goes either way. (An explicit lock is still respected, above.)
     for field, pattern in WORN_ITEM_RES.items():
         if (field in resolved
                 and field not in locked_clean
-                and not _is_absent(resolved.get(field))
                 and pattern.search(outfit_text)):
             resolved.pop(field, None)
 
@@ -3047,8 +3138,15 @@ def generate_character(
     hands_covered = full_shell or bool(
         _GLOVE_RE.search(outfit_text) and not _FINGERLESS_RE.search(outfit_text)
     ) or resolved.get("accessories") in _GLOVE_ACCESSORY_VALUES
+    # A stream of its own, so which plan is drawn cannot shift a field draw --
+    # same seed, same beast, different telling. See _PROSE_PLANS.
+    plan_rng = random.Random(seed ^ _PLAN_STREAM)
+    plan_names = sorted(_PROSE_PLANS)
+    plan = plan_rng.choices(
+        plan_names, [_PROSE_PLAN_WEIGHTS[n] for n in plan_names])[0]
     prose = _format_prose(resolved, gender, cosplay_label, species,
-                          hands_visible=not hands_covered, mask_text=mask_text)
+                          hands_visible=not hands_covered, mask_text=mask_text,
+                          plan=plan)
     # Fields a preset or a widget deliberately locked ABSENT. They are stripped from
     # the group output (``group_fields`` drops "None"), so without recording them the
     # document cannot round-trip through the vault -- a recalled She-Hulk grew a
