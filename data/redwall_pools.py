@@ -1510,6 +1510,11 @@ MOODS: tuple[str, ...] = (
 SEASONS: tuple[str, ...] = ("spring", "summer", "autumn", "winter")
 
 #: Camera vocabulary is domain-neutral and survives the pivot verbatim.
+#: How the finished image is laid out. A CONTROL, not a described trait -- see
+#: the `render_layout` note in nodes/identity_forge.py. "Turnaround sheet"
+#: replaces the entire Setting & Shot tail rather than adding to it.
+RENDER_LAYOUTS: tuple[str, ...] = ("Single image", "Turnaround sheet")
+
 SHOT_TYPES: tuple[str, ...] = (
     "extreme close-up on the face", "close-up portrait", "medium close-up from the chest up",
     "medium shot from the waist up", "full body shot",

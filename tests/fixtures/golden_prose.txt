@@ -76,6 +76,7 @@ A mature anthropomorphic snake of forty seasons with a whip-thin build, middling
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -169,6 +170,7 @@ A very young anthropomorphic squirrel kit of six seasons with a slight build, ve
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -252,6 +254,7 @@ A young anthropomorphic robin of sixteen seasons, standing upright like a person
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -335,6 +338,7 @@ An anthropomorphic raven of eighteen seasons, standing upright like a person, wi
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -428,6 +432,7 @@ An old anthropomorphic haremaid of seventy seasons with a thickset build, very s
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -511,6 +516,7 @@ An old anthropomorphic magpie of sixty seasons, standing upright like a person, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -605,6 +611,7 @@ A young anthropomorphic Badger Mother of fourteen seasons with a slight build, o
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -699,6 +706,7 @@ A mature anthropomorphic polecat of fifty seasons with a wiry build, very small,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -792,6 +800,7 @@ An old anthropomorphic ratmaid of sixty seasons with a hollow-chested build, sma
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -885,6 +894,7 @@ An anthropomorphic molewife of thirty seasons with a hollow-chested build, small
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -978,6 +988,7 @@ A mature anthropomorphic ferretmaid of fifty seasons with a compact and dense bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1060,6 +1071,7 @@ A very young anthropomorphic badger cub of three seasons with a slight build, sm
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1153,6 +1165,7 @@ A young anthropomorphic Badger Mother of twelve seasons with a whip-thin build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1234,6 +1247,7 @@ A mature anthropomorphic eel of forty-six seasons with a lean build, middling, r
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1327,6 +1341,7 @@ A young anthropomorphic squirrel of eight seasons with a river-lean build, very 
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1409,6 +1424,7 @@ A mature anthropomorphic toad of forty seasons, standing upright like a person, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1502,6 +1518,7 @@ An anthropomorphic Badger Mother of twenty-four seasons with a gaunt build, shor
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -1586,6 +1603,7 @@ An anthropomorphic owl of thirty seasons, standing upright like a person, with a
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -1680,6 +1698,7 @@ A mature anthropomorphic haremaid of forty-six seasons with a river-lean build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -1773,6 +1792,7 @@ A young anthropomorphic mousemaid of fourteen seasons with a broad build, small,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1867,6 +1887,7 @@ An anthropomorphic hogmaid of twenty-eight seasons with a powerfully built build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -1960,6 +1981,7 @@ A young anthropomorphic ratmaid of fourteen seasons with a river-lean build, tow
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2054,6 +2076,7 @@ An old anthropomorphic hogmaid of sixty seasons with a gaunt build, tall, well-f
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2137,6 +2160,7 @@ An anthropomorphic magpie of twenty-four seasons, standing upright like a person
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2219,6 +2243,7 @@ An anthropomorphic great serpent of twenty-eight seasons, standing upright like 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2312,6 +2337,7 @@ A very young anthropomorphic volemaid of six seasons with a softening at the mid
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2405,6 +2431,7 @@ An anthropomorphic mousemaid of twenty-eight seasons with a spare and knotted bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2498,6 +2525,7 @@ An old anthropomorphic mouse of ninety seasons with a hollow-chested build, of m
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2591,6 +2619,7 @@ A mature anthropomorphic searat of thirty-four seasons with a hollow-chested bui
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -2684,6 +2713,7 @@ A mature anthropomorphic stoatmaid of forty-six seasons with a broad build, long
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -2767,6 +2797,7 @@ An anthropomorphic kingfisher of twenty-eight seasons, standing upright like a p
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -2860,6 +2891,7 @@ An anthropomorphic vixen of twenty-four seasons with a whip-thin build, short, s
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -2954,6 +2986,7 @@ An anthropomorphic Badger Mother of twenty seasons with a rangy build, tall, roa
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3037,6 +3070,7 @@ A young anthropomorphic kingfisher of sixteen seasons, standing upright like a p
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3131,6 +3165,7 @@ An anthropomorphic mousemaid of thirty seasons with a slight build, short, soft 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3224,6 +3259,7 @@ An old anthropomorphic squirrelmaid of seventy seasons with a gaunt build, of mi
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3316,6 +3352,7 @@ A mature anthropomorphic haremaid of fifty seasons with a broad build, towering,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3397,6 +3434,7 @@ A mature anthropomorphic squirrelmaid of fifty seasons with a wiry build, small,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3492,6 +3530,7 @@ A young anthropomorphic hogmaid of fourteen seasons with a long-backed build, sm
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3585,6 +3624,7 @@ A young anthropomorphic ferretmaid of twelve seasons with a round and comfortabl
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3679,6 +3719,7 @@ An anthropomorphic otter of twenty-eight seasons with a gaunt build, middling, h
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3772,6 +3813,7 @@ An anthropomorphic mole of thirty seasons with a thickset build, small, stiff wi
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -3865,6 +3907,7 @@ An anthropomorphic squirrelmaid of twenty seasons with a whip-thin build, of mid
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -3949,6 +3992,7 @@ An anthropomorphic kingfisher of thirty seasons, standing upright like a person,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -4031,6 +4075,7 @@ An anthropomorphic Deepcoiler of twenty-four seasons with a wiry build, short, r
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -4115,6 +4160,7 @@ A mature anthropomorphic Gloomer of thirty-four seasons with a whip-thin build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4198,6 +4244,7 @@ A very young anthropomorphic sparra female of two seasons, standing upright like
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4291,6 +4338,7 @@ An anthropomorphic Badger Mother of twenty seasons with a lean build, small, rop
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4385,6 +4433,7 @@ A young anthropomorphic ottermaid of sixteen seasons with a rangy build, short, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4467,6 +4516,7 @@ A mature anthropomorphic she-bear of thirty-four seasons with a heavy-shouldered
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4560,6 +4610,7 @@ An anthropomorphic beaverwife of thirty seasons with a deep-chested build, long-
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4653,6 +4704,7 @@ A young anthropomorphic mousemaid of eight seasons with a gaunt build, long-limb
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4747,6 +4799,7 @@ An anthropomorphic rabbitmaid of eighteen seasons with a heavy-shouldered build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4832,6 +4885,7 @@ An anthropomorphic monitor of twenty-four seasons with a solid build, small, sof
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -4926,6 +4980,7 @@ A mature anthropomorphic ratmaid of thirty-four seasons with a sturdy build, tal
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5019,6 +5074,7 @@ An anthropomorphic squirrelmaid of twenty seasons with a compact and dense build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -5113,6 +5169,7 @@ A mature anthropomorphic hogmaid of thirty-four seasons with a thickset build, l
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -5207,6 +5264,7 @@ An anthropomorphic shrewmaid of eighteen seasons with a spare and knotted build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -5300,6 +5358,7 @@ A young anthropomorphic ottermaid of sixteen seasons with a compact and dense bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5394,6 +5453,7 @@ An anthropomorphic squirrelmaid of eighteen seasons with a gaunt build, of middl
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5488,6 +5548,7 @@ A very young anthropomorphic otter kit of six seasons with a river-lean build, v
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5581,6 +5642,7 @@ An anthropomorphic squirrelmaid of twenty-eight seasons with a barrel-chested bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5675,6 +5737,7 @@ An anthropomorphic Badger Mother of twenty seasons with a compact and dense buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5757,6 +5820,7 @@ An old anthropomorphic shrewmaid of seventy seasons with a gaunt build, tall, we
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5851,6 +5915,7 @@ A very young anthropomorphic otter kit of four seasons with a wiry build, very s
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -5934,6 +5999,7 @@ A young anthropomorphic kestrel of twelve seasons, standing upright like a perso
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6019,6 +6085,7 @@ An anthropomorphic rook of twenty-four seasons, standing upright like a person, 
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6113,6 +6180,7 @@ An anthropomorphic ottermaid of eighteen seasons with a round and comfortable bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6206,6 +6274,7 @@ A young anthropomorphic haremaid of eight seasons with a wiry build, short, road
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -6302,6 +6371,7 @@ A mature anthropomorphic batmaid of forty-six seasons with a wiry build, middlin
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -6397,6 +6467,7 @@ A young anthropomorphic Badger Mother of eight seasons with a stooped build, sho
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -6491,6 +6562,7 @@ A mature anthropomorphic hogmaid of forty-six seasons with a hollow-chested buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6586,6 +6658,7 @@ An anthropomorphic dormousemaid of twenty-eight seasons with a deep-chested buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6679,6 +6752,7 @@ A very young anthropomorphic beaverwife of three seasons with a solid build, sho
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6773,6 +6847,7 @@ An anthropomorphic dormousemaid of twenty-four seasons with a sturdy build, long
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6866,6 +6941,7 @@ An old anthropomorphic wildcat queen of seventy seasons with a whip-thin build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -6960,6 +7036,7 @@ A very young anthropomorphic badger cub of two seasons with a round and comforta
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7052,6 +7129,7 @@ A young anthropomorphic ferretmaid of eight seasons with a barrel-chested build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7144,6 +7222,7 @@ An anthropomorphic squirrelmaid of twenty seasons with a heavy-shouldered build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7237,6 +7316,7 @@ An anthropomorphic rat of twenty-eight seasons with a hollow-chested build, shor
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7331,6 +7411,7 @@ A mature anthropomorphic dormouse of thirty-four seasons with a heavy-shouldered
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7414,6 +7495,7 @@ An anthropomorphic owl of twenty-eight seasons, standing upright like a person, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -7507,6 +7589,7 @@ A mature anthropomorphic shrewmaid of fifty seasons with a sturdy build, towerin
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -7600,6 +7683,7 @@ An anthropomorphic volemaid of twenty seasons with a spare and knotted build, sm
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -7693,6 +7777,7 @@ A mature anthropomorphic weaselmaid of forty seasons with a compact and dense bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7787,6 +7872,7 @@ A mature anthropomorphic weaselmaid of fifty seasons with a slight build, tall, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7871,6 +7957,7 @@ A mature anthropomorphic lizard of fifty seasons with a heavy-shouldered build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -7964,6 +8051,7 @@ A mature anthropomorphic shrewmaid of fifty seasons with a solid build, short, f
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8057,6 +8145,7 @@ An anthropomorphic ratmaid of twenty seasons with a spare and knotted build, sho
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8150,6 +8239,7 @@ An anthropomorphic beaverwife of twenty-eight seasons with a compact and dense b
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8233,6 +8323,7 @@ An anthropomorphic sparra female of twenty-four seasons, standing upright like a
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8327,6 +8418,7 @@ A mature anthropomorphic Badger Mother of fifty seasons with a compact and dense
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8419,6 +8511,7 @@ An anthropomorphic stoat of twenty-eight seasons with a stooped build, short, ro
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8512,6 +8605,7 @@ An anthropomorphic ferret of twenty-four seasons with a thickset build, towering
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8605,6 +8699,7 @@ An anthropomorphic ratmaid of twenty-four seasons with a heavy-shouldered build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -8698,6 +8793,7 @@ A young anthropomorphic volemaid of sixteen seasons with a barrel-chested build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -8793,6 +8889,7 @@ An old anthropomorphic Badger Mother of sixty seasons with a lean build, towerin
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -8885,6 +8982,7 @@ A very young anthropomorphic ratmaid of four seasons with a whip-thin build, ver
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -8979,6 +9077,7 @@ An anthropomorphic molewife of eighteen seasons with a barrel-chested build, sho
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9072,6 +9171,7 @@ A young anthropomorphic haremaid of ten seasons with a stooped build, long-limbe
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9157,6 +9257,7 @@ A mature anthropomorphic jackdaw of forty-six seasons with a wiry build, long-li
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9251,6 +9352,7 @@ An old anthropomorphic Badger Mother of seventy seasons with a gaunt build, of m
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9344,6 +9446,7 @@ A young anthropomorphic sable of eight seasons with a long-backed build, towerin
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9437,6 +9540,7 @@ An anthropomorphic haremaid of eighteen seasons with a compact and dense build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9531,6 +9635,7 @@ An old anthropomorphic Badger Mother of seventy seasons with a heavy-shouldered 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9615,6 +9720,7 @@ A young anthropomorphic toad of eight seasons, standing upright like a person, w
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9708,6 +9814,7 @@ A very young anthropomorphic hare leveret of six seasons with a long-backed buil
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -9802,6 +9909,7 @@ A mature anthropomorphic ferretmaid of forty seasons with a spare and knotted bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -9897,6 +10005,7 @@ An anthropomorphic Badger Mother of thirty seasons with a rangy build, short, we
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -9991,6 +10100,7 @@ An old anthropomorphic haremaid of ninety seasons with a lean build, very small,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -10062,6 +10172,7 @@ An anthropomorphic owl of eighteen seasons with a river-lean build, very small, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10156,6 +10267,7 @@ An anthropomorphic volemaid of twenty-eight seasons with a spare and knotted bui
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10250,6 +10362,7 @@ A young anthropomorphic Badger Mother of twelve seasons with a sturdy build, tal
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10343,6 +10456,7 @@ A young anthropomorphic mousemaid of ten seasons with a stooped build, very smal
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10437,6 +10551,7 @@ An anthropomorphic ratmaid of eighteen seasons with a softening at the middle bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10530,6 +10645,7 @@ A very young anthropomorphic otter kit of six seasons with a deep-chested build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10624,6 +10740,7 @@ An anthropomorphic dormousemaid of eighteen seasons with a compact and dense bui
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10707,6 +10824,7 @@ A very young anthropomorphic sparra female of four seasons, standing upright lik
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10800,6 +10918,7 @@ A mature anthropomorphic vole of fifty seasons with a broad build, tall, battle-
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10892,6 +11011,7 @@ An old anthropomorphic ratmaid of ninety seasons with a compact and dense build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -10985,6 +11105,7 @@ A young anthropomorphic searat of twelve seasons with a broad build, very small,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -11067,6 +11188,7 @@ A young anthropomorphic stoatmaid of sixteen seasons with a wiry build, small, s
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -11149,6 +11271,7 @@ An anthropomorphic sparra female of twenty-four seasons, standing upright like a
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -11242,6 +11365,7 @@ An anthropomorphic ottermaid of twenty seasons with a barrel-chested build, towe
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11326,6 +11450,7 @@ An anthropomorphic frog of twenty-eight seasons, standing upright like a person,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11419,6 +11544,7 @@ An anthropomorphic molewife of twenty-eight seasons with a compact and dense bui
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11513,6 +11639,7 @@ A young anthropomorphic ottermaid of sixteen seasons with a rangy build, middlin
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11597,6 +11724,7 @@ A young anthropomorphic raven of eight seasons, standing upright like a person, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11691,6 +11819,7 @@ A young anthropomorphic squirrelmaid of twelve seasons with a spare and knotted 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11774,6 +11903,7 @@ An anthropomorphic crow of twenty-four seasons, standing upright like a person, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11867,6 +11997,7 @@ A mature anthropomorphic ratmaid of forty seasons with a solid build, small, har
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -11963,6 +12094,7 @@ An old anthropomorphic bat of seventy seasons with a broad build, of middling he
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12058,6 +12190,7 @@ An anthropomorphic mink of twenty-eight seasons with a hollow-chested build, sma
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12151,6 +12284,7 @@ A young anthropomorphic squirrelmaid of ten seasons with a slight build, towerin
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -12245,6 +12379,7 @@ An anthropomorphic mink of twenty-four seasons with a powerfully built build, mi
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -12338,6 +12473,7 @@ A young anthropomorphic ratmaid of twelve seasons with a spare and knotted build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -12431,6 +12567,7 @@ A young anthropomorphic mousemaid of ten seasons with a barrel-chested build, lo
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12525,6 +12662,7 @@ A young anthropomorphic haremaid of twelve seasons with a spare and knotted buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12619,6 +12757,7 @@ An anthropomorphic ottermaid of eighteen seasons with a round and comfortable bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12703,6 +12842,7 @@ An anthropomorphic kestrel of twenty seasons, standing upright like a person, wi
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12796,6 +12936,7 @@ A mature anthropomorphic rabbitmaid of forty-six seasons with a gaunt build, tal
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12888,6 +13029,7 @@ A young anthropomorphic haremaid of twelve seasons with a spare and knotted buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -12981,6 +13123,7 @@ A young anthropomorphic squirrelmaid of fourteen seasons with a broad build, of 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13074,6 +13217,7 @@ An old anthropomorphic ferretmaid of ninety seasons with a broad build, very sma
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13158,6 +13302,7 @@ An anthropomorphic falcon of twenty-four seasons, standing upright like a person
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13239,6 +13384,7 @@ An anthropomorphic searat of twenty-four seasons with a hollow-chested build, ta
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13333,6 +13479,7 @@ A mature anthropomorphic vixen of thirty-four seasons with a heavy-shouldered bu
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -13416,6 +13563,7 @@ An anthropomorphic crow of thirty seasons, standing upright like a person, with 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -13510,6 +13658,7 @@ A mature anthropomorphic Badger Mother of fifty seasons with a wiry build, very 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -13603,6 +13752,7 @@ A mature anthropomorphic squirrelmaid of fifty seasons with a hollow-chested bui
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13698,6 +13848,7 @@ An anthropomorphic hogmaid of thirty seasons with a powerfully built build, long
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13792,6 +13943,7 @@ A mature anthropomorphic hogmaid of fifty seasons with a softening at the middle
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13885,6 +14037,7 @@ An anthropomorphic ratmaid of twenty seasons with a powerfully built build, smal
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -13978,6 +14131,7 @@ A mature anthropomorphic squirrelmaid of forty-six seasons with a solid build, t
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14071,6 +14225,7 @@ An anthropomorphic squirrelmaid of twenty seasons with a broad build, long-limbe
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14165,6 +14320,7 @@ A mature anthropomorphic shrewmaid of fifty seasons with a stooped build, short,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14257,6 +14413,7 @@ An anthropomorphic stoatmaid of twenty-four seasons with a powerfully built buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14350,6 +14507,7 @@ An anthropomorphic searat of eighteen seasons with a sturdy build, tall, fit, an
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14443,6 +14601,7 @@ An anthropomorphic squirrel of twenty-four seasons with a thickset build, short,
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14536,6 +14695,7 @@ An anthropomorphic squirrelmaid of thirty seasons with a compact and dense build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -14630,6 +14790,7 @@ A young anthropomorphic marten of fourteen seasons with a whip-thin build, middl
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -14714,6 +14875,7 @@ An anthropomorphic shrike of eighteen seasons, standing upright like a person, w
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -14797,6 +14959,7 @@ A very young anthropomorphic owl of two seasons with a solid build, very small, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14891,6 +15054,7 @@ An anthropomorphic squirrelmaid of thirty seasons with a spare and knotted build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -14984,6 +15148,7 @@ A mature anthropomorphic molewife of fifty seasons with a slight build, long-lim
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15078,6 +15243,7 @@ A young anthropomorphic squirrelmaid of sixteen seasons with a sturdy build, ver
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15171,6 +15337,7 @@ An old anthropomorphic weaselmaid of ninety seasons with a hollow-chested build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15265,6 +15432,7 @@ An old anthropomorphic dormousemaid of sixty seasons with a hollow-chested build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15358,6 +15526,7 @@ An anthropomorphic stoatmaid of eighteen seasons with a compact and dense build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15451,6 +15620,7 @@ An anthropomorphic haremaid of twenty-eight seasons with a whip-thin build, of m
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15544,6 +15714,7 @@ A young anthropomorphic mouse of sixteen seasons with a softening at the middle 
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15637,6 +15808,7 @@ An old anthropomorphic hare of sixty seasons with a gaunt build, tall, road-worn
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -15730,6 +15902,7 @@ An anthropomorphic squirrelmaid of twenty-four seasons with a slight build, smal
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -15825,6 +15998,7 @@ A young anthropomorphic Badger Mother of fourteen seasons with a sturdy build, s
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -15919,6 +16093,7 @@ An anthropomorphic volemaid of eighteen seasons with a long-backed build, tall, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -16012,6 +16187,7 @@ A mature anthropomorphic wildcat queen of forty-six seasons with a sturdy build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16095,6 +16271,7 @@ A young anthropomorphic pike of sixteen seasons, standing upright like a person,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16188,6 +16365,7 @@ An anthropomorphic haremaid of thirty seasons with a powerfully built build, ver
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16281,6 +16459,7 @@ An anthropomorphic searat of twenty-eight seasons with a heavy-shouldered build,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16374,6 +16553,7 @@ A young anthropomorphic searat of fourteen seasons with a lean build, short, win
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16455,6 +16635,7 @@ An anthropomorphic haremaid of twenty-four seasons with a compact and dense buil
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16549,6 +16730,7 @@ An anthropomorphic Badger Mother of eighteen seasons with a long-backed build, o
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16641,6 +16823,7 @@ A young anthropomorphic ferretmaid of sixteen seasons with a rangy build, small,
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16735,6 +16918,7 @@ A very young anthropomorphic badger cub of six seasons with a lean build, very s
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16829,6 +17013,7 @@ A very young anthropomorphic otter kit of three seasons with a whip-thin build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -16922,6 +17107,7 @@ A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built b
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -17017,6 +17203,7 @@ An anthropomorphic ottermaid of eighteen seasons with a long-backed build, of mi
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }
@@ -17110,6 +17297,7 @@ A mature anthropomorphic sable of forty seasons with a powerfully built build, m
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Any"
   }
 }
@@ -17203,6 +17391,7 @@ An old anthropomorphic searat of seventy seasons with a stooped build, long-limb
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17296,6 +17485,7 @@ An anthropomorphic searat of twenty-eight seasons with a stooped build, middling
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17390,6 +17580,7 @@ An anthropomorphic marten of eighteen seasons with a solid build, very small, so
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17483,6 +17674,7 @@ A young anthropomorphic haremaid of fourteen seasons with a long-backed build, t
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17576,6 +17768,7 @@ A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built b
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17669,6 +17862,7 @@ An anthropomorphic ottermaid of twenty-eight seasons with a deep-chested build, 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17762,6 +17956,7 @@ An anthropomorphic stoatmaid of thirty seasons with a heavy-shouldered build, of
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17855,6 +18050,7 @@ An anthropomorphic ottermaid of thirty seasons with a sturdy build, short, winte
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -17948,6 +18144,7 @@ An anthropomorphic mole of twenty-four seasons with a heavy-shouldered build, mi
     "form": "Anthropomorphic",
     "gender": "Male",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -18042,6 +18239,7 @@ A young anthropomorphic ratmaid of fourteen seasons with a gaunt build, long-lim
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Match gender"
   }
 }
@@ -18134,6 +18332,7 @@ An anthropomorphic beaverwife of twenty-four seasons with a hollow-chested build
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Feminine"
   }
 }
@@ -18229,6 +18428,7 @@ A young anthropomorphic rabbitmaid of fourteen seasons with a compact and dense 
     "form": "Anthropomorphic",
     "gender": "Female",
     "pelt_color_scope": "Natural only",
+    "render_layout": "Single image",
     "wardrobe": "Masculine"
   }
 }

@@ -52,6 +52,7 @@ from .redwall_pools import (
     MARKINGS, MEDALLIONS, MOODS, MUZZLES, PAWS_CLAWS, PAWWEAR, PELT_COLORS,
     PELT_CONDITIONS, PELT_PATTERNS, PIERCINGS, POSE_FAMILIES, POSES, POSTURES,
     ROLES,
+    RENDER_LAYOUTS,
     SCAR_PLACEMENTS, SEASONS, SEASONS_BY_LIFE_STAGE, SHIELDS, SHOT_TYPES,
     SURCOATS, BACK_CARRIED, BADGES, PAWWRAPS,
     SIDEARMS, STATURES, STUDIO_BACKDROPS, TAIL_RINGS, TAILS, TEETH,
@@ -284,6 +285,14 @@ _FIELDS: list[tuple[str, dict]] = [
     ("pawwraps", _f("Garb", PAWWRAPS, optional=True)),
     ("back_carried", _f("Arms & Gear", BACK_CARRIED, optional=True)),
     ("badge", _f("Adornment", BADGES, optional=True)),
+
+    # -- Output layout (1.1.0) ----------------------------------------------
+    # APPENDED, like everything since 1.0.0: ComfyUI stores widgets_values
+    # positionally. It is a control, so it would read better at the top of the
+    # node beside the other seven -- but moving it there would shift every
+    # widget after it in every saved workflow, which is exactly the breakage
+    # the 1.0.0 reset was allowed to cause once and not again.
+    ("render_layout", _f("Setting & Shot", RENDER_LAYOUTS, control=True)),
 ]
 
 FIELD_DEFINITIONS: "OrderedDict[str, dict]" = OrderedDict(_FIELDS)

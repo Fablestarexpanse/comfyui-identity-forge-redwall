@@ -27,6 +27,11 @@ const GROUP_ORDER = [
 const CONTROL_WIDGET_NAMES = [
   "seed", "control_after_generate", "gender", "wardrobe", "size_scale",
   "pelt_color_scope", "accessory_density", "location_setting", "set_all_fields",
+  // render_layout (1.1.0) is declared up here with the other controls, but its
+  // FIELD_DEFINITIONS entry is appended at the END of _FIELDS -- the
+  // append-only widgets_values rule. It is a control either way, so it is
+  // never given a group header.
+  "render_layout",
 ];
 
 test("registered as identity_forge.ui", () => {

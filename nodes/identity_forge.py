@@ -364,6 +364,33 @@ _BALD_SCALP_FIELDS: tuple[str, ...] = (
 _CONCEALED_SHELL_SKIN_FIELDS: frozenset[str] = frozenset(
     {"pelt_color", "pelt_pattern", "markings"})
 
+#: The layout control's two values. ``_TURNAROUND`` is the one that changes
+#: anything; "Single image" is the pre-1.1.0 behaviour and the default.
+_LAYOUT_SINGLE = "Single image"
+_TURNAROUND = "Turnaround sheet"
+
+#: Setting & Shot fields a turnaround sheet displaces. Each describes ONE
+#: photograph -- a location, a body pose, a camera angle, a time of year -- and
+#: a five-panel sheet contradicts all of them. `expression` is deliberately NOT
+#: here: the sheet has a face panel and that is where it lands.
+_SHEET_SUPPRESSED: frozenset[str] = frozenset({
+    "location", "lighting", "season", "shot_type", "composition", "mood",
+    "pose",
+})
+
+#: The sheet instruction itself. Stated plainly and stated EARLY -- the age A/B
+#: run during the pivot showed this model ignores a structural fact buried late
+#: and obeys the same fact given as its own clause up front. The five views are
+#: enumerated rather than summarised as "turnaround", which alone produced
+#: three-quarter duplicates instead of orthographic views.
+_TURNAROUND_PROSE = (
+    "This is a character turnaround reference sheet of one single beast, "
+    "five separate views laid out side by side against a plain flat backdrop, "
+    "evenly lit with no cast shadows: a full-body front view, a full-body "
+    "view from the left side, a full-body view from the right side, a "
+    "full-body view from behind, and a head-and-shoulders portrait. Every "
+    "view is the same beast wearing the same garb and carrying the same gear"
+)
 #: Control fields: read from their toggle, never randomized, never described.
 _CONTROL_FIELDS: frozenset[str] = frozenset(
     name for name, meta in FIELD_DEFINITIONS.items() if meta.get("control")
@@ -380,8 +407,8 @@ _GROUP_ORDER: tuple[str, ...] = (
 #: Sentence blocks, in the order ``_format_prose`` builds them. A prose plan is
 #: a permutation of these; the keys are what ``emit`` tags each sentence with.
 _PROSE_BLOCKS: tuple[str, ...] = (
-    "lead", "pelt", "anatomy", "tail", "marks", "mask", "garb", "adornment",
-    "arms", "manner", "scene",
+    "lead", "layout", "pelt", "anatomy", "tail", "marks", "mask", "garb",
+    "adornment", "arms", "manner", "scene",
 )
 
 #: The orderings a beast can be described in, and how often each is drawn.
@@ -393,20 +420,20 @@ _PROSE_BLOCKS: tuple[str, ...] = (
 #: a different block into the positions a t2i model reads hardest.
 _PROSE_PLANS: dict[str, tuple[str, ...]] = {
     # The original: anatomy outward, then what is worn, then what is carried.
-    "portrait": ("lead", "pelt", "anatomy", "tail", "marks", "mask", "garb",
+    "portrait": ("lead", "layout", "pelt", "anatomy", "tail", "marks", "mask", "garb",
                  "adornment", "arms", "manner", "scene"),
     # Arms up front. For a warrior this is the difference between a beast
     # holding an axe and a beast who happens to own one.
-    "armed": ("lead", "arms", "mask", "garb", "pelt", "anatomy", "tail",
+    "armed": ("lead", "layout", "arms", "mask", "garb", "pelt", "anatomy", "tail",
               "marks", "adornment", "manner", "scene"),
     # Costume up front, anatomy after. Reads like a character sheet.
-    "costume": ("lead", "mask", "garb", "adornment", "arms", "pelt", "anatomy",
+    "costume": ("lead", "layout", "mask", "garb", "adornment", "arms", "pelt", "anatomy",
                 "tail", "marks", "manner", "scene"),
     # Face up front, and the scars with it. Closest thing to a portrait crop.
-    "face": ("lead", "anatomy", "marks", "pelt", "tail", "mask", "garb",
+    "face": ("lead", "layout", "anatomy", "marks", "pelt", "tail", "mask", "garb",
              "adornment", "arms", "manner", "scene"),
     # Manner early -- temperament and dialect before any of the hardware.
-    "bearing": ("lead", "manner", "pelt", "anatomy", "tail", "marks", "mask",
+    "bearing": ("lead", "layout", "manner", "pelt", "anatomy", "tail", "marks", "mask",
                 "garb", "adornment", "arms", "scene"),
 }
 
@@ -430,6 +457,10 @@ def _check_prose_plans() -> None:
             raise AssertionError(
                 f"prose plan {name!r} is not a permutation of _PROSE_BLOCKS "
                 f"(offending keys: {missing})")
+        if "layout" in order and order[1] != "layout":
+            raise AssertionError(
+                f"prose plan {name!r} must place the layout block second -- a "
+                f"turnaround instruction buried late is ignored by the model")
         if order[0] != "lead":
             raise AssertionError(
                 f"prose plan {name!r} must lead with the lead sentence -- it "
@@ -2126,6 +2157,7 @@ def _format_prose(
     resolved: dict[str, str], gender: str, cosplay_label: str | None = None,
     species: dict | None = None, hands_visible: bool = True,
     mask_text: str | None = None, plan: str = "portrait",
+    render_layout: str = _LAYOUT_SINGLE,
 ) -> str:
     """Build a natural-language description of a beast from resolved fields.
 
@@ -2159,8 +2191,18 @@ def _format_prose(
     carries = "carry" if gender == "Any" else "carries"
     speaks = "speak" if gender == "Any" else "speaks"
 
+    sheet = render_layout == _TURNAROUND
+
     def g(field: str) -> str:
-        """Value for ``field`` or '' when absent."""
+        """Value for ``field`` or '' when absent.
+
+        On a turnaround sheet the displaced Setting & Shot fields read as
+        absent here rather than being stripped from ``resolved``: the JSON
+        still records what was rolled, so a vault recall of a sheet character
+        rendered as a single image gets its location and pose back.
+        """
+        if sheet and field in _SHEET_SUPPRESSED:
+            return ""
         v = r.get(field, "")
         return "" if _is_absent(v) else v
 
@@ -2225,6 +2267,8 @@ def _format_prose(
     if g("posture"):
         core.append(g("posture"))
     emit("lead", lead + (" with " + _join(core) if core else ""))
+    if sheet:
+        emit("layout", _TURNAROUND_PROSE)
 
     # --- 4. Pelt --------------------------------------------------------
     # The species anatomy already carries an integument phrase, so when a
@@ -2591,6 +2635,7 @@ def _format_json(
     covers_face: bool = False, covers_body: bool = False, covers_hair: bool = False,
     mask_text: str | None = None, size_scale: str = "",
     omitted: "list[str] | None" = None,
+    render_layout: str = _LAYOUT_SINGLE,
 ) -> str:
     """Build a JSON document: ``_meta`` plus fields nested by group.
 
@@ -2633,6 +2678,7 @@ def _format_json(
                 meta[key] = species[key]
     meta["gender"] = gender
     meta["pelt_color_scope"] = pelt_color_scope
+    meta["render_layout"] = render_layout
     meta["wardrobe"] = wardrobe
     # Only emitted when actually in play, so an ordinary character's document is
     # byte-identical to previous releases.
@@ -2733,6 +2779,7 @@ def generate_character(
     # widgets_values shift fixed twice already this release: positional interfaces
     # tolerate appends and nothing else.
     mask_text: str | None = None,
+    render_layout: str = _LAYOUT_SINGLE,
 ) -> tuple[str, str]:
     """Engine entry point. Returns ``(prose, json_output)``.
 
@@ -3146,7 +3193,7 @@ def generate_character(
         plan_names, [_PROSE_PLAN_WEIGHTS[n] for n in plan_names])[0]
     prose = _format_prose(resolved, gender, cosplay_label, species,
                           hands_visible=not hands_covered, mask_text=mask_text,
-                          plan=plan)
+                          plan=plan, render_layout=render_layout)
     # Fields a preset or a widget deliberately locked ABSENT. They are stripped from
     # the group output (``group_fields`` drops "None"), so without recording them the
     # document cannot round-trip through the vault -- a recalled She-Hulk grew a
@@ -3161,6 +3208,7 @@ def generate_character(
         # which is the precedence _scale_class applies a few lines above.
         size_scale=(size_scale if size_scale != _SIZE_SCALE_AUTO else character_scale),
         omitted=omitted,
+        render_layout=render_layout,
     )
     return prose, json_output
 
@@ -3440,6 +3488,24 @@ if _COMFY_AVAILABLE:
                             "light. A locked location overrides this.",
                 ),
                 io.Combo.Input(
+                    "render_layout",
+                    options=[_LAYOUT_SINGLE, _TURNAROUND],
+                    default=_LAYOUT_SINGLE,
+                    tooltip="'Single image' is one picture of the beast. "
+                            "'Turnaround sheet' renders five views of the SAME "
+                            "beast in one frame -- full body from the front, "
+                            "left, right and behind, plus a head-and-shoulders "
+                            "portrait -- on a plain backdrop with even light.\n"
+                            "The sheet replaces location, lighting, pose, "
+                            "framing, composition, season and mood: each of "
+                            "those describes a single photograph and "
+                            "contradicts a reference sheet. They are still "
+                            "rolled and still recorded in prompt_json, so the "
+                            "same character re-rendered as a single image gets "
+                            "its scene back. Expression survives -- the face "
+                            "panel is where it lands.",
+                ),
+                io.Combo.Input(
                     "set_all_fields",
                     options=[_SET_ALL_OFF, _SET_ALL_NONE],
                     default=_SET_ALL_OFF,
@@ -3598,6 +3664,7 @@ if _COMFY_AVAILABLE:
                 kwargs.get("size_scale", _SIZE_SCALE_AUTO),
                 character_scale,
                 widget_locked=widget_locked,
+                render_layout=kwargs.get("render_layout", _LAYOUT_SINGLE),
                 mask_text=mask_text,
             )
             return io.NodeOutput(prose, json_output)

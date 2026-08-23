@@ -41,6 +41,9 @@ adornment, setting — was rolled and reconciled by the constraint engine.</sub>
 - **Described five different ways** — the sentence order is drawn from the seed, so two
   beasts never read from the same template. One leads with the weapon, one with the
   costume, one with the face.
+- **Single image or a turnaround sheet** — one control flips the output to a five-view
+  character reference sheet: full body from the front, both sides and behind, plus a
+  head-and-shoulders panel, all in one frame on a plain backdrop.
 - **Reproducible** — seed-driven, so a beast you liked comes back exactly.
 - **Yours to steer** — every field is roll it, lock it, or leave it out.
 - **Zero dependencies, fully offline** — no LLM, no API keys, no model downloads.
@@ -51,7 +54,7 @@ Built on the ComfyUI **V3 API** (`comfy_api.latest`). Category: `conditioning/ch
 
 ## What it generates
 
-Sixty-four fields across nine groups, every one of them Redwall:
+Sixty-five fields across nine groups, every one of them Redwall:
 
 | Group | What it covers |
 |---|---|
@@ -155,6 +158,13 @@ out). Two master buttons at the top of the node set every field at once.
   and daubed pelts a Marlfox or a Doomwyte masker turns up in.
 - `accessory_density` — how much adornment and gear a beast carries.
 - `location_setting` — indoor, outdoor, or a plain backdrop for a reference sheet.
+- `render_layout` — `Single image`, or `Turnaround sheet` for five views of the same
+  beast in one frame. The sheet replaces the location, lighting, pose, framing,
+  composition, season and mood: each of those describes a single photograph and
+  fights a reference sheet. They are still rolled and still recorded in `prompt_json`,
+  so the same character re-rendered as a single image gets its scene back.
+  **Set a wide canvas for it** — 1536x768 or 1344x768. The node does not control
+  image dimensions; that is your `EmptyLatentImage`.
 
 Full walkthrough in [docs/usage.md](docs/usage.md).
 

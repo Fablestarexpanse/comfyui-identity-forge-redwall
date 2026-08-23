@@ -116,7 +116,9 @@ class ControlFieldTests(unittest.TestCase):
 
     def test_the_expected_controls_exist(self) -> None:
         self.assertEqual(
-            _CONTROL_FIELDS, frozenset({"gender", "pelt_color_scope", "location_setting"}))
+            _CONTROL_FIELDS,
+            frozenset({"gender", "pelt_color_scope", "location_setting",
+                       "render_layout"}))
 
 
 # =========================================================================
@@ -824,6 +826,74 @@ class ProsePlanTests(unittest.TestCase):
         self.assertEqual(
             seen, set(names),
             f"plan(s) unreachable from any seed: {sorted(set(names) - seen)}")
+
+
+class RenderLayoutTests(unittest.TestCase):
+    """The 1.1.0 turnaround-sheet control.
+
+    Three properties, and the third is the one that is easy to get wrong: the
+    displaced Setting & Shot fields must still be RECORDED even though they are
+    not voiced, or a vault recall of a sheet character loses its location and
+    pose forever.
+    """
+
+    def test_single_image_is_the_default_and_says_nothing(self) -> None:
+        from nodes.identity_forge import _TURNAROUND_PROSE, generate_character
+        prose, _ = _quiet(generate_character, 4004, "Male", {})
+        self.assertNotIn(_TURNAROUND_PROSE[:40], prose)
+
+    def test_the_sheet_instruction_lands_second(self) -> None:
+        """Not last. A structural instruction buried late is ignored."""
+        from nodes.identity_forge import _TURNAROUND_PROSE, generate_character
+        for seed in (1000, 4004, 31337):
+            prose, _ = _quiet(generate_character, seed, "Male", {},
+                              render_layout="Turnaround sheet")
+            sentences = prose.split(". ")
+            self.assertIn(
+                _TURNAROUND_PROSE.split(",")[0].lstrip("This is "),
+                sentences[1],
+                f"seed {seed}: the sheet clause is not the second sentence")
+
+    def test_the_sheet_suppresses_every_single_photograph_field(self) -> None:
+        from nodes.identity_forge import _SHEET_SUPPRESSED, generate_character
+        marker = {
+            "location": "set in", "lighting": "under ", "season": "during ",
+            "shot_type": "the framing is", "composition": "composed with",
+            "mood": " mood",
+        }
+        for seed in range(12):
+            prose, _ = _quiet(generate_character, seed, "Female", {},
+                              render_layout="Turnaround sheet")
+            body = prose.split(". ", 2)[-1]      # past lead + sheet clause
+            for field, phrase in marker.items():
+                self.assertIn(field, _SHEET_SUPPRESSED)
+                self.assertNotIn(
+                    phrase, body,
+                    f"seed {seed}: {field} survived into a turnaround sheet")
+
+    def test_the_suppressed_fields_are_still_recorded(self) -> None:
+        """Suppressed in the PROSE, kept in the JSON -- so the same character
+        re-rendered as a single image gets its scene back."""
+        from nodes.identity_forge import _SHEET_SUPPRESSED, generate_character
+        _, sheet_json = _quiet(generate_character, 4004, "Male", {},
+                               render_layout="Turnaround sheet")
+        _, single_json = _quiet(generate_character, 4004, "Male", {})
+        sheet, single = _flat_document(sheet_json), _flat_document(single_json)
+        for field in sorted(_SHEET_SUPPRESSED):
+            if field in single:
+                self.assertEqual(
+                    sheet.get(field), single[field],
+                    f"{field} was dropped from the document, not just the prose")
+
+    def test_the_layout_does_not_disturb_a_field_draw(self) -> None:
+        """Same seed, same beast -- only the telling changes."""
+        from nodes.identity_forge import generate_character
+        a = _flat_document(_quiet(generate_character, 77, "Female", {})[1])
+        b = _flat_document(_quiet(generate_character, 77, "Female", {},
+                                  render_layout="Turnaround sheet")[1])
+        a.pop("render_layout", None)
+        b.pop("render_layout", None)
+        self.assertEqual(a, b)
 
 
 if __name__ == "__main__":

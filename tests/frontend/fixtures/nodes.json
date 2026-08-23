@@ -82,6 +82,15 @@
       ]
     },
     {
+      "name": "render_layout",
+      "default": "Single image",
+      "type": "combo",
+      "options": [
+        "Single image",
+        "Turnaround sheet"
+      ]
+    },
+    {
       "name": "set_all_fields",
       "default": "Off",
       "type": "combo",
