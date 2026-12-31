@@ -44,6 +44,9 @@ adornment, setting — was rolled and reconciled by the constraint engine.</sub>
 - **Single image or a turnaround sheet** — one control flips the output to a five-view
   character reference sheet: full body from the front, both sides and behind, plus a
   head-and-shoulders panel, all in one frame on a plain backdrop.
+- **Or one image per view** — the **Redwall Forge Turnaround** node takes a finished
+  beast (`prompt_json`) and emits a list of prompts, one per camera angle, so a single
+  queue renders two, four or six full-size views of the same beast with its scene kept.
 - **Reproducible** — seed-driven, so a beast you liked comes back exactly.
 - **Yours to steer** — every field is roll it, lock it, or leave it out.
 - **Zero dependencies, fully offline** — no LLM, no API keys, no model downloads.

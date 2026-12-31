@@ -3115,5 +3115,40 @@
         "Skip"
       ]
     }
+  ],
+  "IdentityForgeTurnaround": [
+    {
+      "name": "views",
+      "default": "Turnaround (6)",
+      "type": "combo",
+      "options": [
+        "Turnaround (6)",
+        "Turnaround (4)",
+        "Front + back (2)",
+        "Front + profile (2)"
+      ]
+    },
+    {
+      "name": "framing",
+      "default": "Full body",
+      "type": "combo",
+      "options": [
+        "Full body",
+        "Waist up",
+        "Chest up",
+        "Head and shoulders",
+        "Unspecified"
+      ]
+    },
+    {
+      "name": "pose",
+      "default": "standing squarely, paws at the sides",
+      "type": "combo",
+      "options": [
+        "standing squarely, paws at the sides",
+        "standing at ease",
+        "Keep the character's pose"
+      ]
+    }
   ]
 }

@@ -45,12 +45,13 @@ from nodes.identity_forge_archetype import IdentityForgeArchetype  # noqa: E402
 from nodes.identity_forge_cosplayer import IdentityForgeCosplayer  # noqa: E402
 from nodes.identity_forge_creature import IdentityForgeCreature  # noqa: E402
 from nodes.identity_forge_modifier import IdentityForgeModifier  # noqa: E402
+from nodes.identity_forge_turnaround import IdentityForgeTurnaround  # noqa: E402
 from nodes.identity_forge_vault_load import IdentityForgeVaultLoad  # noqa: E402
 from nodes.identity_forge_vault_save import IdentityForgeVaultSave  # noqa: E402
 
 _FIXTURE_PATH = ROOT / "tests" / "frontend" / "fixtures" / "nodes.json"
 
-# Order matches the seven node_id values used across nodes/*.py.
+# Order matches the node_id values used across nodes/*.py.
 _NODE_CLASSES = {
     "IdentityForge": IdentityForge,
     "IdentityForgeArchetype": IdentityForgeArchetype,
@@ -59,6 +60,7 @@ _NODE_CLASSES = {
     "IdentityForgeModifier": IdentityForgeModifier,
     "IdentityForgeVaultLoad": IdentityForgeVaultLoad,
     "IdentityForgeVaultSave": IdentityForgeVaultSave,
+    "IdentityForgeTurnaround": IdentityForgeTurnaround,
 }
 
 # ComfyUI's standard control_after_generate combo, auto-added by the real
