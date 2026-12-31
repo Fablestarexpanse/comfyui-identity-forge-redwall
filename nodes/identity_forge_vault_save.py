@@ -62,18 +62,30 @@ _META_FILE = "meta.json"
 _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
+#: Device names Windows refuses as a folder name, with or without an extension.
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{n}" for n in range(1, 10)} | {f"LPT{n}" for n in range(1, 10)})
+
+
 def sanitize_name(raw: str) -> str:
     """Return ``raw`` reduced to a safe single-segment folder name, or ``""``.
 
     Strips filesystem-illegal characters and path separators, collapses runs of
-    whitespace, trims trailing dots/spaces (Windows-hostile), and caps the length.
+    whitespace, trims trailing dots/spaces (Windows-hostile), caps the length, and
+    suffixes a Windows-reserved device name so it is still a creatable folder.
     Returns ``""`` when nothing usable remains, so callers can fall back.
     """
     name = _ILLEGAL.sub(" ", str(raw or ""))
     name = re.sub(r"\s+", " ", name).strip().strip(".").strip()
     if name in {"", ".", ".."}:
         return ""
-    return name[:120].strip()
+    # Re-strip after the cut: Windows drops a trailing dot from a folder name, so
+    # the saved folder and the returned name would otherwise differ.
+    name = name[:120].rstrip(". ")
+    if name.split(".", 1)[0].upper() in _WINDOWS_RESERVED_NAMES:
+        name += "_"
+    return name
 
 
 def _source_label(character_json: str) -> str:
@@ -85,12 +97,9 @@ def _source_label(character_json: str) -> str:
     return str(meta.get("cosplay_of") or meta.get("archetype") or "")
 
 
-#: Gender → a friendly noun for descriptive auto-names.
-_GENDER_NOUN = {"Female": "Woman", "Male": "Man"}
-
-#: Salient traits to fold into a descriptive name, in priority order.
-_DESCRIBE_TRAITS = (("age", "{}"), ("hair_color", "{} hair"),
-                    ("ethnicity", "{}"), ("eye_color", "{} eyes"))
+#: Salient traits that follow the "<pelt> <species>" lead of a descriptive
+#: name, in priority order.
+_DESCRIBE_TRAITS = ("role", "allegiance")
 
 #: Matches the sequential fallback names ("Character 7").
 _SEQUENTIAL = re.compile(r"^Character (\d+)$")
@@ -112,8 +121,8 @@ def _present(value: Any) -> bool:
 def describe_character(character_json: str) -> str:
     """Build a short readable name from a character's own traits, or ``""``.
 
-    e.g. ``"Woman, 25, auburn hair"``. Returns ``""`` when the document is too
-    sparse to say anything distinctive (fewer than two parts), so callers fall back.
+    e.g. ``"chestnut watervole, travelling bard"``. Returns ``""`` when the
+    document names no species, so callers fall back.
     """
     try:
         doc = json.loads(character_json)
@@ -121,17 +130,13 @@ def describe_character(character_json: str) -> str:
         return ""
     if not isinstance(doc, dict):
         return ""
-    meta = doc.get("_meta") if isinstance(doc.get("_meta"), dict) else {}
     flat = _flatten_fields(doc)
-
-    noun = _GENDER_NOUN.get((meta or {}).get("gender", ""), "")
-    traits = [fmt.format(flat[field]) for field, fmt in _DESCRIBE_TRAITS
-              if _present(flat.get(field))]
-    parts = ([noun] if noun else []) + traits
-    if not traits or len(parts) < 2:
+    if not _present(flat.get("species")):
         return ""
-    parts = parts[:3] if noun else parts[:2]  # keep it short
-    return sanitize_name(", ".join(parts))
+    lead = " ".join(flat[field] for field in ("pelt_color", "species")
+                    if _present(flat.get(field)))
+    traits = [flat[field] for field in _DESCRIBE_TRAITS if _present(flat.get(field))]
+    return sanitize_name(", ".join([lead] + traits[:1]))
 
 
 def _next_sequential(vault_root: Path | str) -> str:
@@ -200,17 +205,24 @@ def save_character(
     when non-empty. ``on_existing`` selects the collision policy: overwrite,
     keep-both (suffix), or skip.
     """
+    if not str(character_json or "").strip():
+        # A blank document (an unwired or failed upstream) must not replace a
+        # good save with "{}".
+        raise ValueError("Nothing to save: prompt_json is empty.")
     root = Path(vault_root)
-    target = _entry_dir(root, name)
+    final = _entry_dir(root, name)
 
-    if target.exists():
+    if final.exists():
         if on_existing == _SKIP:
-            return target.name
+            return final.name
         if on_existing == _KEEP_BOTH:
-            target = _unique_dir(root, name)
-        else:  # Overwrite — clear stale files (e.g. an old preview)
-            shutil.rmtree(target, ignore_errors=True)
-    target.mkdir(parents=True, exist_ok=True)
+            final = _unique_dir(root, name)
+    # Write the whole entry to a staging folder and swap it in at the end, so a
+    # failed write leaves an existing save intact. The staging name starts with
+    # a dot, which sanitize_name can never produce, so it cannot hit an entry.
+    target = final.with_name(f".{final.name}.saving")
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
 
     (target / _CHARACTER_FILE).write_text(character_json or "{}", encoding="utf-8")
     if prompt_text:
@@ -222,14 +234,17 @@ def save_character(
         thumb.save(target / _PREVIEW_FILE)
 
     meta = OrderedDict([
-        ("display_name", target.name),
+        ("display_name", final.name),
         ("created", _dt.datetime.now().isoformat(timespec="seconds")),
         ("source_label", _source_label(character_json)),
         ("schema_version", SCHEMA_VERSION),
         ("pack_version", pack_version),
     ])
     (target / _META_FILE).write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    return target.name
+    if final.exists():  # Overwrite: the old entry goes only once the new one is whole
+        shutil.rmtree(final)
+    target.rename(final)
+    return final.name
 
 
 if _COMFY_AVAILABLE:
@@ -313,12 +328,6 @@ if _COMFY_AVAILABLE:
 
             # A name you type wins and honours on_existing; otherwise auto-name and
             # always keep-both so an automatic name can never clobber a prior save.
-            custom = sanitize_name(kwargs.get("name", ""))
-            if custom:
-                name, on_existing = custom, kwargs.get("on_existing", _OVERWRITE)
-            else:
-                name, on_existing = auto_name(root, prompt_json), _KEEP_BOTH
-
             thumbnail = None
             image = kwargs.get("image")
             if image is not None:
@@ -328,6 +337,11 @@ if _COMFY_AVAILABLE:
                     print(f"[IdentityForgeVaultSave] Could not build thumbnail: {exc}")
 
             try:
+                custom = sanitize_name(kwargs.get("name", ""))
+                if custom:
+                    name, on_existing = custom, kwargs.get("on_existing", _OVERWRITE)
+                else:
+                    name, on_existing = auto_name(root, prompt_json), _KEEP_BOTH
                 saved_as = save_character(root, name, prompt_json,
                                           on_existing=on_existing, thumbnail=thumbnail)
                 print(f"[IdentityForgeVaultSave] Saved character '{saved_as}'.")

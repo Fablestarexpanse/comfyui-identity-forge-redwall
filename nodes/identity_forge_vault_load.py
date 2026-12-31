@@ -52,8 +52,13 @@ _NO_CHARACTERS = "(no characters saved)"
 
 
 def _is_entry(path: Path) -> bool:
-    """A folder is a character iff it holds a ``character.json``."""
-    return path.is_dir() and (path / _CHARACTER_FILE).is_file()
+    """A folder is a character iff it holds a ``character.json``.
+
+    Dot-folders are skipped: they are a save's staging folder or a rename's
+    hop, never an entry (``sanitize_name`` cannot produce a leading dot).
+    """
+    return (not path.name.startswith(".") and path.is_dir()
+            and (path / _CHARACTER_FILE).is_file())
 
 
 def list_character_names(vault_root: Path | str) -> list[str]:
@@ -79,12 +84,12 @@ def _entry_info(path: Path) -> dict[str, Any]:
         meta = json.loads((path / _META_FILE).read_text(encoding="utf-8"))
         source_label = str(meta.get("source_label", "") or "")
         created = str(meta.get("created", "") or "")
-    except (OSError, ValueError, TypeError):
-        pass
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass  # AttributeError: a meta.json that is valid JSON but not an object
     if not source_label:
         try:
             source_label = _source_label((path / _CHARACTER_FILE).read_text(encoding="utf-8"))
-        except OSError:
+        except (OSError, ValueError):
             pass
     return {
         "name": name,
@@ -143,7 +148,10 @@ def load_character(vault_root: Path | str, name: str) -> tuple[str, str]:
         return "{}", ""
     if not _is_entry(entry):
         return "{}", ""
-    character_json = (entry / _CHARACTER_FILE).read_text(encoding="utf-8")
+    try:
+        character_json = (entry / _CHARACTER_FILE).read_text(encoding="utf-8")
+    except (OSError, ValueError):  # ValueError covers a non-UTF-8 file
+        return "{}", ""
     if _is_pre_pivot(character_json):
         # Refuse rather than half-load. A pre-1.0.0 entry describes a human --
         # ethnicity, skin tone, hair -- and none of those are fields any more.
@@ -162,6 +170,15 @@ def load_character(vault_root: Path | str, name: str) -> tuple[str, str]:
     return character_json, prompt_text
 
 
+def _character_fingerprint(vault_root: Path | str, name: str) -> Any:
+    """``(mtime_ns, size)`` of ``name``'s character.json, or ``None`` if absent."""
+    try:
+        stat = (_entry_dir(Path(vault_root), name) / _CHARACTER_FILE).stat()
+    except (OSError, ValueError):
+        return None
+    return (stat.st_mtime_ns, stat.st_size)
+
+
 def delete_characters(vault_root: Path | str, names: list[str]) -> list[str]:
     """Delete the named entries (ignoring unknown ones); return the survivors."""
     import shutil
@@ -172,7 +189,7 @@ def delete_characters(vault_root: Path | str, names: list[str]) -> list[str]:
             entry = _entry_dir(root, name)
         except ValueError:
             continue
-        if entry.is_dir():
+        if _is_entry(entry):  # never a folder that is not a saved character
             shutil.rmtree(entry, ignore_errors=True)
     return list_character_names(root)
 
@@ -190,9 +207,18 @@ def rename_character(vault_root: Path | str, old: str, new: str) -> str:
     if not sanitize_name(new):
         raise ValueError(f"Unusable new name: {new!r}.")
     dst = _entry_dir(root, new)
-    if dst.exists() and dst != src:
+    wanted = sanitize_name(new)
+    if dst == src and src.name != wanted:
+        # A case-only rename ("bob" -> "Bob") on a case-insensitive filesystem
+        # resolves to the same folder, so go via a temporary name.
+        dst = src.with_name(wanted)
+        hop = src.with_name(f".{src.name}.renaming")
+        src.rename(hop)
+        hop.rename(dst)
+    elif dst.exists() and dst != src:
         raise ValueError(f"A character named {dst.name!r} already exists.")
-    src.rename(dst)
+    else:
+        src.rename(dst)
     # Keep the sidecar's display_name in step with the folder.
     meta_path = dst / _META_FILE
     try:
@@ -248,6 +274,22 @@ if _COMFY_AVAILABLE:
                 ],
                 outputs=[io.String.Output(display_name="character_json")],
             )
+
+        @classmethod
+        def validate_inputs(cls, character: Any = None) -> bool:
+            # The vault is per-machine, so a workflow can name an entry that was
+            # deleted, renamed or never saved here, or still hold "(no characters
+            # saved)" after the first save. ComfyUI's combo check would reject
+            # those before execute() could pass the upstream through; naming the
+            # input here skips that check.
+            return True
+
+        @classmethod
+        def fingerprint_inputs(cls, **kwargs: Any) -> Any:
+            # Fold the selected entry's mtime and size into the cache key, so
+            # overwriting a save under the same name is not served from cache.
+            name = kwargs.get("character", _NO_CHARACTERS)
+            return (name, _character_fingerprint(_vault_root(), name))
 
         @classmethod
         def execute(cls, **kwargs: Any) -> "io.NodeOutput":
