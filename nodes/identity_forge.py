@@ -447,6 +447,11 @@ _PROSE_PLAN_WEIGHTS: dict[str, float] = {
 #: as order and the snapshot would stop being reviewable.
 _PLAN_STREAM = 0x504C414E
 
+#: Same idea for the pelt re-draw after the solver changes the species (see
+#: generate_character): its own stream, so the re-draw moves the pelt and
+#: nothing else.
+_PELT_STREAM = 0x50454C54
+
 
 def _check_prose_plans() -> None:
     """Fail at import if a plan breaks one of the three invariants."""
@@ -2952,6 +2957,7 @@ def generate_character(
         covers_face=covers_face, covers_body=covers_body, covers_hair=covers_hair,
         scale_class=scale_class,
     )
+    drawn_species = resolved.get("species")
 
     # Wardrobe presentation gates the masculine-default trims: a man reads Masculine
     # under "Match gender", but a Feminine/"Any" wardrobe keeps feminine-coded
@@ -2962,6 +2968,23 @@ def generate_character(
     )
     for message in warnings:
         print(message)
+
+    # The pelt was drawn leaning to the species the randomizer picked. When the
+    # solver re-picks the species to satisfy a rule, that lean points at the
+    # wrong beast -- measured, the pelt matched the final species 14% of the
+    # time after a re-pick against 82% otherwise. Draw it again for the species
+    # the beast ended up as. No rule reads pelt_color, so this cannot unsettle
+    # the solver's result.
+    if (resolved.get("species") != drawn_species
+            and "pelt_color" not in locked_clean
+            and not _is_absent(resolved.get("pelt_color"))):
+        pelt_rng = random.Random(seed ^ _PELT_STREAM)
+        pelt_def = FIELD_DEFINITIONS["pelt_color"]
+        pelt_pool = _bias_pelt_color(
+            _build_option_pool("pelt_color", pelt_def, gender, resolved),
+            resolved.get("species"), pelt_rng)
+        if pelt_pool:
+            resolved["pelt_color"] = _weighted_choice(pelt_def, pelt_pool, gender, pelt_rng)
 
     # A costume override (outfit_description supplied by an archetype/cosplayer)
     # is already a complete outfit, so the separately-randomized garment fields

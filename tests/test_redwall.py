@@ -172,6 +172,35 @@ class SpeciesCoherenceTests(unittest.TestCase):
         self.assertGreater(hits / runs, 0.5,
                            f"only {hits}/{runs} beasts wore their own palette")
 
+    def test_the_pelt_follows_a_species_the_solver_re_picked(self) -> None:
+        # The pelt is drawn for the species the randomizer picked. When a rule
+        # makes the solver change that species, the pelt has to be drawn again,
+        # or a re-picked beast wears the wrong beast's coat (14% in-palette
+        # before the fix, against 82% for a beast whose species was kept).
+        from unittest import mock
+        import nodes.identity_forge as engine
+
+        drawn: dict[str, str] = {}
+        solve = engine._apply_constraints
+
+        def spy(resolved, *args, **kwargs):
+            drawn["species"] = resolved.get("species")
+            return solve(resolved, *args, **kwargs)
+
+        hits = runs = 0
+        with mock.patch.object(engine, "_apply_constraints", spy):
+            for seed in range(600):
+                _, r = _roll(seed, "Random")
+                if r["species"] == drawn["species"]:
+                    continue
+                palette = SPECIES[r["species"]].get("palette_pool") or [
+                    SPECIES[r["species"]]["palette"]]
+                runs += 1
+                hits += r.get("pelt_color") in set(palette)
+        self.assertGreater(runs, 30, "too few re-picks to judge")
+        self.assertGreater(hits / runs, 0.6,
+                           f"only {hits}/{runs} re-picked beasts wore their own palette")
+
     def test_tails_and_paws_suit_the_species(self) -> None:
         for seed in SWEEP:
             _, r = _roll(seed, "Female")
