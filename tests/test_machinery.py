@@ -277,6 +277,31 @@ class PresetMergeTests(unittest.TestCase):
         self.assertNotIn("size_scale", json.loads(merged)["_meta"])
         self.assertNotIn("stature", _flat_document(merged))
 
+    def test_a_downstream_creature_of_another_species_drops_only_the_size(self) -> None:
+        from nodes.identity_forge_creature import build_creature_json
+        name = next(n for n, e in COSPLAYERS.items()
+                    if e.get("size_scale") and e.get("mask"))
+        up = build_cosplayer_json(name, 0, "Full character")
+        species = _flat_document(up)["species"]
+        other = "shrew" if species != "shrew" else "otter"
+        merged = merge_preset_documents(up, build_creature_json(other, 0))
+        meta = json.loads(merged)["_meta"]
+        self.assertNotIn("size_scale", meta)
+        self.assertNotIn("stature", _flat_document(merged))
+        self.assertIn("mask", meta, "the mask is worn, not part of the body")
+        # The same species keeps its size: nothing about the body changed scale.
+        same = json.loads(merge_preset_documents(up, build_creature_json(species, 0)))
+        self.assertIn("size_scale", same["_meta"])
+
+    def test_a_downstream_feral_creature_drops_the_whole_costume(self) -> None:
+        from nodes.identity_forge_creature import build_creature_json
+        up = build_cosplayer_json("Cluny the Scourge", 0, "Full character")
+        self.assertIn("mask", json.loads(up)["_meta"])
+        down = build_creature_json("otter", 0, form="Feral / full creature")
+        meta = json.loads(merge_preset_documents(up, down))["_meta"]
+        for key in ("mask", "size_scale", "covers_face"):
+            self.assertNotIn(key, meta)
+
     def test_a_modifier_downstream_preserves_the_costume_meta(self) -> None:
         # A Modifier supplies no costume, so it must not invalidate one.
         up = build_cosplayer_json("Cluny the Scourge", 0, "Full character")

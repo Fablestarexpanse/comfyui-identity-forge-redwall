@@ -2583,12 +2583,30 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
 
     # The downstream document supplies its own costume, so the upstream's
     # costume-derived flags no longer describe anything that is being worn.
+    #
+    # A downstream Creature document replaces the body rather than the costume:
+    # * Feral suppresses the Garb group outright, so nothing of the upstream
+    #   costume is worn and every costume key goes (upstream's rule, cf340a5).
+    # * An upright creature of a DIFFERENT species keeps the costume and any
+    #   mask -- a harlequin mask sits as well on an otter as on a fox -- but
+    #   not the size tier, which described the body that was just replaced.
+    #   A canon Badger Lord's "giant" must not land on a wired shrew.
     dropped_scale = False
-    if "outfit_description" in own_fields:
-        for key in _COSTUME_META_KEYS:
-            if key not in own_meta and key in meta:
-                del meta[key]
-                dropped_scale = dropped_scale or key == "size_scale"
+    own_species = own_meta.get("creature_of")
+    upstream_species = next(
+        (section["species"] for section in upstream.values()
+         if isinstance(section, dict) and isinstance(section.get("species"), str)),
+        None)
+    if "outfit_description" in own_fields or own_meta.get("form") == _FORM_FERAL:
+        stale_keys: tuple[str, ...] = _COSTUME_META_KEYS
+    elif own_species and own_species != upstream_species:
+        stale_keys = ("size_scale",)
+    else:
+        stale_keys = ()
+    for key in stale_keys:
+        if key not in own_meta and key in meta:
+            del meta[key]
+            dropped_scale = dropped_scale or key == "size_scale"
 
     # A ``size_scale`` entry always ships with an authored ``scale_prose`` locked into
     # ``stature`` (validator-enforced), so dropping the tier has to drop that phrase
