@@ -75,7 +75,7 @@ def _options(field: str) -> "list[str]":
 
 def _slug(text: str) -> str:
     """A short, filename-safe label from a pool value."""
-    words = re.findall(r"[a-z0-9]+", text.lower())
+    words = re.findall(r"[a-z0-9]+", text.lower().replace("'", ""))
     words = [w for w in words if w not in {"the", "a", "an", "of", "in", "at", "with"}]
     return "-".join(words[:4]) or "view"
 

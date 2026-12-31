@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-redwall-forge"
-version = "1.3.0"
+version = "1.4.0"
 description = "A woodland-beast character creator for ComfyUI, set in the world of Redwall. Build a coherent beast from dropdowns - species, seasons of age, pelt, allegiance, garb, weapon and dialect - with a constraint engine that keeps every trait sensible (no mouse swinging a badger's battleaxe, no vermin wearing an Abbey habit) and a seed that makes any result reproducible. Optional preset nodes layer on Redwall roles, a species/hybrid form with slot-by-slot anatomy, per-element style modifiers, and a canon layer whose named beasts each ship a hand-written, book-checked visual description. Plus a save/load character vault and dual prose/JSON output."
 license = { text = "MIT" }
 readme = "README.md"

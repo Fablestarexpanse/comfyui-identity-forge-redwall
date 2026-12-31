@@ -1,4 +1,5 @@
 import { app } from "../../scripts/app.js";
+import { openPicker } from "./identity_forge_picker.js";
 
 /*
  * IdentityForgeCosplayer frontend extension -- the franchise filter.
@@ -249,6 +250,7 @@ const COSPLAYER_FRANCHISES = {
 // <<< GENERATED DATA <<<
 
 const FILTER_WIDGET = "franchise_filter";
+const PICKER_WIDGET = "Browse canon beasts…";
 const CHARACTER_WIDGET = "character";
 const ANY = "Any";
 
@@ -332,6 +334,17 @@ function setupCosplayer(node) {
     node.widgets.splice(current, 1);
     node.widgets.splice(node.widgets.indexOf(character) + 1, 0, filter);
   }
+
+  // The picker button goes LAST and stays last. `serialize()` writes one value per
+  // entry in `node.widgets` (see WIDGETS_ADDED_BY_RELEASE below), so a widget
+  // anywhere else would shift every value saved after it.
+  node.addWidget("button", PICKER_WIDGET, null, () => {
+    try {
+      openPicker(node);
+    } catch (err) {
+      console.error("[IdentityForgeCosplayer] picker failed to open", err);
+    }
+  }, { serialize: false });
 }
 
 /**
@@ -352,6 +365,7 @@ function setupCosplayer(node) {
  * here, a Python-appended input there).
  */
 const WIDGETS_ADDED_BY_RELEASE = [
+  [PICKER_WIDGET], // 1.4.0 (this fork)
   [FILTER_WIDGET], // 0.89.0
 ];
 
@@ -377,7 +391,9 @@ function padLegacyCosplayerValues(node, values) {
     // Ascending: each splice shifts what follows, so low-to-high keeps later
     // indices correct as we go.
     for (const slot of slots) {
-      padded.splice(slot, 0, node.widgets[slot]?.value ?? ANY);
+      // A button holds null, and null is what it saves; only a combo falls back.
+      const widget = node.widgets[slot];
+      padded.splice(slot, 0, widget?.type === "button" ? null : widget?.value ?? ANY);
     }
     if (padded.length === total) break;
   }
