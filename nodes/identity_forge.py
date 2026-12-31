@@ -2586,10 +2586,10 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
                 dropped_scale = dropped_scale or key == "size_scale"
 
     # A ``size_scale`` entry always ships with an authored ``scale_prose`` locked into
-    # ``height`` (validator-enforced), so dropping the tier has to drop that phrase
+    # ``stature`` (validator-enforced), so dropping the tier has to drop that phrase
     # too -- otherwise the scene stops being narrowed for a giant while the lead
     # sentence still calls the character "colossal and hundreds of feet tall".
-    stale_height = dropped_scale and "height" not in own_fields
+    stale_height = dropped_scale and "stature" not in own_fields
 
     # Field-level precedence for an upstream archetype's variant look blocks: a
     # variant may only fill fields the downstream document leaves open.
@@ -2617,11 +2617,11 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
         k for k in (*upstream, *own)
         if k != "_meta" and k not in _GROUP_ORDER and k not in keys
     ]
-    height_group = FIELD_DEFINITIONS.get("height", {}).get("group", "Body")
+    height_group = FIELD_DEFINITIONS["stature"]["group"]
     for key in keys:
         section = {**_as_dict(upstream.get(key)), **_as_dict(own.get(key))}
         if stale_height and key == height_group:
-            section.pop("height", None)
+            section.pop("stature", None)
         if section:
             merged[key] = section
     return json.dumps(merged, indent=2)
