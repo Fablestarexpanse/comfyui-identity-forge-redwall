@@ -2673,7 +2673,13 @@ def _format_json(
     if cosplay_label:
         meta["cosplay_of"] = cosplay_label
     if slots:
-        for key in ("creature_of", "creature_class", "form"):
+        # Everything _parse_archetype_json reads back. Dropping ``size`` or the
+        # suppress lists made a recalled Creature character regrow the fields
+        # its species had suppressed; dropping ``from_field`` made a recalled
+        # plain character parse as a wired Creature and lose its pelt, head
+        # and tail sentences.
+        for key in ("creature_of", "creature_class", "form", "size",
+                    "suppress_groups", "suppress_fields", "from_field"):
             if species.get(key):
                 meta[key] = species[key]
     meta["gender"] = gender
@@ -2707,10 +2713,11 @@ def _format_json(
         # synthetic group with no fields of its own, so assigning over it was
         # safe. It is a real group now -- pelt_color, tail, ears, paws_claws all
         # live there -- and a blind assignment silently dropped every one of
-        # them from the JSON while the prose still described them. The slot
-        # names cannot collide with the field names (head/eyes/integument vs
-        # pelt_color/tail/...), so the merge is unambiguous; slots go last
-        # because they are the more specific statement.
+        # them from the JSON while the prose still described them. Slots go
+        # last because they are the more specific statement. One name is shared:
+        # ``tail`` is a field and a slot. A species that keeps its own tail slot
+        # suppresses the field, and _parse_archetype_json uses that to tell
+        # which one a saved ``tail`` is.
         existing = grouped.get(_SPECIES_GROUP) or OrderedDict()
         merged: "OrderedDict[str, str]" = OrderedDict(existing)
         merged.update(anatomy)
@@ -3264,6 +3271,13 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
     if not isinstance(data, dict):
         return {}
 
+    # Fields this document's species suppresses. ``tail`` is both a field and an
+    # anatomy slot, so a suppressed field's key in the anatomy group can only be
+    # the slot (see the split below).
+    doc_meta = data.get("_meta")
+    raw_suppressed = doc_meta.get("suppress_fields") if isinstance(doc_meta, dict) else None
+    suppressed_fields = set(raw_suppressed) if isinstance(raw_suppressed, list) else set()
+
     flat: dict[str, Any] = {}
     for key, value in data.items():
         if key == "_meta":
@@ -3353,6 +3367,8 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
                     raw_list = meta.get(list_key)
                     if isinstance(raw_list, list):
                         species[list_key] = [v for v in raw_list if isinstance(v, str)]
+                if meta.get("from_field") is True:
+                    species["from_field"] = True
             continue
         if key == _SPECIES_GROUP:
             # This group holds BOTH real fields (pelt_color, tail, ears,
@@ -3369,7 +3385,7 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
                 for slot, text in value.items():
                     if not isinstance(text, str) or not text:
                         continue
-                    if slot in FIELD_DEFINITIONS:
+                    if slot in FIELD_DEFINITIONS and slot not in suppressed_fields:
                         flat[slot] = text
                     else:
                         slots[slot] = text
