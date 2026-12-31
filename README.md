@@ -206,7 +206,7 @@ The pivot is documented end to end in [docs/redwall-pivot.md](docs/redwall-pivot
 
 ## Development
 
-`pytest` **does not work here** — it imports `comfy_api` before the test stub can register. Use:
+Run the tests with (`pytest` also works):
 
 ```bash
 python -m unittest discover -s tests -t . -v

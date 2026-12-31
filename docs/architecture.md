@@ -2043,11 +2043,11 @@ README gets a short "Using with Stylebook" section mirroring Stylebook's own, an
   Full preset comes out in tennis whites with a human tone, losing the green. To **layer** a tilt
   onto a cosplay instead of overwriting it, set the archetype (or cosplayer) to **Essentials** so it
   emits only the look groups and leaves the rest to flow through.
-- **Seeded nodes re-roll every queue via `fingerprint_inputs`.** The four randomizers
-  (`IdentityForge`, `Archetype`, `Cosplayer`, `Creature`) return `float("nan")` from
-  `fingerprint_inputs`, forcing ComfyUI to re-execute them -- otherwise an auto-advanced seed can be
-  served from cache and the output "sticks" (ComfyUI#11905). Pure cache control (no RNG): a *fixed*
-  seed still reproduces exactly, and identical output keeps expensive downstream nodes cached.
+- **Seeded nodes define no `fingerprint_inputs` (1.2.0).** The four randomizers used to return
+  `float("nan")` from it to force a re-run. NaN never equals itself, so it also invalidated every
+  downstream node's cache key: the sampler and VAE re-ran on each queue even with a fixed seed.
+  The seed is an input and already part of the cache key, so the override was removed (upstream
+  did the same in 2.7.1). Only `VaultLoad` has one, keyed on the saved entry's mtime and size.
 - Adding RNG draws in the creature node mid-sequence shifts seed→creature mapping — append draws
   at the end.
 - The roster is large (~1300 cosplayers across ~263 franchises, ~195 creatures): always grep

@@ -264,6 +264,19 @@ class PresetMergeTests(unittest.TestCase):
         self.assertNotIn("size_scale", merged["_meta"])
         self.assertFalse(merged["_meta"].get("covers_face"))
 
+    def test_a_dropped_size_tier_takes_its_scale_wording_with_it(self) -> None:
+        # The Cosplayer node locks a sized beast's scale_prose into ``stature``.
+        # When a downstream costume drops the tier, the wording has to go too,
+        # or the lead sentence still calls an ordinary-scale beast enormous.
+        name = next(n for n, e in COSPLAYERS.items() if e.get("size_scale"))
+        up = build_cosplayer_json(name, 0, "Full character")
+        scale_prose = COSPLAYERS[name]["scale_prose"]
+        self.assertEqual(_flat_document(up).get("stature"), scale_prose)
+        down = json.dumps({"_meta": {}, "Garb": {"outfit_description": "a plain habit"}})
+        merged = merge_preset_documents(up, down)
+        self.assertNotIn("size_scale", json.loads(merged)["_meta"])
+        self.assertNotIn("stature", _flat_document(merged))
+
     def test_a_modifier_downstream_preserves_the_costume_meta(self) -> None:
         # A Modifier supplies no costume, so it must not invalidate one.
         up = build_cosplayer_json("Cluny the Scourge", 0, "Full character")

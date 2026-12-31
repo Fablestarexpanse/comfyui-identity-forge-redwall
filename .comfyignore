@@ -16,3 +16,4 @@ node_modules/
 # docs/cosplayer-notes.md, docs/creature-notes.md, docs/suggested-additions.md
 # and docs/reference/*.md are all linked from README.md. docs/worklog is
 # gitignored, so it never reaches the package anyway.
+conftest.py

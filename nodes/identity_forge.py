@@ -2586,10 +2586,10 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
                 dropped_scale = dropped_scale or key == "size_scale"
 
     # A ``size_scale`` entry always ships with an authored ``scale_prose`` locked into
-    # ``height`` (validator-enforced), so dropping the tier has to drop that phrase
+    # ``stature`` (validator-enforced), so dropping the tier has to drop that phrase
     # too -- otherwise the scene stops being narrowed for a giant while the lead
     # sentence still calls the character "colossal and hundreds of feet tall".
-    stale_height = dropped_scale and "height" not in own_fields
+    stale_height = dropped_scale and "stature" not in own_fields
 
     # Field-level precedence for an upstream archetype's variant look blocks: a
     # variant may only fill fields the downstream document leaves open.
@@ -2617,11 +2617,11 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
         k for k in (*upstream, *own)
         if k != "_meta" and k not in _GROUP_ORDER and k not in keys
     ]
-    height_group = FIELD_DEFINITIONS.get("height", {}).get("group", "Body")
+    height_group = FIELD_DEFINITIONS["stature"]["group"]
     for key in keys:
         section = {**_as_dict(upstream.get(key)), **_as_dict(own.get(key))}
         if stale_height and key == height_group:
-            section.pop("height", None)
+            section.pop("stature", None)
         if section:
             merged[key] = section
     return json.dumps(merged, indent=2)
@@ -2673,7 +2673,13 @@ def _format_json(
     if cosplay_label:
         meta["cosplay_of"] = cosplay_label
     if slots:
-        for key in ("creature_of", "creature_class", "form"):
+        # Everything _parse_archetype_json reads back. Dropping ``size`` or the
+        # suppress lists made a recalled Creature character regrow the fields
+        # its species had suppressed; dropping ``from_field`` made a recalled
+        # plain character parse as a wired Creature and lose its pelt, head
+        # and tail sentences.
+        for key in ("creature_of", "creature_class", "form", "size",
+                    "suppress_groups", "suppress_fields", "from_field"):
             if species.get(key):
                 meta[key] = species[key]
     meta["gender"] = gender
@@ -2707,10 +2713,11 @@ def _format_json(
         # synthetic group with no fields of its own, so assigning over it was
         # safe. It is a real group now -- pelt_color, tail, ears, paws_claws all
         # live there -- and a blind assignment silently dropped every one of
-        # them from the JSON while the prose still described them. The slot
-        # names cannot collide with the field names (head/eyes/integument vs
-        # pelt_color/tail/...), so the merge is unambiguous; slots go last
-        # because they are the more specific statement.
+        # them from the JSON while the prose still described them. Slots go
+        # last because they are the more specific statement. One name is shared:
+        # ``tail`` is a field and a slot. A species that keeps its own tail slot
+        # suppresses the field, and _parse_archetype_json uses that to tell
+        # which one a saved ``tail`` is.
         existing = grouped.get(_SPECIES_GROUP) or OrderedDict()
         merged: "OrderedDict[str, str]" = OrderedDict(existing)
         merged.update(anatomy)
@@ -3264,6 +3271,13 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
     if not isinstance(data, dict):
         return {}
 
+    # Fields this document's species suppresses. ``tail`` is both a field and an
+    # anatomy slot, so a suppressed field's key in the anatomy group can only be
+    # the slot (see the split below).
+    doc_meta = data.get("_meta")
+    raw_suppressed = doc_meta.get("suppress_fields") if isinstance(doc_meta, dict) else None
+    suppressed_fields = set(raw_suppressed) if isinstance(raw_suppressed, list) else set()
+
     flat: dict[str, Any] = {}
     for key, value in data.items():
         if key == "_meta":
@@ -3353,6 +3367,8 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
                     raw_list = meta.get(list_key)
                     if isinstance(raw_list, list):
                         species[list_key] = [v for v in raw_list if isinstance(v, str)]
+                if meta.get("from_field") is True:
+                    species["from_field"] = True
             continue
         if key == _SPECIES_GROUP:
             # This group holds BOTH real fields (pelt_color, tail, ears,
@@ -3369,7 +3385,7 @@ def _parse_archetype_json(raw: str) -> dict[str, str]:
                 for slot, text in value.items():
                     if not isinstance(text, str) or not text:
                         continue
-                    if slot in FIELD_DEFINITIONS:
+                    if slot in FIELD_DEFINITIONS and slot not in suppressed_fields:
                         flat[slot] = text
                     else:
                         slots[slot] = text
@@ -3581,16 +3597,6 @@ if _COMFY_AVAILABLE:
                     io.String.Output(display_name="prompt_json"),
                 ],
             )
-
-        @classmethod
-        def fingerprint_inputs(cls, **kwargs: Any) -> float:
-            # Force a fresh roll on every queue. ComfyUI can serve a stale cached
-            # result when control_after_generate auto-advances the seed (ComfyUI
-            # #11905); returning a never-equal value (NaN) makes this node's cache
-            # signature always differ, so it re-executes and reads the new seed.
-            # Pure cache control -- no RNG here, so a fixed seed still reproduces
-            # exactly and nothing biases the randomization.
-            return float("nan")
 
         @classmethod
         def execute(cls, **kwargs: Any) -> "io.NodeOutput":

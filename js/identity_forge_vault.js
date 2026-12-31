@@ -37,11 +37,13 @@ function previewURL(name, bust) {
 async function fetchCharacters() {
   try {
     const resp = await api.fetchApi("/identity_forge/vault/characters");
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     return Array.isArray(data.characters) ? data.characters : [];
   } catch (e) {
+    // null, not []: a failed request must not look like an empty vault.
     console.error("[IdentityForge] vault list failed:", e);
-    return [];
+    return null;
   }
 }
 
@@ -75,12 +77,16 @@ function updatePreview(node) {
 }
 
 function applyCharacterList(node, characters) {
+  if (!characters) return;  // the list could not be read: keep what is shown
   const names = characters.map((c) => (typeof c === "string" ? c : c.name));
   const w = getCharacterWidget(node);
   if (!w) return;
   const list = names.length ? names : [NO_CHARACTERS];
   w.options.values = list;
-  if (!list.includes(w.value)) w.value = list[0];
+  // Only a placeholder moves. A pick this vault lacks (deleted, renamed, or a
+  // workflow from another machine) stays as it is rather than silently
+  // becoming some other character; the node passes its upstream through.
+  if (!w.value || w.value === NO_CHARACTERS || !names.length) w.value = list[0];
   updatePreview(node);
   node.setDirtyCanvas(true, true);
 }
@@ -152,9 +158,10 @@ function openManager(node) {
     selected.clear();
     const characters = await fetchCharacters();
     applyCharacterList(node, characters);
-    if (!characters.length) {
+    if (!characters || !characters.length) {
       const empty = document.createElement("div");
-      empty.textContent = "No saved characters yet.";
+      empty.textContent = characters ? "No saved characters yet."
+        : "The vault could not be read — is ComfyUI still running?";
       empty.style.opacity = "0.7";
       grid.append(empty);
       return;
@@ -228,10 +235,11 @@ function openManager(node) {
     if (!names.length) { alert("Select at least one character first."); return; }
     if (!confirm(`Delete ${names.length} character(s)? This cannot be undone.`)) return;
     try {
-      await api.fetchApi("/identity_forge/vault/delete", {
+      const resp = await api.fetchApi("/identity_forge/vault/delete", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ names }),
       });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     } catch (e) {
       console.error("[IdentityForge] delete failed:", e);
       alert("Delete failed — see console.");

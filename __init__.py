@@ -125,6 +125,11 @@ def _register_vault_routes() -> None:
         if error is not None:
             return error
         names = body.get("names") or ([body["name"]] if body.get("name") else [])
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            # A bare string would be iterated one character at a time, each
+            # character treated as an entry name to delete.
+            return web.json_response({"error": "names must be a list of strings"},
+                                     status=400)
         survivors = delete_characters(_vault_root(), names)
         return web.json_response({"characters": survivors})
 
@@ -135,7 +140,7 @@ def _register_vault_routes() -> None:
             return error
         try:
             new_name = rename_character(_vault_root(), body.get("from", ""), body.get("to", ""))
-        except ValueError as exc:
+        except (ValueError, TypeError, OSError) as exc:  # OSError: folder in use
             return web.json_response({"error": str(exc)}, status=400)
         return web.json_response({"name": new_name})
 

@@ -39,8 +39,9 @@ SAMPLE_JSON = json.dumps({
 #: A random (non-cosplay) character with describable traits.
 RICH_JSON = json.dumps({
     "_meta": {"gender": "Female"},
-    "Demographics": {"age": "25"},
-    "Hair": {"hair_color": "auburn"},
+    "Beast": {"species": "watervole", "allegiance": "Redwall Abbey"},
+    "Species & Anatomy": {"pelt_color": "chestnut"},
+    "Manner": {"role": "travelling bard"},
 }, indent=2)
 
 
@@ -64,6 +65,14 @@ class SanitizeTests(unittest.TestCase):
     def test_collapses_whitespace_and_trims_dots(self):
         self.assertEqual(sanitize_name("  hi   there.. "), "hi there")
 
+    def test_windows_reserved_names_stay_creatable(self):
+        self.assertEqual(sanitize_name("con"), "con_")
+        self.assertEqual(sanitize_name("LPT1.txt"), "LPT1.txt_")
+        self.assertEqual(sanitize_name("console"), "console")
+
+    def test_no_trailing_dot_after_the_length_cut(self):
+        self.assertFalse(sanitize_name("a" * 119 + ".b").endswith("."))
+
     def test_rejects_traversal_and_empty(self):
         self.assertEqual(sanitize_name(".."), "")
         self.assertEqual(sanitize_name("///"), "")
@@ -72,7 +81,7 @@ class SanitizeTests(unittest.TestCase):
 
 class DescribeTests(unittest.TestCase):
     def test_describe_from_traits(self):
-        self.assertEqual(describe_character(RICH_JSON), "Woman, 25, auburn hair")
+        self.assertEqual(describe_character(RICH_JSON), "chestnut watervole, travelling bard")
 
     def test_describe_too_sparse_returns_empty(self):
         only_gender = json.dumps({"_meta": {"gender": "Female"}})
@@ -92,7 +101,7 @@ class AutoNameTests(unittest.TestCase):
         self.assertEqual(auto_name(self.root, SAMPLE_JSON), "2B (NieR Automata)")
 
     def test_description_when_no_label(self):
-        self.assertEqual(auto_name(self.root, RICH_JSON), "Woman, 25, auburn hair")
+        self.assertEqual(auto_name(self.root, RICH_JSON), "chestnut watervole, travelling bard")
 
     def test_sequential_fallback_counts_up(self):
         self.assertEqual(auto_name(self.root, "{}"), "Character 1")
@@ -191,6 +200,47 @@ class RoundTripTests(unittest.TestCase):
         self.assertEqual(list_character_names(self.root), ["New Name"])
         meta = json.loads((self.root / "New Name" / "meta.json").read_text(encoding="utf-8"))
         self.assertEqual(meta["display_name"], "New Name")
+
+    def test_failed_overwrite_keeps_the_old_save(self):
+        save_character(self.root, "Bob", SAMPLE_JSON, prompt_text="old")
+
+        class _Broken(_FakeImage):
+            def save(self, path):
+                raise OSError("disk full")
+
+        with self.assertRaises(OSError):
+            save_character(self.root, "Bob", RICH_JSON, thumbnail=_Broken())
+        self.assertEqual(load_character(self.root, "Bob"), (SAMPLE_JSON, "old"))
+        self.assertEqual(list_character_names(self.root), ["Bob"])
+
+    def test_blank_document_does_not_replace_a_save(self):
+        save_character(self.root, "Bob", SAMPLE_JSON)
+        with self.assertRaises(ValueError):
+            save_character(self.root, "Bob", "  ")
+        self.assertEqual(load_character(self.root, "Bob")[0], SAMPLE_JSON)
+
+    def test_delete_leaves_a_folder_that_is_not_an_entry(self):
+        (self.root / "notes").mkdir()
+        delete_characters(self.root, ["notes"])
+        self.assertTrue((self.root / "notes").is_dir())
+
+    def test_listing_survives_a_non_object_meta(self):
+        save_character(self.root, "Bob", SAMPLE_JSON)
+        (self.root / "Bob" / "meta.json").write_text("[]", encoding="utf-8")
+        self.assertEqual([c["name"] for c in list_characters(self.root)], ["Bob"])
+
+    def test_case_only_rename(self):
+        save_character(self.root, "bob", SAMPLE_JSON)
+        self.assertEqual(rename_character(self.root, "bob", "Bob"), "Bob")
+        self.assertEqual([p.name for p in self.root.iterdir()], ["Bob"])
+
+    def test_fingerprint_changes_when_a_save_is_overwritten(self):
+        from nodes.identity_forge_vault_load import _character_fingerprint
+        self.assertIsNone(_character_fingerprint(self.root, "Bob"))
+        save_character(self.root, "Bob", SAMPLE_JSON)
+        first = _character_fingerprint(self.root, "Bob")
+        save_character(self.root, "Bob", RICH_JSON)
+        self.assertNotEqual(first, _character_fingerprint(self.root, "Bob"))
 
     def test_rename_collision_and_missing(self):
         save_character(self.root, "A", "{}")
