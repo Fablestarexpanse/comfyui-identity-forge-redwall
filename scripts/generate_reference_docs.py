@@ -119,7 +119,7 @@ def build_archetypes_md() -> str:
         preset = ARCHETYPES[name]
         gender = preset.get("gender", "")
         gtag = f" [{gender}]" if gender else ""
-        outfit = preset.get("outfit_style") or preset.get("outfit_description") or ""
+        outfit = preset.get("garb_style") or preset.get("outfit_description") or ""
         # A curated multi-option field may be a list; show the first for brevity.
         if isinstance(outfit, list):
             outfit = outfit[0] if outfit else ""

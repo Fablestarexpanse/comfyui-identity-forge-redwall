@@ -201,6 +201,15 @@ class SpeciesCoherenceTests(unittest.TestCase):
         self.assertGreater(hits / runs, 0.6,
                            f"only {hits}/{runs} re-picked beasts wore their own palette")
 
+    def test_a_towering_beast_never_rolls_a_slight_build(self) -> None:
+        # "a slight build, towering and slab-shouldered" contradicts itself in
+        # the lead sentence. The filter keyed on the human field name
+        # ``body_type`` after the pivot renamed it ``build``, so it did nothing.
+        for seed in range(300):
+            _, js = generate_character(seed, "Random", {}, size_scale="towering")
+            self.assertNotIn(_flat_document(js).get("build"), ("slight", "gaunt"),
+                             f"seed {seed}")
+
     def test_tails_and_paws_suit_the_species(self) -> None:
         for seed in SWEEP:
             _, r = _roll(seed, "Female")

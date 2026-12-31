@@ -339,16 +339,6 @@ _CONCEALED_HAIR_GROUPS: frozenset[str] = frozenset()
 #: the rest of "Species & Anatomy" (pelt, tail, paws) is still visible.
 _CONCEALED_HAIR_FIELDS: frozenset[str] = frozenset({"ears", "headgear"})
 
-#: Scalp-hair fields dropped when ``hair_length`` resolves to "bald" — there is no
-#: hair for a colour/texture/style/part/highlight/accessory to describe, so any of
-#: them would only contradict the bald head. ``hair_length`` itself stays (it is
-#: what voices the bald head) and ``facial_hair`` stays (bald + beard is natural).
-#: Mirrors the Cosplayer node's ``_BALD_SUPPRESS`` for costume-declared bald heads.
-_BALD_SCALP_FIELDS: tuple[str, ...] = (
-    "hair_color", "hair_texture", "hair_style", "hair_part",
-    "hair_highlights", "hair_accessory",
-)
-
 #: Body/Demographics fields dropped when a character is BOTH fully masked
 #: (``covers_face``) AND a full hard shell (``covers_body`` / ``_FULL_COVER_RE``):
 #: the being is entirely encased, so a randomized human ``skin_tone`` would render as
@@ -499,48 +489,11 @@ _ABSENCE_EXACT: frozenset[str] = frozenset({
     "natural bare", "bare natural lips", "bare nails", "clean shaven", "none",
 })
 
-#: Gloved/gauntleted hands cover the fingers, so a randomized fingernail polish or
-#: ring would render *on top of* the glove (a reported t2i bug). When the resolved
-#: outfit covers the hands the engine forces the finger fields (nails, rings, and
-#: ring-typed other_jewelry) absent — see ``generate_character``. ``_FINGERLESS_RE``
-#: opts out: fingerless gloves expose the fingers, so nails/rings should still show.
-#: Iconic power rings worn *over* the glove (Green Lantern, Sinestro) live in the
-#: costume prose (outfit_description), not the ``rings`` field, so they are untouched.
+#: Gloved/gauntleted paws are covered, which ``generate_character`` passes to the
+#: prose as ``hands_visible``. ``_FINGERLESS_RE`` opts out: fingerless gloves leave
+#: them showing.
 _GLOVE_RE = re.compile(r"\b(?:glove|gauntlet|mitten)s?\b", re.IGNORECASE)
 _FINGERLESS_RE = re.compile(r"fingerless", re.IGNORECASE)
-
-#: An outfit that already includes headwear (a top hat, a helmet, a hood) can't
-#: also wear a randomized hat from the ``accessories`` field — "a top hat …
-#: accessorized with wide brim sun hat" stacks two hats (the reported quirk).
-#: When the resolved outfit_description reads as headwear, the engine drops a
-#: hat-valued ``accessories`` draw (non-hat accessories — sunglasses, belts,
-#: scarves — still show; an explicit user lock is respected, as with gloves).
-#: ``_HAT_ACCESSORY_VALUES`` mirrors the hat entries of the ``accessories``
-#: pool in ``data/fields.py`` — keep the two in sync when editing that field.
-_HAT_RE = re.compile(
-    r"\b(?:hat|cap|beret|hood(?:ed)?|helm(?:et)?|cowl|crown|tiara|beanie|fedora|"
-    r"turban|headdress|headpiece|headscarf|bonnet|sombrero|circlet|diadem|veil|"
-    r"visor)s?\b",
-    re.IGNORECASE,
-)
-_HAT_ACCESSORY_VALUES: frozenset[str] = frozenset({
-    "wide brim sun hat", "baseball cap", "beret", "woven hat",
-    # 0.83.0 additions to the accessories pool. Keeping this in sync is mandatory --
-    # the docstring above says so, and a missed entry means that hat can stack on a
-    # hooded or helmeted outfit. ``AccessoryHatSyncTests`` now enforces it mechanically
-    # rather than relying on someone reading the comment.
-    "flat cap", "bucket hat", "wool beanie",
-})
-
-#: ``accessories`` values that cover the hands (0.83.0). ``_GLOVE_RE`` has always scanned
-#: ``outfit_description``, but gloves became drawable from the ``accessories`` field in
-#: 0.83.0, and a randomized glove there hides the fingers exactly the same way — so nails
-#: and rings have to be dropped for it too, or polish renders on top of leather.
-#: ``fingerless gloves`` is deliberately NOT here: it exposes the fingers, the same
-#: carve-out ``_FINGERLESS_RE`` makes for costume text.
-_GLOVE_ACCESSORY_VALUES: frozenset[str] = frozenset({
-    "leather gloves", "long opera gloves",
-})
 
 #: Costume phrases that mean the whole body is encased in a hard shell — a robot /
 #: droid / powered armour / full plate / exoskeleton / carapace — so there is no
@@ -1041,12 +994,6 @@ def _build_option_pool(
         natural = set(field_def.get("natural_pelt_colors", base))
         base = [c for c in base if c in natural]
 
-    # An already-present hair_style (a lock — styles randomize after lengths)
-    # implies scalp hair exists, so never draw a bald head under it: the bald
-    # scrub spares locked styles, which would leave "bald ... high ponytail".
-    if field_name == "hair_length" and resolved.get("hair_style"):
-        base = [v for v in base if v != "bald"]
-
     if field_name == "location":
         setting = resolved.get("location_setting", "Any indoor/outdoor")
         if setting == "Studio / solid backdrop":
@@ -1532,7 +1479,7 @@ def _scale_coherent_pool(field_name: str, pool: list[str], scale_class: str) -> 
             return [v for v in pool if v in _SCALE_SHOWING_SHOTS] or pool
         if field_name == "location":
             return [v for v in pool if v in OUTDOOR_LOCATIONS] or pool
-        if field_name == "body_type":
+        if field_name == "build":
             return [v for v in pool if v not in _STATURE_BODY_TYPES] or pool
         if field_name == "pose":
             return [v for v in pool if v not in FURNITURE_DEPENDENT_POSES] or pool
@@ -3062,16 +3009,6 @@ def generate_character(
     # rings field.
     outfit_text = resolved.get("outfit_description") or ""
 
-    # An outfit that already includes headwear can't stack a second hat from the
-    # randomized ``accessories`` field ("a top hat … accessorized with wide brim
-    # sun hat"). Drop a hat-valued draw when the outfit reads as headwear — this
-    # covers cosplayer costumes, archetype outfits and random outfits alike, and
-    # costs no RNG. Non-hat accessories still show; a user lock is respected.
-    if (_HAT_RE.search(outfit_text)
-            and resolved.get("accessories") in _HAT_ACCESSORY_VALUES
-            and "accessories" not in locked_clean):
-        resolved.pop("accessories", None)
-
     # The same rule, generalized to every other worn item the costume can already name
     # (0.83.0). See ``WORN_ITEM_RES``: a costume that spells out a pendant, earrings, a
     # ring, a bangle, a brooch or a bag must not have a second one bolted on by the
@@ -3102,24 +3039,6 @@ def generate_character(
     # outfit rolls headwear; jewellery stays, governed by the full-shell rule below.)
     if "outfit_description" in locked_clean:
         for field in _COSTUME_SUPPRESSED_EXTRAS:
-            if field not in locked_clean:
-                resolved.pop(field, None)
-
-    # Gloved/gauntleted hands hide the fingers, so a randomized fingernail polish or ring
-    # would render on top of the glove (the reported bug). Two sources: the resolved
-    # outfit text, and -- since 0.83.0, when gloves joined the pool -- the `accessories`
-    # field. ``_FINGERLESS_RE`` opts out: fingerless gloves expose the fingers, so
-    # nails/rings should still show. A power ring worn OVER the glove (Green Lantern,
-    # Sinestro) is written into the costume prose, not the ``rings`` field, so it survives.
-    # ``other_jewelry`` holds only body pieces (anklet, arm cuff, body chain, ...), none of
-    # which sit on the fingers, so gloves suppress nails + the dedicated rings field only.
-    #
-    # Deliberately placed AFTER the costume-extras suppression above: a locked costume
-    # drops the random `accessories` draw entirely, and suppressing nails for a glove that
-    # was itself just dropped would be over-suppression from a value that never renders.
-    if ((_GLOVE_RE.search(outfit_text) and not _FINGERLESS_RE.search(outfit_text))
-            or resolved.get("accessories") in _GLOVE_ACCESSORY_VALUES):
-        for field in ("nails", "rings"):
             if field not in locked_clean:
                 resolved.pop(field, None)
 
@@ -3232,7 +3151,7 @@ def generate_character(
     # full shell hide them, and their nails were already dropped above.
     hands_covered = full_shell or bool(
         _GLOVE_RE.search(outfit_text) and not _FINGERLESS_RE.search(outfit_text)
-    ) or resolved.get("accessories") in _GLOVE_ACCESSORY_VALUES
+    )
     # A stream of its own, so which plan is drawn cannot shift a field draw --
     # same seed, same beast, different telling. See _PROSE_PLANS.
     plan_rng = random.Random(seed ^ _PLAN_STREAM)

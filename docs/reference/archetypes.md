@@ -5,71 +5,71 @@
 
 **68 archetypes.** Each is a curated look wired through the Archetype node. `gender` shows a locked gender (blank = either); `outfit` is the archetype's outfit style.
 
-- **Abbey Beekeeper**
-- **Abbey Bellringer**
-- **Abbey Brewer**
-- **Abbey Champion**
-- **Abbey Cook**
-- **Abbey Dibbun**
-- **Abbey Friar**
-- **Abbey Gardener**
-- **Abbey Gatekeeper**
-- **Abbey Herbalist**
-- **Abbey Novice**
-- **Abbey Recorder**
-- **Abbey Storyteller**
-- **Abbey Wallguard**
-- **Abbot** [Male]
-- **Badger Lord** [Male]
-- **Badgermum of the Abbey** [Female]
-- **Bloodwrath Badger**
-- **Cellarhog**
-- **Charcoal Burner**
-- **Corsair Captain**
-- **Foremole**
-- **Great Adder**
-- **Guosim Ferrymaster**
-- **Guosim Log-a-Log**
-- **Guosim Shrew Warrior**
-- **Hedgehog Wanderer**
-- **Hermit of Mossflower**
-- **Holt Warrior**
-- **Horde Captain**
-- **Horde Standard-Bearer**
-- **Infirmary Keeper**
-- **Juska Chieftain**
-- **Long Patrol Colonel**
-- **Long Patrol Galloper**
-- **Long Patrol Runner**
-- **Long Patrol Sergeant**
-- **Marlfox**
-- **Mole Tunneller**
-- **Monitor Guard**
-- **Mountain Forge-Smith**
-- **Mountain Sentry**
-- **Northlands Raider**
-- **Otter Fisher**
-- **Owl Sage**
-- **Painted Tribesbeast**
-- **Riverbank Fisher**
-- **Salamandastron Armourer**
-- **Searat Bosun**
-- **Searat Corsair**
-- **Shore Scavenger**
-- **Shrew Boatwright**
-- **Skipper of Otters**
-- **Slave Overseer**
-- **Slavemaster**
-- **Sparra Warrior**
-- **Squirrel Archer**
-- **Toad Marsh-King**
-- **Travelling Bard**
-- **Treetop Scout**
-- **Vermin Assassin**
-- **Vermin Seer**
-- **Vermin Tracker**
-- **Vermin Warlord**
-- **Vole Farmer**
-- **Wildcat Warlord**
-- **Woodland Healer**
-- **Woodland Trader**
+- **Abbey Beekeeper** -- Abbey working dress
+- **Abbey Bellringer** -- Abbey working dress
+- **Abbey Brewer** -- Abbey working dress
+- **Abbey Champion** -- woodlander homespun
+- **Abbey Cook** -- Abbey working dress
+- **Abbey Dibbun** -- Abbey working dress
+- **Abbey Friar** -- Abbey working dress
+- **Abbey Gardener** -- Abbey working dress
+- **Abbey Gatekeeper** -- Abbey working dress
+- **Abbey Herbalist** -- Abbey habit
+- **Abbey Novice** -- Abbey habit
+- **Abbey Recorder** -- Abbey habit
+- **Abbey Storyteller** -- Abbey habit
+- **Abbey Wallguard** -- woodlander homespun
+- **Abbot** [Male] -- Abbey habit
+- **Badger Lord** [Male] -- mountain war dress
+- **Badgermum of the Abbey** [Female] -- Abbey working dress
+- **Bloodwrath Badger** -- mountain war dress
+- **Cellarhog** -- Abbey working dress
+- **Charcoal Burner** -- woodlander homespun
+- **Corsair Captain** -- corsair plunder
+- **Foremole** -- woodlander homespun
+- **Great Adder** -- vermin rags
+- **Guosim Ferrymaster** -- Guosim kilt
+- **Guosim Log-a-Log** -- Guosim kilt
+- **Guosim Shrew Warrior** -- Guosim kilt
+- **Hedgehog Wanderer** -- travelling gear
+- **Hermit of Mossflower** -- travelling gear
+- **Holt Warrior** -- otter holt rig
+- **Horde Captain** -- horde war gear
+- **Horde Standard-Bearer** -- horde war gear
+- **Infirmary Keeper** -- Abbey working dress
+- **Juska Chieftain** -- vermin rags
+- **Long Patrol Colonel** -- Long Patrol tunic
+- **Long Patrol Galloper** -- Long Patrol field kit
+- **Long Patrol Runner** -- Long Patrol field kit
+- **Long Patrol Sergeant** -- Long Patrol field kit
+- **Marlfox** -- vermin rags
+- **Mole Tunneller** -- woodlander homespun
+- **Monitor Guard** -- horde war gear
+- **Mountain Forge-Smith** -- mountain war dress
+- **Mountain Sentry** -- Long Patrol field kit
+- **Northlands Raider** -- horde war gear
+- **Otter Fisher** -- otter holt rig
+- **Owl Sage** -- travelling gear
+- **Painted Tribesbeast** -- vermin rags
+- **Riverbank Fisher** -- otter holt rig
+- **Salamandastron Armourer** -- mountain war dress
+- **Searat Bosun** -- corsair plunder
+- **Searat Corsair** -- corsair plunder
+- **Shore Scavenger** -- vermin rags
+- **Shrew Boatwright** -- Guosim kilt
+- **Skipper of Otters** -- otter holt rig
+- **Slave Overseer** -- horde war gear
+- **Slavemaster** -- horde war gear
+- **Sparra Warrior** -- woodlander homespun
+- **Squirrel Archer** -- woodlander homespun
+- **Toad Marsh-King** -- corsair plunder
+- **Travelling Bard** -- bardic motley
+- **Treetop Scout** -- woodlander homespun
+- **Vermin Assassin** -- vermin rags
+- **Vermin Seer** -- vermin rags
+- **Vermin Tracker** -- vermin rags
+- **Vermin Warlord** -- horde war gear
+- **Vole Farmer** -- woodlander homespun
+- **Wildcat Warlord** -- horde war gear
+- **Woodland Healer** -- travelling gear
+- **Woodland Trader** -- travelling gear
