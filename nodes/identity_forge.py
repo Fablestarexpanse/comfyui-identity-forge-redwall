@@ -20,6 +20,8 @@ Design notes
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Iterator
+import heapq
 import json
 import random
 import re
@@ -36,7 +38,9 @@ try:
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
         SHOE_RE, COLOUR_WORD_RE, PATTERN_WORD_RE, LEADING_ARTICLE_RE,
     )
-    from ..data.constraints import CONSTRAINT_RULES
+    from ..data.constraints import (
+        CONSTRAINT_RULES, RULES_BY_FIELD, RULES_BY_TARGET, RULES_BY_TRIGGER,
+    )
     from ..data.species import (
         SPECIES, SCALE_BY_SPECIES, FURRED_BY_SPECIES, nouns_for,
         PELT_NOUN_BY_SPECIES,
@@ -50,7 +54,9 @@ except ImportError:  # pragma: no cover — standalone/test context
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
         SHOE_RE, COLOUR_WORD_RE, PATTERN_WORD_RE, LEADING_ARTICLE_RE,
     )
-    from data.constraints import CONSTRAINT_RULES
+    from data.constraints import (
+        CONSTRAINT_RULES, RULES_BY_FIELD, RULES_BY_TARGET, RULES_BY_TRIGGER,
+    )
     from data.species import (
         SPECIES, SCALE_BY_SPECIES, FURRED_BY_SPECIES, nouns_for,
         PELT_NOUN_BY_SPECIES,
@@ -1283,25 +1289,66 @@ def _visible_scar_placements(pool: list[str], resolved: dict[str, str]) -> list[
     return [p for p in pool if p not in excluded] or ["across the muzzle"]
 
 
-def _deferred_exclusions(field_name: str, resolved: dict[str, str],
-                         presentation: str) -> set[str]:
+def _rules_against(
+    target: str, resolved: dict[str, str], presentation: str | None
+) -> Iterator[dict]:
+    """Every rule about ``target`` whose trigger currently holds.
+
+    Looked up through ``RULES_BY_TARGET`` instead of scanning the whole rule
+    list (ported from upstream 2.20.1). A presentation-gated trim counts only
+    for a Masculine presentation.
+    """
+    by_trigger = RULES_BY_TARGET.get(target, {})
+    for trigger in resolved.items():
+        for rule in by_trigger.get(trigger, ()):
+            if presentation == "Masculine" or not rule.get("presentation_gated"):
+                yield rule
+
+
+def _firing_rules(resolved: dict[str, str], presentation: str | None) -> Iterator[dict]:
+    """One pass over CONSTRAINT_RULES: each rule whose trigger holds *when its turn comes*.
+
+    The caller edits ``resolved`` between rules, and an edit can arm or disarm
+    any rule later in the list. Output must stay identical to walking the whole
+    list in order, because every seed depends on it (``RuleIndexTests`` compares
+    the two). Trigger values match exactly; the "absence" notion applies only to
+    prose rendering, never to whether a rule fires.
+    """
+    waiting: list[int] = []  # heap of list positions
+    seen: dict[str, str] = {}
+    last = -1
+    while True:
+        if resolved != seen:
+            for trigger in resolved.items() - seen.items():
+                for i in RULES_BY_TRIGGER.get(trigger, ()):
+                    if i > last:
+                        heapq.heappush(waiting, i)
+            seen = dict(resolved)
+        if not waiting:
+            return
+        i = heapq.heappop(waiting)
+        rule = CONSTRAINT_RULES[i]
+        # Already had its turn (queued twice), or disarmed by an edit since.
+        if i == last or resolved.get(rule["field"]) != rule["value"]:
+            continue
+        last = i
+        if presentation == "Masculine" or not rule.get("presentation_gated"):
+            yield rule
+
+
+def _live_exclusions(field_name: str, resolved: dict[str, str],
+                     presentation: str | None) -> set[str]:
     """Values excluded from ``field_name`` by every rule currently firing.
 
-    A deferred field is drawn after :func:`_apply_constraints` has finished, so
-    it never passes through the solver. It is also never a rule's *trigger* --
-    only ever a target -- which means the exclusions firing on it are a plain
-    set union with no repair, no re-pick and no possibility of a cycle. That is
-    why this is a filter here rather than a second solver pass.
+    Used two ways. The solver unions these before a re-pick, so the new value
+    satisfies every live rule at once. And a deferred field, which is drawn
+    after the solver and is only ever a rule's target, is filtered through them
+    directly: a plain set union with no repair and no possibility of a cycle.
     """
     excluded: set[str] = set()
-    for rule in CONSTRAINT_RULES:
-        if rule["type"] != "exclusion" or rule.get("excludes_field") != field_name:
-            continue
-        if rule.get("presentation_gated") and presentation != "Masculine":
-            continue
-        if resolved.get(rule["field"]) != rule["value"]:
-            continue
-        excluded |= set(rule["excludes_values"])
+    for rule in _rules_against(field_name, resolved, presentation):
+        if rule["type"] == "exclusion":
+            excluded.update(rule["excludes_values"])
     return excluded
 
 
@@ -1327,7 +1374,7 @@ def _resolve_deferred_fields(
         pool = _build_option_pool(field_name, field_def, gender, resolved)
         if field_name == "scar_placement":
             pool = _visible_scar_placements(pool, resolved)
-        banned = _deferred_exclusions(field_name, resolved, presentation)
+        banned = _live_exclusions(field_name, resolved, presentation)
         if banned:
             # Never return empty: an over-tight rule set should cost variety,
             # not crash the draw. Same posture as _performable_poses.
@@ -1573,14 +1620,8 @@ def _requirement_pins(
     male-makeup rule is gated off and ``makeup_style`` genuinely randomizes -- does
     allow the repair.
     """
-    for rule in CONSTRAINT_RULES:
-        if rule["type"] != "requirement" or rule.get("requires_field") != field:
-            continue
-        if rule.get("presentation_gated") and presentation != "Masculine":
-            continue
-        if resolved.get(rule["field"]) == rule["value"]:
-            return True
-    return False
+    return any(rule["type"] == "requirement"
+               for rule in _rules_against(field, resolved, presentation))
 
 
 def _conflicting_trigger_values(
@@ -1621,9 +1662,7 @@ def _conflicting_trigger_values(
     candidate that was about to be (wrongly) chosen.
     """
     conflicting: set[str] = set()
-    for rule in CONSTRAINT_RULES:
-        if rule["field"] != trigger:
-            continue
+    for rule in RULES_BY_FIELD.get(trigger, ()):
         if rule.get("presentation_gated") and presentation != "Masculine":
             continue
         if rule["type"] == "exclusion":
@@ -1681,17 +1720,7 @@ def _apply_constraints(
     for _ in range(_MAX_CONSTRAINT_ITERATIONS):
         changed = False
 
-        for rule in CONSTRAINT_RULES:
-            # A masculine-default trim only fires when the man reads Masculine; a
-            # Feminine/"Any" wardrobe leaves the feminine-coded pool intact.
-            if rule.get("presentation_gated") and presentation != "Masculine":
-                continue
-            # Trigger values are concrete option values (e.g. "no makeup",
-            # "Natural only"); match exactly. The "absence" notion applies only
-            # to prose rendering, never to whether a rule fires.
-            if resolved.get(rule["field"]) != rule["value"]:
-                continue
-
+        for rule in _firing_rules(resolved, presentation):
             if rule["type"] == "exclusion":
                 target = rule["excludes_field"]
                 excluded = set(rule["excludes_values"])
@@ -1747,17 +1776,7 @@ def _apply_constraints(
                 # more correct. The contrapositive branch above already builds its
                 # ``conflicting`` set the same way, so this only brings the forward
                 # direction in line with it.
-                forbidden = set(excluded)
-                for other in CONSTRAINT_RULES:
-                    if (other["type"] != "exclusion"
-                            or other.get("excludes_field") != target):
-                        continue
-                    if (other.get("presentation_gated")
-                            and presentation != "Masculine"):
-                        continue
-                    if resolved.get(other["field"]) != other["value"]:
-                        continue
-                    forbidden.update(other["excludes_values"])
+                forbidden = excluded | _live_exclusions(target, resolved, presentation)
                 # ...and every value of the target that would CONTRADICT a locked
                 # field if it were chosen. The union above covers rules that fire
                 # on the target; this covers rules where the target is the

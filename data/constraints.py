@@ -892,3 +892,46 @@ if _PROBLEMS:  # pragma: no cover -- a data bug, not a runtime path
     raise ValueError(
         "data/constraints.py references values that do not exist:\n  "
         + "\n  ".join(_PROBLEMS[:20]))
+
+
+#: Rule indexes (ported from upstream 2.20.1). The engine asks "which rules does
+#: this character fire?" dozens of times per character; these replace a scan of
+#: the whole list each time. RULES_BY_TRIGGER holds list positions because rules
+#: fire in list order, and that order decides seeds.
+RULES_BY_TRIGGER: dict[tuple[str, str], list[int]] = {}
+RULES_BY_FIELD: dict[str, list[dict]] = {}
+RULES_BY_TARGET: dict[str, dict[tuple[str, str], list[dict]]] = {}
+for _i, _r in enumerate(CONSTRAINT_RULES):
+    _trigger = (_r["field"], _r["value"])
+    _target = _r.get("excludes_field") or _r["requires_field"]
+    RULES_BY_TRIGGER.setdefault(_trigger, []).append(_i)
+    RULES_BY_FIELD.setdefault(_r["field"], []).append(_r)
+    RULES_BY_TARGET.setdefault(_target, {}).setdefault(_trigger, []).append(_r)
+
+
+def _violates(rule: dict, target_value: str) -> bool:
+    if rule["type"] == "exclusion":
+        return target_value in rule["excludes_values"]
+    return target_value != rule["requires_value"]
+
+
+def lock_clash(field: str, value: str, context: dict[str, str]) -> bool:
+    """True when ``field=value`` breaks a rule against any value in ``context``
+    (a ``{field: value}`` dict of other locks), in either direction.
+
+    The sheet nodes use it to refuse a pin the beast cannot carry -- a location
+    its lighting forbids, a garb style its allegiance bans -- instead of letting
+    the solver quietly re-pick something else in that view.
+    """
+    for i in RULES_BY_TRIGGER.get((field, value), ()):
+        rule = CONSTRAINT_RULES[i]
+        target = rule.get("excludes_field") or rule["requires_field"]
+        if target in context and _violates(rule, context[target]):
+            return True
+    for other, other_value in context.items():
+        for i in RULES_BY_TRIGGER.get((other, other_value), ()):
+            rule = CONSTRAINT_RULES[i]
+            if (rule.get("excludes_field") or rule["requires_field"]) == field \
+                    and _violates(rule, value):
+                return True
+    return False
