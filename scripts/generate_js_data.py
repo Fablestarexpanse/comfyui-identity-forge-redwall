@@ -45,6 +45,7 @@ from nodes.identity_forge import (  # noqa: E402
 
 _JS_PATH = ROOT / "js" / "identity_forge.js"
 _COSPLAYER_JS_PATH = ROOT / "js" / "identity_forge_cosplayer.js"
+_PICKER_JS_PATH = ROOT / "js" / "identity_forge_picker.js"
 _START = "// >>> GENERATED DATA"
 _END = "// <<< GENERATED DATA <<<"
 _HEADER = (
@@ -116,6 +117,41 @@ def render_block() -> str:
     ])
 
 
+def _builtin_cosplayers() -> dict[str, dict]:
+    """The ``COSPLAYERS`` literal as written in ``data/cosplayers.py``.
+
+    Parsed with ``ast``, never imported, for the reason given in
+    :func:`_builtin_cosplayer_franchises`.
+    """
+    import ast
+
+    source = (ROOT / "data" / "cosplayers.py").read_text(encoding="utf-8")
+    for node in ast.walk(ast.parse(source)):
+        if (isinstance(node, ast.AnnAssign)
+                and getattr(node.target, "id", "") == "COSPLAYERS"):
+            return ast.literal_eval(node.value)
+    raise RuntimeError("COSPLAYERS literal not found in data/cosplayers.py")
+
+
+def render_roster_block() -> str:
+    """The generated block for ``js/identity_forge_picker.js``: one card per
+    built-in canon beast, holding only what the picker shows or searches."""
+    roster = []
+    for name, entry in sorted(_builtin_cosplayers().items()):
+        signature = entry.get("signature") or {}
+        roster.append({
+            "name": name,
+            "book": entry.get("franchise", ""),
+            "species": entry.get("species", ""),
+            "gender": entry.get("gender", ""),
+            "role": signature.get("role", ""),
+            "allegiance": signature.get("allegiance", ""),
+            "desc": entry.get("costume", ""),
+        })
+    lines = ",\n".join("  " + json.dumps(card, ensure_ascii=False) for card in roster)
+    return "\n".join([_HEADER, f"const ROSTER = [\n{lines},\n];", _END])
+
+
 def _builtin_cosplayer_franchises() -> dict[str, list[str]]:
     """``{franchise: [character names]}`` for the BUILT-IN roster only.
 
@@ -175,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     targets = (
         (_JS_PATH, render_block, "data/fields.py"),
         (_COSPLAYER_JS_PATH, render_cosplayer_block, "data/cosplayers.py"),
+        (_PICKER_JS_PATH, render_roster_block, "data/cosplayers.py"),
     )
     stale = False
     for path, render, origin in targets:

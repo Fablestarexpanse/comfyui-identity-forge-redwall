@@ -13,6 +13,11 @@ Exposes seven nodes:
   groups (e.g. "sci-fi" shoes) for per-element stylistic tilts.
 * ``IdentityForgeVaultSave`` — save a generated character to a local vault.
 * ``IdentityForgeVaultLoad`` — recall a saved character as a chainable preset.
+* ``IdentityForgeTurnaround`` — one resolved character from every camera angle,
+  as a list of prompts (one image per view).
+* ``IdentityForgeExpressionSheet`` / ``SceneSheet`` / ``OutfitSheet`` /
+  ``AgeProgression`` — the same resolved character varied along one axis
+  (expression, place, garb style, life stage), again as a list of prompts.
 
 Discovery uses the ComfyUI V3 ``comfy_entrypoint`` mechanism. Frontend widgets
 live in ``./js`` and are served via ``WEB_DIRECTORY``. The vault nodes also
@@ -30,6 +35,11 @@ try:
     from .nodes.identity_forge_modifier import IdentityForgeModifier
     from .nodes.identity_forge_vault_save import IdentityForgeVaultSave
     from .nodes.identity_forge_vault_load import IdentityForgeVaultLoad
+    from .nodes.identity_forge_turnaround import IdentityForgeTurnaround
+    from .nodes.identity_forge_sheets import (
+        IdentityForgeAgeProgression, IdentityForgeExpressionSheet,
+        IdentityForgeOutfitSheet, IdentityForgeSceneSheet,
+    )
 except ImportError:  # pragma: no cover
     from nodes.identity_forge import IdentityForge
     from nodes.identity_forge_archetype import IdentityForgeArchetype
@@ -38,6 +48,11 @@ except ImportError:  # pragma: no cover
     from nodes.identity_forge_modifier import IdentityForgeModifier
     from nodes.identity_forge_vault_save import IdentityForgeVaultSave
     from nodes.identity_forge_vault_load import IdentityForgeVaultLoad
+    from nodes.identity_forge_turnaround import IdentityForgeTurnaround
+    from nodes.identity_forge_sheets import (
+        IdentityForgeAgeProgression, IdentityForgeExpressionSheet,
+        IdentityForgeOutfitSheet, IdentityForgeSceneSheet,
+    )
 
 #: Tells ComfyUI where to find this pack's frontend JavaScript.
 WEB_DIRECTORY = "./js"
@@ -156,7 +171,10 @@ class IdentityForgeExtension(ComfyExtension):
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
         return [IdentityForge, IdentityForgeArchetype, IdentityForgeCosplayer,
                 IdentityForgeCreature, IdentityForgeModifier,
-                IdentityForgeVaultSave, IdentityForgeVaultLoad]
+                IdentityForgeVaultSave, IdentityForgeVaultLoad,
+                IdentityForgeTurnaround, IdentityForgeExpressionSheet,
+                IdentityForgeSceneSheet, IdentityForgeOutfitSheet,
+                IdentityForgeAgeProgression]
 
 
 async def comfy_entrypoint() -> IdentityForgeExtension:

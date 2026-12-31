@@ -107,7 +107,7 @@ FORGE_WIDGETS = {
     "gender": "Any",
     "wardrobe": "Match gender",
     "size_scale": "Auto",
-    "hair_color_scope": "Natural only",
+    "pelt_color_scope": "Natural only",
     "accessory_density": "None",
     "location_setting": "Any indoor/outdoor",
     "set_all_fields": "Off",

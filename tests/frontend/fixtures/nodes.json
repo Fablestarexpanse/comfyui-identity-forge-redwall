@@ -3115,5 +3115,141 @@
         "Skip"
       ]
     }
+  ],
+  "IdentityForgeTurnaround": [
+    {
+      "name": "views",
+      "default": "Turnaround (6)",
+      "type": "combo",
+      "options": [
+        "Turnaround (6)",
+        "Turnaround (4)",
+        "Front + back (2)",
+        "Front + profile (2)"
+      ]
+    },
+    {
+      "name": "framing",
+      "default": "Full body",
+      "type": "combo",
+      "options": [
+        "Full body",
+        "Waist up",
+        "Chest up",
+        "Head and shoulders",
+        "Unspecified"
+      ]
+    },
+    {
+      "name": "pose",
+      "default": "standing squarely, paws at the sides",
+      "type": "combo",
+      "options": [
+        "standing squarely, paws at the sides",
+        "standing at ease",
+        "Keep the character's pose"
+      ]
+    }
+  ],
+  "IdentityForgeExpressionSheet": [
+    {
+      "name": "sheet",
+      "default": "Basic (6)",
+      "type": "combo",
+      "options": [
+        "Basic (6)",
+        "Full (10)",
+        "Light and dark (4)"
+      ]
+    },
+    {
+      "name": "framing",
+      "default": "Chest up",
+      "type": "combo",
+      "options": [
+        "Keep the character's framing",
+        "Full body",
+        "Waist up",
+        "Chest up",
+        "Head and shoulders"
+      ]
+    }
+  ],
+  "IdentityForgeSceneSheet": [
+    {
+      "name": "sheet",
+      "default": "Tour of Mossflower country (8)",
+      "type": "combo",
+      "options": [
+        "Tour of Mossflower country (8)",
+        "Abbey interior (6)",
+        "Abbey grounds (6)",
+        "Mossflower Wood (6)",
+        "River and marsh (6)",
+        "Salamandastron (6)",
+        "Shore and sea (6)",
+        "Ruins and vermin ground (6)",
+        "Wild country (6)"
+      ]
+    },
+    {
+      "name": "framing",
+      "default": "Keep the character's framing",
+      "type": "combo",
+      "options": [
+        "Keep the character's framing",
+        "Full body",
+        "Waist up",
+        "Chest up",
+        "Head and shoulders"
+      ]
+    }
+  ],
+  "IdentityForgeOutfitSheet": [
+    {
+      "name": "sheet",
+      "default": "Wardrobe (6)",
+      "type": "combo",
+      "options": [
+        "Wardrobe (4)",
+        "Wardrobe (6)",
+        "Wardrobe (12)"
+      ]
+    },
+    {
+      "name": "framing",
+      "default": "Full body",
+      "type": "combo",
+      "options": [
+        "Keep the character's framing",
+        "Full body",
+        "Waist up",
+        "Chest up",
+        "Head and shoulders"
+      ]
+    }
+  ],
+  "IdentityForgeAgeProgression": [
+    {
+      "name": "sheet",
+      "default": "Whole life (5)",
+      "type": "combo",
+      "options": [
+        "Whole life (5)",
+        "Grown (3)"
+      ]
+    },
+    {
+      "name": "framing",
+      "default": "Keep the character's framing",
+      "type": "combo",
+      "options": [
+        "Keep the character's framing",
+        "Full body",
+        "Waist up",
+        "Chest up",
+        "Head and shoulders"
+      ]
+    }
   ]
 }

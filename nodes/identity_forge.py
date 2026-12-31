@@ -20,6 +20,8 @@ Design notes
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Iterator
+import heapq
 import json
 import random
 import re
@@ -36,7 +38,9 @@ try:
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
         SHOE_RE, COLOUR_WORD_RE, PATTERN_WORD_RE, LEADING_ARTICLE_RE,
     )
-    from ..data.constraints import CONSTRAINT_RULES
+    from ..data.constraints import (
+        CONSTRAINT_RULES, RULES_BY_FIELD, RULES_BY_TARGET, RULES_BY_TRIGGER,
+    )
     from ..data.species import (
         SPECIES, SCALE_BY_SPECIES, FURRED_BY_SPECIES, nouns_for,
         PELT_NOUN_BY_SPECIES,
@@ -50,7 +54,9 @@ except ImportError:  # pragma: no cover — standalone/test context
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
         SHOE_RE, COLOUR_WORD_RE, PATTERN_WORD_RE, LEADING_ARTICLE_RE,
     )
-    from data.constraints import CONSTRAINT_RULES
+    from data.constraints import (
+        CONSTRAINT_RULES, RULES_BY_FIELD, RULES_BY_TARGET, RULES_BY_TRIGGER,
+    )
     from data.species import (
         SPECIES, SCALE_BY_SPECIES, FURRED_BY_SPECIES, nouns_for,
         PELT_NOUN_BY_SPECIES,
@@ -339,16 +345,6 @@ _CONCEALED_HAIR_GROUPS: frozenset[str] = frozenset()
 #: the rest of "Species & Anatomy" (pelt, tail, paws) is still visible.
 _CONCEALED_HAIR_FIELDS: frozenset[str] = frozenset({"ears", "headgear"})
 
-#: Scalp-hair fields dropped when ``hair_length`` resolves to "bald" — there is no
-#: hair for a colour/texture/style/part/highlight/accessory to describe, so any of
-#: them would only contradict the bald head. ``hair_length`` itself stays (it is
-#: what voices the bald head) and ``facial_hair`` stays (bald + beard is natural).
-#: Mirrors the Cosplayer node's ``_BALD_SUPPRESS`` for costume-declared bald heads.
-_BALD_SCALP_FIELDS: tuple[str, ...] = (
-    "hair_color", "hair_texture", "hair_style", "hair_part",
-    "hair_highlights", "hair_accessory",
-)
-
 #: Body/Demographics fields dropped when a character is BOTH fully masked
 #: (``covers_face``) AND a full hard shell (``covers_body`` / ``_FULL_COVER_RE``):
 #: the being is entirely encased, so a randomized human ``skin_tone`` would render as
@@ -447,6 +443,11 @@ _PROSE_PLAN_WEIGHTS: dict[str, float] = {
 #: as order and the snapshot would stop being reviewable.
 _PLAN_STREAM = 0x504C414E
 
+#: Same idea for the pelt re-draw after the solver changes the species (see
+#: generate_character): its own stream, so the re-draw moves the pelt and
+#: nothing else.
+_PELT_STREAM = 0x50454C54
+
 
 def _check_prose_plans() -> None:
     """Fail at import if a plan breaks one of the three invariants."""
@@ -494,48 +495,11 @@ _ABSENCE_EXACT: frozenset[str] = frozenset({
     "natural bare", "bare natural lips", "bare nails", "clean shaven", "none",
 })
 
-#: Gloved/gauntleted hands cover the fingers, so a randomized fingernail polish or
-#: ring would render *on top of* the glove (a reported t2i bug). When the resolved
-#: outfit covers the hands the engine forces the finger fields (nails, rings, and
-#: ring-typed other_jewelry) absent — see ``generate_character``. ``_FINGERLESS_RE``
-#: opts out: fingerless gloves expose the fingers, so nails/rings should still show.
-#: Iconic power rings worn *over* the glove (Green Lantern, Sinestro) live in the
-#: costume prose (outfit_description), not the ``rings`` field, so they are untouched.
+#: Gloved/gauntleted paws are covered, which ``generate_character`` passes to the
+#: prose as ``hands_visible``. ``_FINGERLESS_RE`` opts out: fingerless gloves leave
+#: them showing.
 _GLOVE_RE = re.compile(r"\b(?:glove|gauntlet|mitten)s?\b", re.IGNORECASE)
 _FINGERLESS_RE = re.compile(r"fingerless", re.IGNORECASE)
-
-#: An outfit that already includes headwear (a top hat, a helmet, a hood) can't
-#: also wear a randomized hat from the ``accessories`` field — "a top hat …
-#: accessorized with wide brim sun hat" stacks two hats (the reported quirk).
-#: When the resolved outfit_description reads as headwear, the engine drops a
-#: hat-valued ``accessories`` draw (non-hat accessories — sunglasses, belts,
-#: scarves — still show; an explicit user lock is respected, as with gloves).
-#: ``_HAT_ACCESSORY_VALUES`` mirrors the hat entries of the ``accessories``
-#: pool in ``data/fields.py`` — keep the two in sync when editing that field.
-_HAT_RE = re.compile(
-    r"\b(?:hat|cap|beret|hood(?:ed)?|helm(?:et)?|cowl|crown|tiara|beanie|fedora|"
-    r"turban|headdress|headpiece|headscarf|bonnet|sombrero|circlet|diadem|veil|"
-    r"visor)s?\b",
-    re.IGNORECASE,
-)
-_HAT_ACCESSORY_VALUES: frozenset[str] = frozenset({
-    "wide brim sun hat", "baseball cap", "beret", "woven hat",
-    # 0.83.0 additions to the accessories pool. Keeping this in sync is mandatory --
-    # the docstring above says so, and a missed entry means that hat can stack on a
-    # hooded or helmeted outfit. ``AccessoryHatSyncTests`` now enforces it mechanically
-    # rather than relying on someone reading the comment.
-    "flat cap", "bucket hat", "wool beanie",
-})
-
-#: ``accessories`` values that cover the hands (0.83.0). ``_GLOVE_RE`` has always scanned
-#: ``outfit_description``, but gloves became drawable from the ``accessories`` field in
-#: 0.83.0, and a randomized glove there hides the fingers exactly the same way — so nails
-#: and rings have to be dropped for it too, or polish renders on top of leather.
-#: ``fingerless gloves`` is deliberately NOT here: it exposes the fingers, the same
-#: carve-out ``_FINGERLESS_RE`` makes for costume text.
-_GLOVE_ACCESSORY_VALUES: frozenset[str] = frozenset({
-    "leather gloves", "long opera gloves",
-})
 
 #: Costume phrases that mean the whole body is encased in a hard shell — a robot /
 #: droid / powered armour / full plate / exoskeleton / carapace — so there is no
@@ -1036,12 +1000,6 @@ def _build_option_pool(
         natural = set(field_def.get("natural_pelt_colors", base))
         base = [c for c in base if c in natural]
 
-    # An already-present hair_style (a lock — styles randomize after lengths)
-    # implies scalp hair exists, so never draw a bald head under it: the bald
-    # scrub spares locked styles, which would leave "bald ... high ponytail".
-    if field_name == "hair_length" and resolved.get("hair_style"):
-        base = [v for v in base if v != "bald"]
-
     if field_name == "location":
         setting = resolved.get("location_setting", "Any indoor/outdoor")
         if setting == "Studio / solid backdrop":
@@ -1331,25 +1289,66 @@ def _visible_scar_placements(pool: list[str], resolved: dict[str, str]) -> list[
     return [p for p in pool if p not in excluded] or ["across the muzzle"]
 
 
-def _deferred_exclusions(field_name: str, resolved: dict[str, str],
-                         presentation: str) -> set[str]:
+def _rules_against(
+    target: str, resolved: dict[str, str], presentation: str | None
+) -> Iterator[dict]:
+    """Every rule about ``target`` whose trigger currently holds.
+
+    Looked up through ``RULES_BY_TARGET`` instead of scanning the whole rule
+    list (ported from upstream 2.20.1). A presentation-gated trim counts only
+    for a Masculine presentation.
+    """
+    by_trigger = RULES_BY_TARGET.get(target, {})
+    for trigger in resolved.items():
+        for rule in by_trigger.get(trigger, ()):
+            if presentation == "Masculine" or not rule.get("presentation_gated"):
+                yield rule
+
+
+def _firing_rules(resolved: dict[str, str], presentation: str | None) -> Iterator[dict]:
+    """One pass over CONSTRAINT_RULES: each rule whose trigger holds *when its turn comes*.
+
+    The caller edits ``resolved`` between rules, and an edit can arm or disarm
+    any rule later in the list. Output must stay identical to walking the whole
+    list in order, because every seed depends on it (``RuleIndexTests`` compares
+    the two). Trigger values match exactly; the "absence" notion applies only to
+    prose rendering, never to whether a rule fires.
+    """
+    waiting: list[int] = []  # heap of list positions
+    seen: dict[str, str] = {}
+    last = -1
+    while True:
+        if resolved != seen:
+            for trigger in resolved.items() - seen.items():
+                for i in RULES_BY_TRIGGER.get(trigger, ()):
+                    if i > last:
+                        heapq.heappush(waiting, i)
+            seen = dict(resolved)
+        if not waiting:
+            return
+        i = heapq.heappop(waiting)
+        rule = CONSTRAINT_RULES[i]
+        # Already had its turn (queued twice), or disarmed by an edit since.
+        if i == last or resolved.get(rule["field"]) != rule["value"]:
+            continue
+        last = i
+        if presentation == "Masculine" or not rule.get("presentation_gated"):
+            yield rule
+
+
+def _live_exclusions(field_name: str, resolved: dict[str, str],
+                     presentation: str | None) -> set[str]:
     """Values excluded from ``field_name`` by every rule currently firing.
 
-    A deferred field is drawn after :func:`_apply_constraints` has finished, so
-    it never passes through the solver. It is also never a rule's *trigger* --
-    only ever a target -- which means the exclusions firing on it are a plain
-    set union with no repair, no re-pick and no possibility of a cycle. That is
-    why this is a filter here rather than a second solver pass.
+    Used two ways. The solver unions these before a re-pick, so the new value
+    satisfies every live rule at once. And a deferred field, which is drawn
+    after the solver and is only ever a rule's target, is filtered through them
+    directly: a plain set union with no repair and no possibility of a cycle.
     """
     excluded: set[str] = set()
-    for rule in CONSTRAINT_RULES:
-        if rule["type"] != "exclusion" or rule.get("excludes_field") != field_name:
-            continue
-        if rule.get("presentation_gated") and presentation != "Masculine":
-            continue
-        if resolved.get(rule["field"]) != rule["value"]:
-            continue
-        excluded |= set(rule["excludes_values"])
+    for rule in _rules_against(field_name, resolved, presentation):
+        if rule["type"] == "exclusion":
+            excluded.update(rule["excludes_values"])
     return excluded
 
 
@@ -1375,7 +1374,7 @@ def _resolve_deferred_fields(
         pool = _build_option_pool(field_name, field_def, gender, resolved)
         if field_name == "scar_placement":
             pool = _visible_scar_placements(pool, resolved)
-        banned = _deferred_exclusions(field_name, resolved, presentation)
+        banned = _live_exclusions(field_name, resolved, presentation)
         if banned:
             # Never return empty: an over-tight rule set should cost variety,
             # not crash the draw. Same posture as _performable_poses.
@@ -1527,7 +1526,7 @@ def _scale_coherent_pool(field_name: str, pool: list[str], scale_class: str) -> 
             return [v for v in pool if v in _SCALE_SHOWING_SHOTS] or pool
         if field_name == "location":
             return [v for v in pool if v in OUTDOOR_LOCATIONS] or pool
-        if field_name == "body_type":
+        if field_name == "build":
             return [v for v in pool if v not in _STATURE_BODY_TYPES] or pool
         if field_name == "pose":
             return [v for v in pool if v not in FURNITURE_DEPENDENT_POSES] or pool
@@ -1621,14 +1620,8 @@ def _requirement_pins(
     male-makeup rule is gated off and ``makeup_style`` genuinely randomizes -- does
     allow the repair.
     """
-    for rule in CONSTRAINT_RULES:
-        if rule["type"] != "requirement" or rule.get("requires_field") != field:
-            continue
-        if rule.get("presentation_gated") and presentation != "Masculine":
-            continue
-        if resolved.get(rule["field"]) == rule["value"]:
-            return True
-    return False
+    return any(rule["type"] == "requirement"
+               for rule in _rules_against(field, resolved, presentation))
 
 
 def _conflicting_trigger_values(
@@ -1669,9 +1662,7 @@ def _conflicting_trigger_values(
     candidate that was about to be (wrongly) chosen.
     """
     conflicting: set[str] = set()
-    for rule in CONSTRAINT_RULES:
-        if rule["field"] != trigger:
-            continue
+    for rule in RULES_BY_FIELD.get(trigger, ()):
         if rule.get("presentation_gated") and presentation != "Masculine":
             continue
         if rule["type"] == "exclusion":
@@ -1729,17 +1720,7 @@ def _apply_constraints(
     for _ in range(_MAX_CONSTRAINT_ITERATIONS):
         changed = False
 
-        for rule in CONSTRAINT_RULES:
-            # A masculine-default trim only fires when the man reads Masculine; a
-            # Feminine/"Any" wardrobe leaves the feminine-coded pool intact.
-            if rule.get("presentation_gated") and presentation != "Masculine":
-                continue
-            # Trigger values are concrete option values (e.g. "no makeup",
-            # "Natural only"); match exactly. The "absence" notion applies only
-            # to prose rendering, never to whether a rule fires.
-            if resolved.get(rule["field"]) != rule["value"]:
-                continue
-
+        for rule in _firing_rules(resolved, presentation):
             if rule["type"] == "exclusion":
                 target = rule["excludes_field"]
                 excluded = set(rule["excludes_values"])
@@ -1795,17 +1776,7 @@ def _apply_constraints(
                 # more correct. The contrapositive branch above already builds its
                 # ``conflicting`` set the same way, so this only brings the forward
                 # direction in line with it.
-                forbidden = set(excluded)
-                for other in CONSTRAINT_RULES:
-                    if (other["type"] != "exclusion"
-                            or other.get("excludes_field") != target):
-                        continue
-                    if (other.get("presentation_gated")
-                            and presentation != "Masculine"):
-                        continue
-                    if resolved.get(other["field"]) != other["value"]:
-                        continue
-                    forbidden.update(other["excludes_values"])
+                forbidden = excluded | _live_exclusions(target, resolved, presentation)
                 # ...and every value of the target that would CONTRADICT a locked
                 # field if it were chosen. The union above covers rules that fire
                 # on the target; this covers rules where the target is the
@@ -2578,12 +2549,30 @@ def merge_preset_documents(upstream_json: str, own_json: str) -> str:
 
     # The downstream document supplies its own costume, so the upstream's
     # costume-derived flags no longer describe anything that is being worn.
+    #
+    # A downstream Creature document replaces the body rather than the costume:
+    # * Feral suppresses the Garb group outright, so nothing of the upstream
+    #   costume is worn and every costume key goes (upstream's rule, cf340a5).
+    # * An upright creature of a DIFFERENT species keeps the costume and any
+    #   mask -- a harlequin mask sits as well on an otter as on a fox -- but
+    #   not the size tier, which described the body that was just replaced.
+    #   A canon Badger Lord's "giant" must not land on a wired shrew.
     dropped_scale = False
-    if "outfit_description" in own_fields:
-        for key in _COSTUME_META_KEYS:
-            if key not in own_meta and key in meta:
-                del meta[key]
-                dropped_scale = dropped_scale or key == "size_scale"
+    own_species = own_meta.get("creature_of")
+    upstream_species = next(
+        (section["species"] for section in upstream.values()
+         if isinstance(section, dict) and isinstance(section.get("species"), str)),
+        None)
+    if "outfit_description" in own_fields or own_meta.get("form") == _FORM_FERAL:
+        stale_keys: tuple[str, ...] = _COSTUME_META_KEYS
+    elif own_species and own_species != upstream_species:
+        stale_keys = ("size_scale",)
+    else:
+        stale_keys = ()
+    for key in stale_keys:
+        if key not in own_meta and key in meta:
+            del meta[key]
+            dropped_scale = dropped_scale or key == "size_scale"
 
     # A ``size_scale`` entry always ships with an authored ``scale_prose`` locked into
     # ``stature`` (validator-enforced), so dropping the tier has to drop that phrase
@@ -2952,6 +2941,7 @@ def generate_character(
         covers_face=covers_face, covers_body=covers_body, covers_hair=covers_hair,
         scale_class=scale_class,
     )
+    drawn_species = resolved.get("species")
 
     # Wardrobe presentation gates the masculine-default trims: a man reads Masculine
     # under "Match gender", but a Feminine/"Any" wardrobe keeps feminine-coded
@@ -2962,6 +2952,23 @@ def generate_character(
     )
     for message in warnings:
         print(message)
+
+    # The pelt was drawn leaning to the species the randomizer picked. When the
+    # solver re-picks the species to satisfy a rule, that lean points at the
+    # wrong beast -- measured, the pelt matched the final species 14% of the
+    # time after a re-pick against 82% otherwise. Draw it again for the species
+    # the beast ended up as. No rule reads pelt_color, so this cannot unsettle
+    # the solver's result.
+    if (resolved.get("species") != drawn_species
+            and "pelt_color" not in locked_clean
+            and not _is_absent(resolved.get("pelt_color"))):
+        pelt_rng = random.Random(seed ^ _PELT_STREAM)
+        pelt_def = FIELD_DEFINITIONS["pelt_color"]
+        pelt_pool = _bias_pelt_color(
+            _build_option_pool("pelt_color", pelt_def, gender, resolved),
+            resolved.get("species"), pelt_rng)
+        if pelt_pool:
+            resolved["pelt_color"] = _weighted_choice(pelt_def, pelt_pool, gender, pelt_rng)
 
     # A costume override (outfit_description supplied by an archetype/cosplayer)
     # is already a complete outfit, so the separately-randomized garment fields
@@ -3021,16 +3028,6 @@ def generate_character(
     # rings field.
     outfit_text = resolved.get("outfit_description") or ""
 
-    # An outfit that already includes headwear can't stack a second hat from the
-    # randomized ``accessories`` field ("a top hat … accessorized with wide brim
-    # sun hat"). Drop a hat-valued draw when the outfit reads as headwear — this
-    # covers cosplayer costumes, archetype outfits and random outfits alike, and
-    # costs no RNG. Non-hat accessories still show; a user lock is respected.
-    if (_HAT_RE.search(outfit_text)
-            and resolved.get("accessories") in _HAT_ACCESSORY_VALUES
-            and "accessories" not in locked_clean):
-        resolved.pop("accessories", None)
-
     # The same rule, generalized to every other worn item the costume can already name
     # (0.83.0). See ``WORN_ITEM_RES``: a costume that spells out a pendant, earrings, a
     # ring, a bangle, a brooch or a bag must not have a second one bolted on by the
@@ -3061,24 +3058,6 @@ def generate_character(
     # outfit rolls headwear; jewellery stays, governed by the full-shell rule below.)
     if "outfit_description" in locked_clean:
         for field in _COSTUME_SUPPRESSED_EXTRAS:
-            if field not in locked_clean:
-                resolved.pop(field, None)
-
-    # Gloved/gauntleted hands hide the fingers, so a randomized fingernail polish or ring
-    # would render on top of the glove (the reported bug). Two sources: the resolved
-    # outfit text, and -- since 0.83.0, when gloves joined the pool -- the `accessories`
-    # field. ``_FINGERLESS_RE`` opts out: fingerless gloves expose the fingers, so
-    # nails/rings should still show. A power ring worn OVER the glove (Green Lantern,
-    # Sinestro) is written into the costume prose, not the ``rings`` field, so it survives.
-    # ``other_jewelry`` holds only body pieces (anklet, arm cuff, body chain, ...), none of
-    # which sit on the fingers, so gloves suppress nails + the dedicated rings field only.
-    #
-    # Deliberately placed AFTER the costume-extras suppression above: a locked costume
-    # drops the random `accessories` draw entirely, and suppressing nails for a glove that
-    # was itself just dropped would be over-suppression from a value that never renders.
-    if ((_GLOVE_RE.search(outfit_text) and not _FINGERLESS_RE.search(outfit_text))
-            or resolved.get("accessories") in _GLOVE_ACCESSORY_VALUES):
-        for field in ("nails", "rings"):
             if field not in locked_clean:
                 resolved.pop(field, None)
 
@@ -3191,7 +3170,7 @@ def generate_character(
     # full shell hide them, and their nails were already dropped above.
     hands_covered = full_shell or bool(
         _GLOVE_RE.search(outfit_text) and not _FINGERLESS_RE.search(outfit_text)
-    ) or resolved.get("accessories") in _GLOVE_ACCESSORY_VALUES
+    )
     # A stream of its own, so which plan is drawn cannot shift a field draw --
     # same seed, same beast, different telling. See _PROSE_PLANS.
     plan_rng = random.Random(seed ^ _PLAN_STREAM)

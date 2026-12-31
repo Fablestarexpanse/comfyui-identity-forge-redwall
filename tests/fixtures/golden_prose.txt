@@ -96,7 +96,7 @@ A mature anthropomorphic snake of forty seasons with a whip-thin build, middling
 }
 
 ### 1001 gender=Male
-A very young anthropomorphic squirrel kit of six seasons with a slight build, very small, forge-toughened, and shoulders rolled forward. He has pale amber sharp and quick eyes, ears pierced along their whole rim, a wet questing snout, sun-bleached brow fur, a gap-toothed grin, a heavy-browed head, a jaw held permanently clenched, and neat deft paws. He also has long wiry arms and strong springing hindpaws. His pelt is moss-stained brown, roan-flecked, and sea-salted. He has a scarred and half-docked tail. He wears a faded-blue northern clothes bulked out with fleece beneath in embroidered cloth, an infirmary apron hung with pouches, a broad leather belt, and stout travelling boots. He has a shell strung on sinew, a splint-bracer of bound withies, and a smooth river stone on a thong. He carries a wooden bowl, with a slung war-horn. He is a treetop scout. He is quick-tempered. He speaks in old formal Abbey diction. He is standing braced against the wind. His expression is level and unhurried, set in a fallen oak thick with moss, under late afternoon warm sunlight, during spring, the framing is high angle looking down, composed with a tight crop and little headroom, and with a restless mood.
+A very young anthropomorphic squirrel kit of six seasons with a slight build, very small, forge-toughened, and shoulders rolled forward. He has pale amber sharp and quick eyes, ears pierced along their whole rim, a wet questing snout, sun-bleached brow fur, a gap-toothed grin, a heavy-browed head, a jaw held permanently clenched, and neat deft paws. He also has long wiry arms and strong springing hindpaws. His pelt is rust red, roan-flecked, and sea-salted. He has a scarred and half-docked tail. He wears a faded-blue northern clothes bulked out with fleece beneath in embroidered cloth, an infirmary apron hung with pouches, a broad leather belt, and stout travelling boots. He has a shell strung on sinew, a splint-bracer of bound withies, and a smooth river stone on a thong. He carries a wooden bowl, with a slung war-horn. He is a treetop scout. He is quick-tempered. He speaks in old formal Abbey diction. He is standing braced against the wind. His expression is level and unhurried, set in a fallen oak thick with moss, under late afternoon warm sunlight, during spring, the framing is high angle looking down, composed with a tight crop and little headroom, and with a restless mood.
 --- json ---
 {
   "Adornment": {
@@ -173,7 +173,7 @@ A very young anthropomorphic squirrel kit of six seasons with a slight build, ve
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "neat deft paws",
-    "pelt_color": "moss-stained brown",
+    "pelt_color": "rust red",
     "pelt_condition": "sea-salted",
     "pelt_pattern": "roan-flecked",
     "tail": "a scarred and half-docked tail"
@@ -1332,7 +1332,7 @@ A mature anthropomorphic eel of forty-six seasons with a lean build, middling, r
 }
 
 ### 1014 gender=Male
-A young anthropomorphic squirrel of eight seasons with a river-lean build, very small, grown heavy and slow, and loose and rolling. He has grey heavy-lidded eyes, ears pierced along their whole rim, a sharp pointed snout, thick bristling whiskers, a permanently furrowed brow, a gap-toothed grin, a lopsided head, healed crooked, a heavy jaw, and scarred and thickened paws. He also has long wiry arms and strong springing hindpaws. His pelt is dusty grey, dappled, and wind-ruffled. He has a tail thick with winter fur. He wears a charcoal rags marked with a master's tally-daub, a patched grey pilgrim cloak, a horned war-helm, a quilted jack sewn with iron rings, and a single boot and one bare paw. He bears a dagger and a weighted cosh. He is a treetop scout. He is melancholy. He speaks in plain Abbey speech. He is standing squarely, paws at the sides. His expression is curious, set in a burnt-out farmstead, under warm lantern light, during winter, the framing is straight-on eye level, composed with centered symmetry, and with a nostalgic mood.
+A young anthropomorphic squirrel of eight seasons with a river-lean build, very small, grown heavy and slow, and loose and rolling. He has grey heavy-lidded eyes, ears pierced along their whole rim, a sharp pointed snout, thick bristling whiskers, a permanently furrowed brow, a gap-toothed grin, a lopsided head, healed crooked, a heavy jaw, and scarred and thickened paws. He also has long wiry arms and strong springing hindpaws. His pelt is foxy red, dappled, and wind-ruffled. He has a tail thick with winter fur. He wears a charcoal rags marked with a master's tally-daub, a patched grey pilgrim cloak, a horned war-helm, a quilted jack sewn with iron rings, and a single boot and one bare paw. He bears a dagger and a weighted cosh. He is a treetop scout. He is melancholy. He speaks in plain Abbey speech. He is standing squarely, paws at the sides. His expression is curious, set in a burnt-out farmstead, under warm lantern light, during winter, the framing is straight-on eye level, composed with centered symmetry, and with a nostalgic mood.
 --- json ---
 {
   "Adornment": {
@@ -1409,7 +1409,7 @@ A young anthropomorphic squirrel of eight seasons with a river-lean build, very 
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "scarred and thickened paws",
-    "pelt_color": "dusty grey",
+    "pelt_color": "foxy red",
     "pelt_condition": "wind-ruffled",
     "pelt_pattern": "dappled",
     "tail": "a tail thick with winter fur"
@@ -3059,7 +3059,7 @@ An anthropomorphic vixen of twenty-four seasons with a whip-thin build, short, s
 }
 
 ### 1032 accessory_density=Minimal
-An anthropomorphic Badger Mother of twenty seasons with a rangy build, tall, road-worn, and wary and half-turned. Her pelt is snow white and patchy with age. She has near-black sharp and quick eyes, close-set folded ears, a fine tapering muzzle, short stiff whiskers, dark brow markings, teeth filed to points, a small rounded head, a delicate jaw, and heavy blunt-clawed paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She wears a moss-green performer's clothes cut for a leap and a tumble in linen, a knotted headscarf, a scarred war-belt with a great buckle, oiled leather forearm wraps, and soft hide pawwraps. She fights with bare paws, and bears a garrotte cord and a hide-covered war-shield. She carries a woven basket of provisions. She is vain. She speaks in plain Abbey speech. She is leaning against a doorframe. Her expression is cold and appraising, set in an otter holt entrance below the bank, under harsh angled light casting long hard shadows, during summer, the framing is wide shot with subject off-center, composed with the subject small against open negative space, and with a restless mood.
+An anthropomorphic Badger Mother of twenty seasons with a rangy build, tall, road-worn, and wary and half-turned. Her pelt is black-and-white and patchy with age. She has near-black sharp and quick eyes, close-set folded ears, a fine tapering muzzle, short stiff whiskers, dark brow markings, teeth filed to points, a small rounded head, a delicate jaw, and heavy blunt-clawed paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She wears a moss-green performer's clothes cut for a leap and a tumble in linen, a knotted headscarf, a scarred war-belt with a great buckle, oiled leather forearm wraps, and soft hide pawwraps. She fights with bare paws, and bears a garrotte cord and a hide-covered war-shield. She carries a woven basket of provisions. She is vain. She speaks in plain Abbey speech. She is leaning against a doorframe. Her expression is cold and appraising, set in an otter holt entrance below the bank, under harsh angled light casting long hard shadows, during summer, the framing is wide shot with subject off-center, composed with the subject small against open negative space, and with a restless mood.
 --- json ---
 {
   "Adornment": {
@@ -3137,7 +3137,7 @@ An anthropomorphic Badger Mother of twenty seasons with a rangy build, tall, roa
     "legs_feet": "heavy clawed footpaws",
     "markings": "no markings",
     "paws_claws": "heavy blunt-clawed paws",
-    "pelt_color": "snow white",
+    "pelt_color": "black-and-white",
     "pelt_condition": "patchy with age",
     "pelt_pattern": "no pattern",
     "tail": "no tail to speak of"
@@ -4004,7 +4004,7 @@ An anthropomorphic mole of thirty seasons with a thickset build, small, stiff wi
 }
 
 ### 1042 wardrobe=Feminine
-An anthropomorphic squirrelmaid of twenty seasons with a whip-thin build, of middling height, soft from Abbey living, and restless, never still. She has ice blue half-closed and lazy eyes, a shredded ear-tip, a heavy jowled muzzle, a single crooked whisker, a brow tufted like an owl's, worn-down old teeth, a narrow wedge of a head, a jutting underbite, and ink-stained paws. She also has long wiry arms and strong springing hindpaws. Her pelt is sooty black, pale-ringed at the throat, and wind-ruffled. She has a tail thick with winter fur. She wears a woad-blue feast-day best, mended invisibly at the seam in homespun, a bright silk sash, a studded leather jerkin, and rope-soled slippers. She has a shell strung on sinew and a plain wooden pilgrim token. She bears a crossbow of carved beech and a dart-tube of hollow reed. She carries a bundle of arrows, with a battered lute. She is a treetop scout. She is wary. She speaks in old formal Abbey diction. She is standing with the head turned aside. Her expression is mournful, set in the Abbey lawns, under harsh overhead midday sun, during summer, the framing is worm's-eye view from ground, composed with a tight crop and little headroom, and with a tense mood.
+An anthropomorphic squirrelmaid of twenty seasons with a whip-thin build, of middling height, soft from Abbey living, and restless, never still. She has ice blue half-closed and lazy eyes, a shredded ear-tip, a heavy jowled muzzle, a single crooked whisker, a brow tufted like an owl's, worn-down old teeth, a narrow wedge of a head, a jutting underbite, and ink-stained paws. She also has long wiry arms and strong springing hindpaws. Her pelt is foxy red, pale-ringed at the throat, and wind-ruffled. She has a tail thick with winter fur. She wears a woad-blue feast-day best, mended invisibly at the seam in homespun, a bright silk sash, a studded leather jerkin, and rope-soled slippers. She has a shell strung on sinew and a plain wooden pilgrim token. She bears a crossbow of carved beech and a dart-tube of hollow reed. She carries a bundle of arrows, with a battered lute. She is a treetop scout. She is wary. She speaks in old formal Abbey diction. She is standing with the head turned aside. Her expression is mournful, set in the Abbey lawns, under harsh overhead midday sun, during summer, the framing is worm's-eye view from ground, composed with a tight crop and little headroom, and with a tense mood.
 --- json ---
 {
   "Adornment": {
@@ -4081,7 +4081,7 @@ An anthropomorphic squirrelmaid of twenty seasons with a whip-thin build, of mid
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "ink-stained paws",
-    "pelt_color": "sooty black",
+    "pelt_color": "foxy red",
     "pelt_condition": "wind-ruffled",
     "pelt_pattern": "pale-ringed at the throat",
     "tail": "a tail thick with winter fur"
@@ -4492,7 +4492,7 @@ A very young anthropomorphic sparra female of two seasons, standing upright like
 }
 
 ### 1047 accessory_density=None
-An anthropomorphic Badger Mother of twenty seasons with a lean build, small, rope-callused, and stiffly formal. Her pelt is ginger and battle-worn. She has copper wide-spaced eyes, ears laid flat and wary, a heavy jowled muzzle, one gold-capped tooth, a heavy-browed head, a firm jaw, and scarred and thickened paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She wears a russet hide jerkin laced close at the throat and stout travelling boots. She bears a hayfork. She is gentle. She speaks in old formal Abbey diction. She is raising a weapon overhead. Her expression is sly, set in a lonely standing stone on the downs, under soft overcast golden light, during summer, the framing is straight-on eye level, composed with the subject filling most of the frame, and with a restless mood.
+An anthropomorphic Badger Mother of twenty seasons with a lean build, small, rope-callused, and stiffly formal. Her pelt is black-and-white and battle-worn. She has copper wide-spaced eyes, ears laid flat and wary, a heavy jowled muzzle, one gold-capped tooth, a heavy-browed head, a firm jaw, and scarred and thickened paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She wears a russet hide jerkin laced close at the throat and stout travelling boots. She bears a hayfork. She is gentle. She speaks in old formal Abbey diction. She is raising a weapon overhead. Her expression is sly, set in a lonely standing stone on the downs, under soft overcast golden light, during summer, the framing is straight-on eye level, composed with the subject filling most of the frame, and with a restless mood.
 --- json ---
 {
   "Adornment": {
@@ -4569,7 +4569,7 @@ An anthropomorphic Badger Mother of twenty seasons with a lean build, small, rop
     "legs_feet": "heavy clawed footpaws",
     "markings": "no markings",
     "paws_claws": "scarred and thickened paws",
-    "pelt_color": "ginger",
+    "pelt_color": "black-and-white",
     "pelt_condition": "battle-worn",
     "pelt_pattern": "no pattern",
     "tail": "no tail to speak of"
@@ -5631,7 +5631,7 @@ A young anthropomorphic ottermaid of sixteen seasons with a compact and dense bu
 }
 
 ### 1059 accessory_density=Maximal
-An anthropomorphic squirrelmaid of eighteen seasons with a gaunt build, of middling height, hard-muscled, and loose and rolling. Her pelt is sandy fawn, sun-bleached along the spine, and glossy. She has near-black heavy-lidded eyes, tufted ears, a broken and badly-set muzzle, whiskers beaded with river water, thick bristling brows, a chipped tooth, a narrow wedge of a head, a lantern jaw, and scarred and thickened paws. She also has long wiry arms and strong springing hindpaws. She has a scarred and half-docked tail. She has a crushed and mended shoulder along the jaw. She wears a black forge apron pocked where sparks have landed in homespun, a short poncho of oiled hide, an oiled rain cloak, a fur-lined winter cap, a harness of crossed straps, a leather jerkin, wraps stiff with dried blood, and bare paws. She has a bronze torc at the throat, a single brass ear-ring, a seer's rattle, and a nose ring. She bears a pruning hook on a long haft, a corsair's knuckle-hook, and a shield of woven reed and hide. She carries a wooden practice sword, with a bundle of javelins. She is a treetop scout. She is quick-tempered. She speaks in plain Abbey speech. She is striding forward. Her expression is startled, set in the Abbey orchard in full leaf, under guttering torchlight, during winter, the framing is steep overhead bird's-eye view, composed with centered symmetry, and with a joyful mood.
+An anthropomorphic squirrelmaid of eighteen seasons with a gaunt build, of middling height, hard-muscled, and loose and rolling. Her pelt is coal black, sun-bleached along the spine, and glossy. She has near-black heavy-lidded eyes, tufted ears, a broken and badly-set muzzle, whiskers beaded with river water, thick bristling brows, a chipped tooth, a narrow wedge of a head, a lantern jaw, and scarred and thickened paws. She also has long wiry arms and strong springing hindpaws. She has a scarred and half-docked tail. She has a crushed and mended shoulder along the jaw. She wears a black forge apron pocked where sparks have landed in homespun, a short poncho of oiled hide, an oiled rain cloak, a fur-lined winter cap, a harness of crossed straps, a leather jerkin, wraps stiff with dried blood, and bare paws. She has a bronze torc at the throat, a single brass ear-ring, a seer's rattle, and a nose ring. She bears a pruning hook on a long haft, a corsair's knuckle-hook, and a shield of woven reed and hide. She carries a wooden practice sword, with a bundle of javelins. She is a treetop scout. She is quick-tempered. She speaks in plain Abbey speech. She is striding forward. Her expression is startled, set in the Abbey orchard in full leaf, under guttering torchlight, during winter, the framing is steep overhead bird's-eye view, composed with centered symmetry, and with a joyful mood.
 --- json ---
 {
   "Adornment": {
@@ -5709,7 +5709,7 @@ An anthropomorphic squirrelmaid of eighteen seasons with a gaunt build, of middl
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "scarred and thickened paws",
-    "pelt_color": "sandy fawn",
+    "pelt_color": "coal black",
     "pelt_condition": "glossy",
     "pelt_pattern": "sun-bleached along the spine",
     "tail": "a scarred and half-docked tail"
@@ -5823,7 +5823,7 @@ A very young anthropomorphic otter kit of six seasons with a river-lean build, v
 }
 
 ### 1061 pelt_color_scope=Full spectrum
-An anthropomorphic squirrelmaid of twenty-eight seasons with a barrel-chested build, towering, winter-lean, and head cocked and listening. Her pelt is umber, dark-masked across the eyes, and patchy with age. She has hazel bulging eyes, one ear permanently cocked, a long narrow muzzle, whiskers curled at the ends, thick bristling brows, a gap-toothed grin, a flat wide head, a heavy jaw, and ink-stained paws. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She has a pale birthmark across the brow. She wears a russet worn slave shift, hem in strips in embroidered cloth, wraps stiff with dried blood, and cloth bindings. She has a thorn worn through the ear-tip. She bears a hunting bow, a whittled hardwood dirk, and a small round buckler. She carries a hunk of bread and a wedge of cheese. She is a treetop scout. She is patient. She speaks in old formal Abbey diction. She is shielding the face with one arm. Her expression is a warm smile, set in a slave pit dug into clay, under fog-diffused half-light, during autumn, the framing is view from directly behind, composed with the subject small against open negative space, and with a sorrowful mood.
+An anthropomorphic squirrelmaid of twenty-eight seasons with a barrel-chested build, towering, winter-lean, and head cocked and listening. Her pelt is dusty grey, dark-masked across the eyes, and patchy with age. She has hazel bulging eyes, one ear permanently cocked, a long narrow muzzle, whiskers curled at the ends, thick bristling brows, a gap-toothed grin, a flat wide head, a heavy jaw, and ink-stained paws. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She has a pale birthmark across the brow. She wears a russet worn slave shift, hem in strips in embroidered cloth, wraps stiff with dried blood, and cloth bindings. She has a thorn worn through the ear-tip. She bears a hunting bow, a whittled hardwood dirk, and a small round buckler. She carries a hunk of bread and a wedge of cheese. She is a treetop scout. She is patient. She speaks in old formal Abbey diction. She is shielding the face with one arm. Her expression is a warm smile, set in a slave pit dug into clay, under fog-diffused half-light, during autumn, the framing is view from directly behind, composed with the subject small against open negative space, and with a sorrowful mood.
 --- json ---
 {
   "Adornment": {
@@ -5900,7 +5900,7 @@ An anthropomorphic squirrelmaid of twenty-eight seasons with a barrel-chested bu
     "legs_feet": "strong springing hindpaws",
     "markings": "a pale birthmark across the brow",
     "paws_claws": "ink-stained paws",
-    "pelt_color": "umber",
+    "pelt_color": "dusty grey",
     "pelt_condition": "patchy with age",
     "pelt_pattern": "dark-masked across the eyes",
     "tail": "a ragged, half-chewed brush"
@@ -5918,7 +5918,7 @@ An anthropomorphic squirrelmaid of twenty-eight seasons with a barrel-chested bu
 }
 
 ### 1062 location_setting=Indoor
-An anthropomorphic Badger Mother of twenty seasons with a compact and dense build, tall, battle-hardened, and restless, never still. She wears a black plunder worn all at once, none of it matching in oiled hide, a ragged over-tunic, a patched grey pilgrim cloak, a bandolier of pouches, a brigandine of cloth over riveted plates, and a single boot and one bare paw. She has a carved wooden pendant, a plain wooden pilgrim token, heavy gold hoops, clan beads worked into the brush, and a thorn worn through the ear-tip. She bears a halberd and a hand sling. She carries a rolled scroll, with a small keg roped on. Her pelt is salt-and-pepper, banded, and oiled and gleaming. She has red slitted eyes, close-set folded ears, a short upturned snout, sun-bleached brow fur, a snaggled overbite, a blocky scarred head, a firm jaw, and paws hardened by rope and oar. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a stub bandaged at the tip. She is wary. She speaks in plain Abbey speech. She is reaching up to a shelf. Her expression is weary, set in the Abbey scullery, knee-deep in pots, under rushlight glow, during winter, the framing is steep overhead bird's-eye view, composed with a tight crop and little headroom, and with a tense mood.
+An anthropomorphic Badger Mother of twenty seasons with a compact and dense build, tall, battle-hardened, and restless, never still. She wears a black plunder worn all at once, none of it matching in oiled hide, a ragged over-tunic, a patched grey pilgrim cloak, a bandolier of pouches, a brigandine of cloth over riveted plates, and a single boot and one bare paw. She has a carved wooden pendant, a plain wooden pilgrim token, heavy gold hoops, clan beads worked into the brush, and a thorn worn through the ear-tip. She bears a halberd and a hand sling. She carries a rolled scroll, with a small keg roped on. Her pelt is iron grey, banded, and oiled and gleaming. She has red slitted eyes, close-set folded ears, a short upturned snout, sun-bleached brow fur, a snaggled overbite, a blocky scarred head, a firm jaw, and paws hardened by rope and oar. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a stub bandaged at the tip. She is wary. She speaks in plain Abbey speech. She is reaching up to a shelf. Her expression is weary, set in the Abbey scullery, knee-deep in pots, under rushlight glow, during winter, the framing is steep overhead bird's-eye view, composed with a tight crop and little headroom, and with a tense mood.
 --- json ---
 {
   "Adornment": {
@@ -5996,7 +5996,7 @@ An anthropomorphic Badger Mother of twenty seasons with a compact and dense buil
     "legs_feet": "heavy clawed footpaws",
     "markings": "no markings",
     "paws_claws": "paws hardened by rope and oar",
-    "pelt_color": "salt-and-pepper",
+    "pelt_color": "iron grey",
     "pelt_condition": "oiled and gleaming",
     "pelt_pattern": "banded",
     "tail": "a stub bandaged at the tip"
@@ -9168,7 +9168,7 @@ A young anthropomorphic volemaid of sixteen seasons with a barrel-chested build,
 }
 
 ### 1096 wardrobe=Any
-An old anthropomorphic Badger Mother of sixty seasons with a lean build, towering, hard-muscled, and slouching. She has ice blue small and shrewd eyes, short rounded ears set low, a broad heavy muzzle, small neat white teeth, a heavy square head, a scarred jaw, and paws hardened by rope and oar. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a slave brand burned into the shoulder and a web of thin blade scars down the length of the tail. Her pelt is tawny and singed along one side. She has a scarred and half-docked tail. She wears a mustard healer's dress hung about with small pouches in patched cloth, a mail coif, a belt hung with keys, and cloth bindings. She has a plain wooden pilgrim token and a pair of small copper hoops. She bears a hayfork and a razor bound in cloth. She carries a folded map of hide, with a coil of climbing rope. She is vain. She speaks in plain Abbey speech. She is creeping low and silent. Her expression is determined, set in a lonely stone bridge, under warm lantern light, during autumn, the framing is steep overhead bird's-eye view, composed with centered symmetry, and with a cheerful mood.
+An old anthropomorphic Badger Mother of sixty seasons with a lean build, towering, hard-muscled, and slouching. She has ice blue small and shrewd eyes, short rounded ears set low, a broad heavy muzzle, small neat white teeth, a heavy square head, a scarred jaw, and paws hardened by rope and oar. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a slave brand burned into the shoulder and a web of thin blade scars down the length of the tail. Her pelt is iron grey and singed along one side. She has a scarred and half-docked tail. She wears a mustard healer's dress hung about with small pouches in patched cloth, a mail coif, a belt hung with keys, and cloth bindings. She has a plain wooden pilgrim token and a pair of small copper hoops. She bears a hayfork and a razor bound in cloth. She carries a folded map of hide, with a coil of climbing rope. She is vain. She speaks in plain Abbey speech. She is creeping low and silent. Her expression is determined, set in a lonely stone bridge, under warm lantern light, during autumn, the framing is steep overhead bird's-eye view, composed with centered symmetry, and with a cheerful mood.
 --- json ---
 {
   "Adornment": {
@@ -9247,7 +9247,7 @@ An old anthropomorphic Badger Mother of sixty seasons with a lean build, towerin
     "legs_feet": "heavy clawed footpaws",
     "markings": "a slave brand burned into the shoulder",
     "paws_claws": "paws hardened by rope and oar",
-    "pelt_color": "tawny",
+    "pelt_color": "iron grey",
     "pelt_condition": "singed along one side",
     "pelt_pattern": "no pattern",
     "tail": "a scarred and half-docked tail"
@@ -9936,7 +9936,7 @@ An anthropomorphic haremaid of eighteen seasons with a compact and dense build, 
 }
 
 ### 1104
-An old anthropomorphic Badger Mother of seventy seasons with a heavy-shouldered build, small, rope-callused, and stiffly formal. She bears a battleaxe and a knuckle-duster of cast bronze. She wears a moss-green worn leathers with a bung-mallet loop at the hip in linen, a long cloak lined with rabbit fur, a studded war belt, a breastplate beaten from a cook-pot, studded leather paw-guards, and stout travelling boots. Her pelt is russet brown, dark-saddled across the back, and silky. She has ice blue deep-set eyes, small round ears, a fine tapering muzzle, neat clipped whiskers, a brow tufted like an owl's, one gold-capped tooth, a flat wide head, a broad powerful jaw, and paws hardened by rope and oar. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a scarred and half-docked tail. She has an eye clouded milky white. She has a carved wooden pendant, an iron manacle never struck off, and a knot of red thread at the wrist. She is patient. She speaks in plain Abbey speech. She is writing at a desk. Her expression is gentle, set in a narrow stair down to the sea gate, under warm candlelight, during summer, the framing is extreme close-up on the face, composed with leading lines drawing the eye to the subject, and with a somber mood.
+An old anthropomorphic Badger Mother of seventy seasons with a heavy-shouldered build, small, rope-callused, and stiffly formal. She bears a battleaxe and a knuckle-duster of cast bronze. She wears a moss-green worn leathers with a bung-mallet loop at the hip in linen, a long cloak lined with rabbit fur, a studded war belt, a breastplate beaten from a cook-pot, studded leather paw-guards, and stout travelling boots. Her pelt is black-and-white, dark-saddled across the back, and silky. She has ice blue deep-set eyes, small round ears, a fine tapering muzzle, neat clipped whiskers, a brow tufted like an owl's, one gold-capped tooth, a flat wide head, a broad powerful jaw, and paws hardened by rope and oar. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a scarred and half-docked tail. She has an eye clouded milky white. She has a carved wooden pendant, an iron manacle never struck off, and a knot of red thread at the wrist. She is patient. She speaks in plain Abbey speech. She is writing at a desk. Her expression is gentle, set in a narrow stair down to the sea gate, under warm candlelight, during summer, the framing is extreme close-up on the face, composed with leading lines drawing the eye to the subject, and with a somber mood.
 --- json ---
 {
   "Adornment": {
@@ -10014,7 +10014,7 @@ An old anthropomorphic Badger Mother of seventy seasons with a heavy-shouldered 
     "legs_feet": "heavy clawed footpaws",
     "markings": "an eye clouded milky white",
     "paws_claws": "paws hardened by rope and oar",
-    "pelt_color": "russet brown",
+    "pelt_color": "black-and-white",
     "pelt_condition": "silky",
     "pelt_pattern": "dark-saddled across the back",
     "tail": "a scarred and half-docked tail"
@@ -10322,7 +10322,7 @@ A mature anthropomorphic ferretmaid of forty seasons with a spare and knotted bu
 }
 
 ### 1108 wardrobe=Masculine
-An anthropomorphic Badger Mother of thirty seasons with a rangy build, short, well-fed, and loose and rolling. Her pelt is russet brown and dust-dulled. She has ice blue close-set eyes, one ear half bitten away, a muzzle seamed by an old blade, immensely long trailing whiskers, a single white brow-streak, a gap-toothed grin, a blocky scarred head, a narrow receding jaw, and calloused paws. She also has arms swollen with terrible strength, heavy braced footpaws, and a frame trembling with unspent fury. She has a short stub of a tail. She has burn scarring along one flank and burn scarring across the muzzle. She wears a charcoal gatherer's tunic sewn with a dozen pockets in linen, a patched grey pilgrim cloak, a crown of plaited rushes, and woven grass sandals. She has a rat-skull fetish. She bears a two-handed greatsword, a punch-dagger strapped to the paw, and a heater shield painted with an Abbey leaf. She is patient. She speaks in plain Abbey speech. She is seated with the elbows on the knees. Her expression is grim, set in a Northlands moor, heather to the horizon, under warm lantern light, during summer, the framing is straight-on eye level, composed with a low horizon line and open sky above, and with a mysterious mood.
+An anthropomorphic Badger Mother of thirty seasons with a rangy build, short, well-fed, and loose and rolling. Her pelt is black-and-white and dust-dulled. She has ice blue close-set eyes, one ear half bitten away, a muzzle seamed by an old blade, immensely long trailing whiskers, a single white brow-streak, a gap-toothed grin, a blocky scarred head, a narrow receding jaw, and calloused paws. She also has arms swollen with terrible strength, heavy braced footpaws, and a frame trembling with unspent fury. She has a short stub of a tail. She has burn scarring along one flank and burn scarring across the muzzle. She wears a charcoal gatherer's tunic sewn with a dozen pockets in linen, a patched grey pilgrim cloak, a crown of plaited rushes, and woven grass sandals. She has a rat-skull fetish. She bears a two-handed greatsword, a punch-dagger strapped to the paw, and a heater shield painted with an Abbey leaf. She is patient. She speaks in plain Abbey speech. She is seated with the elbows on the knees. Her expression is grim, set in a Northlands moor, heather to the horizon, under warm lantern light, during summer, the framing is straight-on eye level, composed with a low horizon line and open sky above, and with a mysterious mood.
 --- json ---
 {
   "Adornment": {
@@ -10401,7 +10401,7 @@ An anthropomorphic Badger Mother of thirty seasons with a rangy build, short, we
     "legs_feet": "heavy braced footpaws",
     "markings": "burn scarring along one flank",
     "paws_claws": "calloused paws",
-    "pelt_color": "russet brown",
+    "pelt_color": "black-and-white",
     "pelt_condition": "dust-dulled",
     "pelt_pattern": "no pattern",
     "tail": "a short stub of a tail"
@@ -10697,7 +10697,7 @@ An anthropomorphic volemaid of twenty-eight seasons with a spare and knotted bui
 }
 
 ### 1112 accessory_density=None
-A young anthropomorphic Badger Mother of twelve seasons with a sturdy build, tall, rope-callused, and stiffly formal. Her pelt is black-and-white and burr-tangled. She has gold round and bright eyes, one ear half bitten away, a long narrow muzzle, a gap-toothed grin, a broad-cheeked head, a delicate jaw, and scarred and thickened paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a stub bandaged at the tip. She wears a deep-red soft leathers that make no sound in cover in linen and sandals cut from old harness leather. She bears a great war-club. She is cautious. She speaks in old formal Abbey diction. She is standing braced against the wind. Her expression is solemn, set in the tideline below Salamandastron, under pre-dawn darkness with ambient glow, during summer, the framing is extreme close-up on the face, composed with the subject filling most of the frame, and with a triumphant mood.
+A young anthropomorphic Badger Mother of twelve seasons with a sturdy build, tall, rope-callused, and stiffly formal. Her pelt is iron grey and burr-tangled. She has gold round and bright eyes, one ear half bitten away, a long narrow muzzle, a gap-toothed grin, a broad-cheeked head, a delicate jaw, and scarred and thickened paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a stub bandaged at the tip. She wears a deep-red soft leathers that make no sound in cover in linen and sandals cut from old harness leather. She bears a great war-club. She is cautious. She speaks in old formal Abbey diction. She is standing braced against the wind. Her expression is solemn, set in the tideline below Salamandastron, under pre-dawn darkness with ambient glow, during summer, the framing is extreme close-up on the face, composed with the subject filling most of the frame, and with a triumphant mood.
 --- json ---
 {
   "Adornment": {
@@ -10775,7 +10775,7 @@ A young anthropomorphic Badger Mother of twelve seasons with a sturdy build, tal
     "legs_feet": "heavy clawed footpaws",
     "markings": "no markings",
     "paws_claws": "scarred and thickened paws",
-    "pelt_color": "black-and-white",
+    "pelt_color": "iron grey",
     "pelt_condition": "burr-tangled",
     "pelt_pattern": "no pattern",
     "tail": "a stub bandaged at the tip"
@@ -12706,7 +12706,7 @@ An anthropomorphic mink of twenty-eight seasons with a hollow-chested build, sma
 }
 
 ### 1133 wardrobe=Feminine
-A young anthropomorphic squirrelmaid of ten seasons with a slight build, towering, fit, and slouching. She is a treetop scout. She is boisterous. She speaks in old formal Abbey diction. Her pelt is bottle green, dark-saddled across the back, and wind-ruffled. She has deep blue narrow eyes, close-set folded ears, a wide flat snout, whiskers stained yellow, one brow split by an old cut, tusks worn smooth with age, a neat symmetrical head, a heavy jaw, and paws bound in strips of linen. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She wears an undyed furs matted flat across the shoulders in quilted cloth, a short hooded cloak, a scavenged breastplate, and felted overshoes. She has a silver crescent pendant, a pair of small copper hoops, a coiled serpent armlet, small bells knotted into the tail, and a seer's rattle. She bears a crossbow of carved beech. She carries a lit torch, with a laden travelling pack. She is roaring a warcry. Her expression is mournful, set in the well in the Abbey yard, under sun rays through broken cloud cover, during winter, the framing is slight Dutch angle, composed with a low horizon line and open sky above, and with a moody mood.
+A young anthropomorphic squirrelmaid of ten seasons with a slight build, towering, fit, and slouching. She is a treetop scout. She is boisterous. She speaks in old formal Abbey diction. Her pelt is moss-stained brown, dark-saddled across the back, and wind-ruffled. She has deep blue narrow eyes, close-set folded ears, a wide flat snout, whiskers stained yellow, one brow split by an old cut, tusks worn smooth with age, a neat symmetrical head, a heavy jaw, and paws bound in strips of linen. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She wears an undyed furs matted flat across the shoulders in quilted cloth, a short hooded cloak, a scavenged breastplate, and felted overshoes. She has a silver crescent pendant, a pair of small copper hoops, a coiled serpent armlet, small bells knotted into the tail, and a seer's rattle. She bears a crossbow of carved beech. She carries a lit torch, with a laden travelling pack. She is roaring a warcry. Her expression is mournful, set in the well in the Abbey yard, under sun rays through broken cloud cover, during winter, the framing is slight Dutch angle, composed with a low horizon line and open sky above, and with a moody mood.
 --- json ---
 {
   "Adornment": {
@@ -12783,7 +12783,7 @@ A young anthropomorphic squirrelmaid of ten seasons with a slight build, towerin
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "paws bound in strips of linen",
-    "pelt_color": "bottle green",
+    "pelt_color": "moss-stained brown",
     "pelt_condition": "wind-ruffled",
     "pelt_pattern": "dark-saddled across the back",
     "tail": "a ragged, half-chewed brush"
@@ -14133,7 +14133,7 @@ An anthropomorphic crow of thirty seasons, standing upright like a person, with 
 }
 
 ### 1148 wardrobe=Any
-A mature anthropomorphic Badger Mother of fifty seasons with a wiry build, very small, stiff with age, and upright and easy. She has russet sharp and quick eyes, ragged torn ears, a heavy jowled muzzle, a single crooked whisker, sun-bleached brow fur, a gap-toothed grin, a small rounded head, a scarred jaw, and heavy blunt-clawed paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. Her pelt is tawny, dark-stockinged on all four paws, and smoke-stained. She has a scarred and half-docked tail. She wears charcoal field tunic and hard-wearing breeches in oiled hide, a sleeveless surcoat, a mail coif, and mud-caked field boots. She has a plain pewter medallion and bracers scored with tally-marks. She bears a long-hafted war axe and a weighted cosh. She carries a rolled scroll. She is solemn. She speaks in plain Abbey speech. She is standing braced against the wind. Her expression is determined, set in the mountain's outer steps, under backlit against a bright doorway, during summer, the framing is full body shot with environment visible, composed with centered symmetry, and with an intense mood.
+A mature anthropomorphic Badger Mother of fifty seasons with a wiry build, very small, stiff with age, and upright and easy. She has russet sharp and quick eyes, ragged torn ears, a heavy jowled muzzle, a single crooked whisker, sun-bleached brow fur, a gap-toothed grin, a small rounded head, a scarred jaw, and heavy blunt-clawed paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. Her pelt is salt-and-pepper, dark-stockinged on all four paws, and smoke-stained. She has a scarred and half-docked tail. She wears charcoal field tunic and hard-wearing breeches in oiled hide, a sleeveless surcoat, a mail coif, and mud-caked field boots. She has a plain pewter medallion and bracers scored with tally-marks. She bears a long-hafted war axe and a weighted cosh. She carries a rolled scroll. She is solemn. She speaks in plain Abbey speech. She is standing braced against the wind. Her expression is determined, set in the mountain's outer steps, under backlit against a bright doorway, during summer, the framing is full body shot with environment visible, composed with centered symmetry, and with an intense mood.
 --- json ---
 {
   "Adornment": {
@@ -14211,7 +14211,7 @@ A mature anthropomorphic Badger Mother of fifty seasons with a wiry build, very 
     "legs_feet": "heavy clawed footpaws",
     "markings": "no markings",
     "paws_claws": "heavy blunt-clawed paws",
-    "pelt_color": "tawny",
+    "pelt_color": "salt-and-pepper",
     "pelt_condition": "smoke-stained",
     "pelt_pattern": "dark-stockinged on all four paws",
     "tail": "a scarred and half-docked tail"
@@ -14229,7 +14229,7 @@ A mature anthropomorphic Badger Mother of fifty seasons with a wiry build, very 
 }
 
 ### 1149 accessory_density=Minimal
-A mature anthropomorphic squirrelmaid of fifty seasons with a hollow-chested build, towering, road-worn, and upright and easy. She wears a faded-blue patched woollen tunic, a sash-cloth worn across one shoulder, a wolfskin thrown across the shoulders, a padded arming coat, and soft hide pawwraps. She has a tiny iron key worn at the neck, a single brass ear-ring, and an iron manacle never struck off. She bears a threshing flail and a corsair's knuckle-hook. She carries a rolled scroll. Her pelt is smoke grey and thick and winter-heavy. She has green heavy-lidded eyes, ears pierced along their whole rim, a sharp pointed snout, sparse whiskers, brows drawn low and level, worn-down old teeth, a flat wide head, a jaw wired crooked by an old break, and small nimble paws. She also has long wiry arms and strong springing hindpaws. She has a great bushy brush. She has clan tattoos on the forearms and a web of thin blade scars across the back. She is a treetop scout. She is greedy. She speaks in old formal Abbey diction. She is standing with the chin lifted. Her expression is a broad grin, set in a fern hollow, under rim lighting from a setting sun, during winter, the framing is medium close-up from the chest up, composed with leading lines drawing the eye to the subject, and with a carefree mood.
+A mature anthropomorphic squirrelmaid of fifty seasons with a hollow-chested build, towering, road-worn, and upright and easy. She wears a faded-blue patched woollen tunic, a sash-cloth worn across one shoulder, a wolfskin thrown across the shoulders, a padded arming coat, and soft hide pawwraps. She has a tiny iron key worn at the neck, a single brass ear-ring, and an iron manacle never struck off. She bears a threshing flail and a corsair's knuckle-hook. She carries a rolled scroll. Her pelt is rust red and thick and winter-heavy. She has green heavy-lidded eyes, ears pierced along their whole rim, a sharp pointed snout, sparse whiskers, brows drawn low and level, worn-down old teeth, a flat wide head, a jaw wired crooked by an old break, and small nimble paws. She also has long wiry arms and strong springing hindpaws. She has a great bushy brush. She has clan tattoos on the forearms and a web of thin blade scars across the back. She is a treetop scout. She is greedy. She speaks in old formal Abbey diction. She is standing with the chin lifted. Her expression is a broad grin, set in a fern hollow, under rim lighting from a setting sun, during winter, the framing is medium close-up from the chest up, composed with leading lines drawing the eye to the subject, and with a carefree mood.
 --- json ---
 {
   "Adornment": {
@@ -14306,7 +14306,7 @@ A mature anthropomorphic squirrelmaid of fifty seasons with a hollow-chested bui
     "legs_feet": "strong springing hindpaws",
     "markings": "clan tattoos on the forearms",
     "paws_claws": "small nimble paws",
-    "pelt_color": "smoke grey",
+    "pelt_color": "rust red",
     "pelt_condition": "thick and winter-heavy",
     "pelt_pattern": "no pattern",
     "tail": "a great bushy brush"
@@ -14707,7 +14707,7 @@ A mature anthropomorphic squirrelmaid of forty-six seasons with a solid build, t
 }
 
 ### 1154 location_setting=Outdoor
-An anthropomorphic squirrelmaid of twenty seasons with a broad build, long-limbed, battle-hardened, and slouching. She wears woad-blue battered fighting rags, a quilted jerkin worn open, a scarred war-belt with a great buckle, bark-and-hide armour, clean white bandaging on one paw, and soft hide pawwraps. She has a plain wooden pilgrim token, notched rings marking kills, a plain copper arm-ring, a tail bound in dyed thread, and a knotted luck-cord. She bears a whittling knife on a thong. Her pelt is grizzled grey-and-brown, dark-saddled across the back, and sea-salted. She has russet heavy-lidded eyes, one ear permanently cocked, a greying muzzle, whiskers gone stiff and brittle, a permanently furrowed brow, teeth crusted and neglected, a narrow wedge of a head, a jaw wired crooked by an old break, and scarred and thickened paws. She also has long wiry arms and strong springing hindpaws. She has a great bushy brush. She has burn scarring along one flank. She is a treetop scout. She is quick-tempered. She speaks in old formal Abbey diction. She is standing with the chin lifted. Her expression is stern, set in a Northlands moor, heather to the horizon, under diffused skylight from above, during spring, the framing is steep overhead bird's-eye view, composed with a tight crop and little headroom, and with a dreamy mood.
+An anthropomorphic squirrelmaid of twenty seasons with a broad build, long-limbed, battle-hardened, and slouching. She wears woad-blue battered fighting rags, a quilted jerkin worn open, a scarred war-belt with a great buckle, bark-and-hide armour, clean white bandaging on one paw, and soft hide pawwraps. She has a plain wooden pilgrim token, notched rings marking kills, a plain copper arm-ring, a tail bound in dyed thread, and a knotted luck-cord. She bears a whittling knife on a thong. Her pelt is dusty grey, dark-saddled across the back, and sea-salted. She has russet heavy-lidded eyes, one ear permanently cocked, a greying muzzle, whiskers gone stiff and brittle, a permanently furrowed brow, teeth crusted and neglected, a narrow wedge of a head, a jaw wired crooked by an old break, and scarred and thickened paws. She also has long wiry arms and strong springing hindpaws. She has a great bushy brush. She has burn scarring along one flank. She is a treetop scout. She is quick-tempered. She speaks in old formal Abbey diction. She is standing with the chin lifted. Her expression is stern, set in a Northlands moor, heather to the horizon, under diffused skylight from above, during spring, the framing is steep overhead bird's-eye view, composed with a tight crop and little headroom, and with a dreamy mood.
 --- json ---
 {
   "Adornment": {
@@ -14784,7 +14784,7 @@ An anthropomorphic squirrelmaid of twenty seasons with a broad build, long-limbe
     "legs_feet": "strong springing hindpaws",
     "markings": "burn scarring along one flank",
     "paws_claws": "scarred and thickened paws",
-    "pelt_color": "grizzled grey-and-brown",
+    "pelt_color": "dusty grey",
     "pelt_condition": "sea-salted",
     "pelt_pattern": "dark-saddled across the back",
     "tail": "a great bushy brush"
@@ -15182,7 +15182,7 @@ An anthropomorphic squirrel of twenty-four seasons with a thickset build, short,
 }
 
 ### 1159 wardrobe=Feminine
-An anthropomorphic squirrelmaid of thirty seasons with a compact and dense build, towering, rope-callused, and parade-straight. She bears a sling of iron shot and a whittled hardwood dirk. She carries a coil of rope. She wears a forest-green robe worn over a plain shift for warmth in tanned leather, a short poncho of oiled hide, a fur-trimmed mantle, a horned war-helm, a leather jerkin, fingerless mitts of coarse wool, and cloth bindings. Her pelt is grizzled grey-and-brown and glossy. She has green wide-spaced eyes, long lop ears, a heavy jowled muzzle, long white whiskers, teeth crusted and neglected, a broad blunt head, a jutting underbite, and delicate long-fingered paws. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She has a plain pewter medallion, a copper spiral down the tail, a hare's foot worn smooth, and a nose ring. She is a treetop scout. She is sly. She speaks in plain Abbey speech. She is shielding the face with one arm. Her expression is determined, set in the ruins of Loamhedge, under soft overcast golden light, during winter, the framing is high angle looking down, composed with the subject small against open negative space, and with a tense mood.
+An anthropomorphic squirrelmaid of thirty seasons with a compact and dense build, towering, rope-callused, and parade-straight. She bears a sling of iron shot and a whittled hardwood dirk. She carries a coil of rope. She wears a forest-green robe worn over a plain shift for warmth in tanned leather, a short poncho of oiled hide, a fur-trimmed mantle, a horned war-helm, a leather jerkin, fingerless mitts of coarse wool, and cloth bindings. Her pelt is dusty grey and glossy. She has green wide-spaced eyes, long lop ears, a heavy jowled muzzle, long white whiskers, teeth crusted and neglected, a broad blunt head, a jutting underbite, and delicate long-fingered paws. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She has a plain pewter medallion, a copper spiral down the tail, a hare's foot worn smooth, and a nose ring. She is a treetop scout. She is sly. She speaks in plain Abbey speech. She is shielding the face with one arm. Her expression is determined, set in the ruins of Loamhedge, under soft overcast golden light, during winter, the framing is high angle looking down, composed with the subject small against open negative space, and with a tense mood.
 --- json ---
 {
   "Adornment": {
@@ -15259,7 +15259,7 @@ An anthropomorphic squirrelmaid of thirty seasons with a compact and dense build
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "delicate long-fingered paws",
-    "pelt_color": "grizzled grey-and-brown",
+    "pelt_color": "dusty grey",
     "pelt_condition": "glossy",
     "pelt_pattern": "no pattern",
     "tail": "a ragged, half-chewed brush"
@@ -15761,7 +15761,7 @@ A mature anthropomorphic molewife of fifty seasons with a slight build, long-lim
 }
 
 ### 1165 pelt_color_scope=Full spectrum
-A young anthropomorphic squirrelmaid of sixteen seasons with a sturdy build, very small, forge-toughened, and square-shouldered. Her pelt is grizzled grey-and-brown and sleek and well-kept. She has storm grey ringed in pale fur eyes, small round ears, a short blunt muzzle, one side of the whiskers burned short, brows knotted in a permanent scowl, a single long yellowed incisor, a fine-boned head, a jutting underbite, and neat deft paws. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She has a crushed and mended shoulder down the length of the tail. She wears a moss-green feast-day best, mended invisibly at the seam in sailcloth, a long cloak lined with rabbit fur, a knotted cloth sash, a corselet of woven willow withies, and cloth bindings. She has an Abbey medallion on a thong, a plain wooden pilgrim token, and a wax seal hung on a ribbon. She fights with bare paws. She carries a basket of hazelnuts, with a battered lute. She is a treetop scout. She is gruff but warm. She speaks in plain Abbey speech. She is digging. Her expression is curious, set in a horde's cookfire ringed with stolen pots, under low key moody single light source, during summer, the framing is medium shot from the waist up, composed with the subject filling most of the frame, and with a foreboding mood.
+A young anthropomorphic squirrelmaid of sixteen seasons with a sturdy build, very small, forge-toughened, and square-shouldered. Her pelt is foxy red and sleek and well-kept. She has storm grey ringed in pale fur eyes, small round ears, a short blunt muzzle, one side of the whiskers burned short, brows knotted in a permanent scowl, a single long yellowed incisor, a fine-boned head, a jutting underbite, and neat deft paws. She also has long wiry arms and strong springing hindpaws. She has a ragged, half-chewed brush. She has a crushed and mended shoulder down the length of the tail. She wears a moss-green feast-day best, mended invisibly at the seam in sailcloth, a long cloak lined with rabbit fur, a knotted cloth sash, a corselet of woven willow withies, and cloth bindings. She has an Abbey medallion on a thong, a plain wooden pilgrim token, and a wax seal hung on a ribbon. She fights with bare paws. She carries a basket of hazelnuts, with a battered lute. She is a treetop scout. She is gruff but warm. She speaks in plain Abbey speech. She is digging. Her expression is curious, set in a horde's cookfire ringed with stolen pots, under low key moody single light source, during summer, the framing is medium shot from the waist up, composed with the subject filling most of the frame, and with a foreboding mood.
 --- json ---
 {
   "Adornment": {
@@ -15839,7 +15839,7 @@ A young anthropomorphic squirrelmaid of sixteen seasons with a sturdy build, ver
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "neat deft paws",
-    "pelt_color": "grizzled grey-and-brown",
+    "pelt_color": "foxy red",
     "pelt_condition": "sleek and well-kept",
     "pelt_pattern": "no pattern",
     "tail": "a ragged, half-chewed brush"
@@ -16428,7 +16428,7 @@ An old anthropomorphic hare of sixty seasons with a gaunt build, tall, road-worn
 }
 
 ### 1172 wardrobe=Feminine
-An anthropomorphic squirrelmaid of twenty-four seasons with a slight build, small, hard-muscled, and slouching. She is a treetop scout. She is melancholy. She speaks in plain Abbey speech. Her pelt is sea-bleached tan and glossy. She has storm grey heavy-lidded eyes, a shredded ear-tip, a muzzle seamed by an old blade, neat clipped whiskers, fine arched brow markings, one gold-capped tooth, a long tapering skull, a lantern jaw, and delicate long-fingered paws. She also has long wiry arms and strong springing hindpaws. She has a great bushy brush. She wears a charcoal weathered field dress trimmed with fur, a long cloak lined with rabbit fur, a rusted pot worn as a helmet, a belt of linked bronze plates, blackened splint armour, clean white bandaging on one paw, and worn deck shoes. She has a seer's rattle and a nose ring. She bears a short sword and an awl on a leather loop. She is hauling on a rope. Her expression is laughing, set in a frozen tarn, under soft morning light, during autumn, the framing is worm's-eye view from ground, composed with a low horizon line and open sky above, and with a dreamy mood.
+An anthropomorphic squirrelmaid of twenty-four seasons with a slight build, small, hard-muscled, and slouching. She is a treetop scout. She is melancholy. She speaks in plain Abbey speech. Her pelt is dusty grey and glossy. She has storm grey heavy-lidded eyes, a shredded ear-tip, a muzzle seamed by an old blade, neat clipped whiskers, fine arched brow markings, one gold-capped tooth, a long tapering skull, a lantern jaw, and delicate long-fingered paws. She also has long wiry arms and strong springing hindpaws. She has a great bushy brush. She wears a charcoal weathered field dress trimmed with fur, a long cloak lined with rabbit fur, a rusted pot worn as a helmet, a belt of linked bronze plates, blackened splint armour, clean white bandaging on one paw, and worn deck shoes. She has a seer's rattle and a nose ring. She bears a short sword and an awl on a leather loop. She is hauling on a rope. Her expression is laughing, set in a frozen tarn, under soft morning light, during autumn, the framing is worm's-eye view from ground, composed with a low horizon line and open sky above, and with a dreamy mood.
 --- json ---
 {
   "Adornment": {
@@ -16505,7 +16505,7 @@ An anthropomorphic squirrelmaid of twenty-four seasons with a slight build, smal
     "legs_feet": "strong springing hindpaws",
     "markings": "no markings",
     "paws_claws": "delicate long-fingered paws",
-    "pelt_color": "sea-bleached tan",
+    "pelt_color": "dusty grey",
     "pelt_condition": "glossy",
     "pelt_pattern": "no pattern",
     "tail": "a great bushy brush"
@@ -16523,7 +16523,7 @@ An anthropomorphic squirrelmaid of twenty-four seasons with a slight build, smal
 }
 
 ### 1173 wardrobe=Masculine
-A young anthropomorphic Badger Mother of fourteen seasons with a sturdy build, small, sea-hardened, and weight back on the heels. She has amber hooded eyes, tall upright ears, a broad heavy muzzle, short stiff whiskers, dark brow markings, one gold-capped tooth, a flat wide head, a scarred jaw, and calloused paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a crosshatch of whip marks along the jaw. Her pelt is coal black, faintly striped, and oiled and gleaming. She wears a forest-green coat of squares, each from a different road in tanned leather, a circlet of woven willow, a bright silk sash, a jack of plates, braided grass cords at both wrists, and felted overshoes. She bears a corsair's knuckle-hook. She carries a rolled scroll. She is patient. She speaks in old formal Abbey diction. She is creeping low and silent. Her expression is gentle, set in the strawberry patch, under soft overcast golden light, during winter, the framing is extreme wide establishing shot, composed with a high horizon line and a sliver of sky, and with a self-assured mood.
+A young anthropomorphic Badger Mother of fourteen seasons with a sturdy build, small, sea-hardened, and weight back on the heels. She has amber hooded eyes, tall upright ears, a broad heavy muzzle, short stiff whiskers, dark brow markings, one gold-capped tooth, a flat wide head, a scarred jaw, and calloused paws. She also has enormous slab-muscled arms, heavy clawed footpaws, and shoulders like a doorway. She has a crosshatch of whip marks along the jaw. Her pelt is black-and-white, faintly striped, and oiled and gleaming. She wears a forest-green coat of squares, each from a different road in tanned leather, a circlet of woven willow, a bright silk sash, a jack of plates, braided grass cords at both wrists, and felted overshoes. She bears a corsair's knuckle-hook. She carries a rolled scroll. She is patient. She speaks in old formal Abbey diction. She is creeping low and silent. Her expression is gentle, set in the strawberry patch, under soft overcast golden light, during winter, the framing is extreme wide establishing shot, composed with a high horizon line and a sliver of sky, and with a self-assured mood.
 --- json ---
 {
   "Adornment": {
@@ -16602,7 +16602,7 @@ A young anthropomorphic Badger Mother of fourteen seasons with a sturdy build, s
     "legs_feet": "heavy clawed footpaws",
     "markings": "no markings",
     "paws_claws": "calloused paws",
-    "pelt_color": "coal black",
+    "pelt_color": "black-and-white",
     "pelt_condition": "oiled and gleaming",
     "pelt_pattern": "faintly striped",
     "tail": "no tail to speak of"
@@ -17659,7 +17659,7 @@ A very young anthropomorphic otter kit of three seasons with a whip-thin build, 
 }
 
 ### 1185 wardrobe=Feminine
-A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built build, very small, well-fed, and square-shouldered. She is a treetop scout. She is cunning. She speaks in plain Abbey speech. Her pelt is russet brown and battle-worn. She has gold close-set eyes, ears laid flat and wary, a muzzle seamed by an old blade, singed whiskers, brows knotted in a permanent scowl, a snaggled overbite, a neat symmetrical head, a broad powerful jaw, and paws bound in strips of linen. She also has long wiry arms and strong springing hindpaws. She has a scarred and half-docked tail. She has a row of small clan nicks along one arm. She wears a grey island weave, stiff with salt in patched cloth, a heraldic tabard, a wolfskin thrown across the shoulders, a plain hemp rope knotted at the hip, a hardened clay-and-hide vest, cord wound from paw to elbow, and rope-soled slippers. She has a heavy gold locket, plainly stolen, a bone toggle through the ear, a coiled serpent armlet, and a string of small bones. She bears a woodcutter's axe and a shield of layered bark and pitch. She carries a knotted tally-cord. She is standing on guard. Her expression is kindly, set in an otter holt entrance below the bank, under low key moody single light source, during winter, the framing is full body shot, composed with a tight crop and little headroom, and with a peaceful mood.
+A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built build, very small, well-fed, and square-shouldered. She is a treetop scout. She is cunning. She speaks in plain Abbey speech. Her pelt is dusty grey and battle-worn. She has gold close-set eyes, ears laid flat and wary, a muzzle seamed by an old blade, singed whiskers, brows knotted in a permanent scowl, a snaggled overbite, a neat symmetrical head, a broad powerful jaw, and paws bound in strips of linen. She also has long wiry arms and strong springing hindpaws. She has a scarred and half-docked tail. She has a row of small clan nicks along one arm. She wears a grey island weave, stiff with salt in patched cloth, a heraldic tabard, a wolfskin thrown across the shoulders, a plain hemp rope knotted at the hip, a hardened clay-and-hide vest, cord wound from paw to elbow, and rope-soled slippers. She has a heavy gold locket, plainly stolen, a bone toggle through the ear, a coiled serpent armlet, and a string of small bones. She bears a woodcutter's axe and a shield of layered bark and pitch. She carries a knotted tally-cord. She is standing on guard. Her expression is kindly, set in an otter holt entrance below the bank, under low key moody single light source, during winter, the framing is full body shot, composed with a tight crop and little headroom, and with a peaceful mood.
 --- json ---
 {
   "Adornment": {
@@ -17736,7 +17736,7 @@ A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built b
     "legs_feet": "strong springing hindpaws",
     "markings": "a row of small clan nicks along one arm",
     "paws_claws": "paws bound in strips of linen",
-    "pelt_color": "russet brown",
+    "pelt_color": "dusty grey",
     "pelt_condition": "battle-worn",
     "pelt_pattern": "no pattern",
     "tail": "a scarred and half-docked tail"
@@ -18327,7 +18327,7 @@ A young anthropomorphic haremaid of fourteen seasons with a long-backed build, t
 }
 
 ### 1192 location_setting=Indoor
-A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built build, middling, well-fed, and restless, never still. She is a treetop scout. She is patient. She speaks in plain Abbey speech. Her pelt is dusty grey and oiled and gleaming. She has russet round and bright eyes, ears laid flat and wary, a scarred and crooked muzzle, whiskers stained yellow, even teeth, a delicate pointed head, a jaw held permanently clenched, and paws bound in strips of linen. She also has long wiry arms and strong springing hindpaws. She has a tail thick with winter fur. She has a row of small clan nicks along one arm. She wears plum leathers with a fletching-pouch stitched at the hip in coarse wool, a fleece over-vest, a crown of plaited rushes, a bright silk sash, a rusted mail hood and shoulders, and bare paws. She has a tiny iron key worn at the neck, a bone toggle through the ear, a brass ring on the tail, and a heavy nose-stud of bronze. She bears a threshing flail, a sling-pouch of shot, and a shield faced with a beast's skull. She carries a candied chestnut, with a bound sheaf of scrolls. She is standing squarely, paws at the sides. Her expression is scowling, set in the Long Patrol barracks, under backlit against a bright doorway, during winter, the framing is extreme wide establishing shot, composed with the subject filling most of the frame, and with a hushed mood.
+A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built build, middling, well-fed, and restless, never still. She is a treetop scout. She is patient. She speaks in plain Abbey speech. Her pelt is bottle green and oiled and gleaming. She has russet round and bright eyes, ears laid flat and wary, a scarred and crooked muzzle, whiskers stained yellow, even teeth, a delicate pointed head, a jaw held permanently clenched, and paws bound in strips of linen. She also has long wiry arms and strong springing hindpaws. She has a tail thick with winter fur. She has a row of small clan nicks along one arm. She wears plum leathers with a fletching-pouch stitched at the hip in coarse wool, a fleece over-vest, a crown of plaited rushes, a bright silk sash, a rusted mail hood and shoulders, and bare paws. She has a tiny iron key worn at the neck, a bone toggle through the ear, a brass ring on the tail, and a heavy nose-stud of bronze. She bears a threshing flail, a sling-pouch of shot, and a shield faced with a beast's skull. She carries a candied chestnut, with a bound sheaf of scrolls. She is standing squarely, paws at the sides. Her expression is scowling, set in the Long Patrol barracks, under backlit against a bright doorway, during winter, the framing is extreme wide establishing shot, composed with the subject filling most of the frame, and with a hushed mood.
 --- json ---
 {
   "Adornment": {
@@ -18404,7 +18404,7 @@ A young anthropomorphic squirrelmaid of twelve seasons with a powerfully built b
     "legs_feet": "strong springing hindpaws",
     "markings": "a row of small clan nicks along one arm",
     "paws_claws": "paws bound in strips of linen",
-    "pelt_color": "dusty grey",
+    "pelt_color": "bottle green",
     "pelt_condition": "oiled and gleaming",
     "pelt_pattern": "no pattern",
     "tail": "a tail thick with winter fur"

@@ -44,6 +44,17 @@ adornment, setting — was rolled and reconciled by the constraint engine.</sub>
 - **Single image or a turnaround sheet** — one control flips the output to a five-view
   character reference sheet: full body from the front, both sides and behind, plus a
   head-and-shoulders panel, all in one frame on a plain backdrop.
+- **Or one image per view** — the **Redwall Forge Turnaround** node takes a finished
+  beast (`prompt_json`) and emits a list of prompts, one per camera angle, so a single
+  queue renders two, four or six full-size views of the same beast with its scene kept.
+- **Sheets from one beast** — four more list nodes take the same `prompt_json`: the
+  **Expression Sheet** (six or ten expressions), the **Scene Sheet** (the same beast in
+  eight regions, or six places in one, each lit as that place allows), the **Outfit
+  Sheet** (only garb styles its allegiance and kit permit) and **Age Progression**
+  (Dibbun to elder, replacing only what each life stage rules out).
+- **Browse the canon beasts** — a button on the canon-beast node opens a searchable
+  picker over all 158: type a name, species, book, office or garment, narrow by book,
+  species or sex, and click a card. No thumbnails and no network access.
 - **Reproducible** — seed-driven, so a beast you liked comes back exactly.
 - **Yours to steer** — every field is roll it, lock it, or leave it out.
 - **Zero dependencies, fully offline** — no LLM, no API keys, no model downloads.
