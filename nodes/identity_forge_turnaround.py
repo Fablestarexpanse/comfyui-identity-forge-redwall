@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+import zlib
 
 try:
     from comfy_api.latest import io  # type: ignore[import-not-found]
@@ -185,6 +186,76 @@ def replay_steering(character_json: str) -> "dict[str, str]":
     }
 
 
+def replay_base(character_json: str) -> "dict[str, Any]":
+    """Main-node kwargs that replay ``character_json`` unchanged.
+
+    Every input sits on the main node's own schema default: each field on
+    "Random", so the document's values pass straight through, and each control
+    on the value that means "defer" (gender "Any", size_scale "Auto"). Reading
+    the defaults rather than writing "Random" everywhere matters: "Random" is
+    not "Any" to gender, and would re-roll the beast's sex between views.
+    """
+    base: "dict[str, Any]" = {
+        spec.id: getattr(spec, "default", None)
+        for spec in _forge_class().define_schema().inputs
+    }
+    base["seed"] = _REPLAY_SEED
+    base["archetype_json"] = character_json or ""
+    base.update(replay_steering(character_json))
+    return base
+
+
+def character_seed(character_json: str) -> int:
+    """A replay seed for sheets that RELEASE fields (scene, outfit, age).
+
+    The fixed :data:`_REPLAY_SEED` suits a replay that redraws nothing, but a
+    released field redrawn from it lands on the same value for every beast.
+    Hashing the document makes the redraw differ between beasts and repeat for
+    the same one. It is one seed per beast, not per view, so every view of a
+    sheet shares one prose plan.
+    """
+    return zlib.crc32((character_json or "").encode("utf-8"))
+
+
+def parse_document(character_json: str) -> "dict[str, Any]":
+    """The resolved document as a dict, or ``{}`` for anything malformed."""
+    try:
+        document = json.loads(character_json or "{}")
+    except (ValueError, TypeError):
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def document_fields(document: "dict[str, Any]") -> "dict[str, str]":
+    """Every concrete field value in the document, flattened out of its groups."""
+    return {
+        name: value
+        for key, group in document.items() if key != "_meta" and isinstance(group, dict)
+        for name, value in group.items()
+        if name in FIELD_DEFINITIONS and isinstance(value, str)
+    }
+
+
+def release_fields(document: "dict[str, Any]", names: "set[str] | frozenset[str]") -> None:
+    """Unlock ``names`` in place, so a replay draws them again under the rules.
+
+    A field is locked twice over in a resolved document: by its value in a
+    group and, when it was deliberately absent, by ``_meta.omitted``. Both go.
+    """
+    for key, group in document.items():
+        if key != "_meta" and isinstance(group, dict):
+            for name in names:
+                group.pop(name, None)
+    meta = document.get("_meta")
+    if isinstance(meta, dict) and isinstance(meta.get("omitted"), list):
+        meta["omitted"] = [n for n in meta["omitted"] if n not in names]
+
+
+def render(view: "dict[str, Any]") -> str:
+    """Run the main node on ``view`` kwargs and return the prose."""
+    return str(_unwrap(_forge_class().execute(**view))[0])
+
+
 def resolve_turnaround(
     character_json: str,
     views_name: str = _DEFAULT_VIEWS,
@@ -197,19 +268,7 @@ def resolve_turnaround(
     function with no ComfyUI types, so it is testable without a frontend.
     """
     rotations = _VIEW_SETS.get(views_name, _VIEW_SETS[_DEFAULT_VIEWS])
-    forge = _forge_class()
-
-    # Call the main node with its own schema defaults: every field on "Random",
-    # so the document's values pass straight through, and every control on the
-    # value that means "defer" (gender "Any", size_scale "Auto"). Reading the
-    # defaults rather than writing "Random" everywhere matters: "Random" is not
-    # "Any" to gender, and would re-roll the beast's sex between views.
-    base: "dict[str, Any]" = {
-        spec.id: getattr(spec, "default", None) for spec in forge.define_schema().inputs
-    }
-    base["seed"] = _REPLAY_SEED
-    base["archetype_json"] = character_json or ""
-    base.update(replay_steering(character_json))
+    base = replay_base(character_json)
     if pose_name != _KEEP_POSE:
         base["pose"] = pose_name
 
@@ -222,7 +281,7 @@ def resolve_turnaround(
             # "None" is the engine's explicit-omit token and beats the wired
             # character's own value, so it works on a canon beast too.
             view.update(dict.fromkeys(_FACE_ONLY_FIELDS, "None"))
-        prompts.append(str(_unwrap(forge.execute(**view))[0]))
+        prompts.append(render(view))
         # Numbered so a reference set sorts in rotation order when the label is
         # wired into Save Image's filename_prefix.
         labels.append(f"{position}-{_ROTATION_LABELS[rotation]}")

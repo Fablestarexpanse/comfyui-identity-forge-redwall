@@ -46,6 +46,10 @@ from nodes.identity_forge_cosplayer import IdentityForgeCosplayer  # noqa: E402
 from nodes.identity_forge_creature import IdentityForgeCreature  # noqa: E402
 from nodes.identity_forge_modifier import IdentityForgeModifier  # noqa: E402
 from nodes.identity_forge_turnaround import IdentityForgeTurnaround  # noqa: E402
+from nodes.identity_forge_sheets import (  # noqa: E402
+    IdentityForgeAgeProgression, IdentityForgeExpressionSheet,
+    IdentityForgeOutfitSheet, IdentityForgeSceneSheet,
+)
 from nodes.identity_forge_vault_load import IdentityForgeVaultLoad  # noqa: E402
 from nodes.identity_forge_vault_save import IdentityForgeVaultSave  # noqa: E402
 
@@ -61,6 +65,10 @@ _NODE_CLASSES = {
     "IdentityForgeVaultLoad": IdentityForgeVaultLoad,
     "IdentityForgeVaultSave": IdentityForgeVaultSave,
     "IdentityForgeTurnaround": IdentityForgeTurnaround,
+    "IdentityForgeExpressionSheet": IdentityForgeExpressionSheet,
+    "IdentityForgeSceneSheet": IdentityForgeSceneSheet,
+    "IdentityForgeOutfitSheet": IdentityForgeOutfitSheet,
+    "IdentityForgeAgeProgression": IdentityForgeAgeProgression,
 }
 
 # ComfyUI's standard control_after_generate combo, auto-added by the real
