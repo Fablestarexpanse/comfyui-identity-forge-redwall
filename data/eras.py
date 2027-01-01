@@ -1068,6 +1068,201 @@ ERAS["Sci-fi"] = {
                               "a ship's landing lights"),
 }
 
+# ---------------------------------------------------------------------------
+# Gear by style
+# ---------------------------------------------------------------------------
+# ``style_kinds`` says what sort of outfit each style is; ``gear_kinds`` says
+# which sorts a piece of gear suits. A style never rolls gear that shares no
+# kind with it: without this a hare in evening wear drew a motorcycle helmet
+# and a reflective safety vest. Gear not listed suits everything.
+
+def _kinds(table: str) -> "dict[str, tuple[str, ...]]":
+    """``"value: kind kind"`` lines -> ``{value: (kind, ...)}``."""
+    rows = (line.rsplit(":", 1) for line in table.strip().splitlines())
+    return {value.strip(): tuple(kinds.split()) for value, kinds in rows}
+
+
+ERAS["1930s"]["style_kinds"] = _kinds("""
+1930s three-piece suit: smart
+1930s evening dress: formal
+1930s gangster pinstripes: smart
+1930s detective's plainclothes: smart
+1930s working overalls: work
+1930s farmhand denims: work country
+1930s newsboy knits: street
+1930s aviator's flying kit: flying
+1930s motoring tweeds: country
+1930s Sunday best: smart
+1930s jazz club glad rags: formal smart
+1930s police uniform: uniform
+1930s mechanic's boiler suit: work
+1930s sports flannels: sport
+1930s explorer's khakis: expedition country
+1930s hobo's hand-me-downs: rough street
+""")
+ERAS["1930s"]["gear_kinds"] = {
+    "headgear": _kinds("""
+a fedora pulled low: smart rough
+a flat tweed cap: work country street rough
+a bowler hat: smart
+a cloche hat: smart formal country
+a straw boater: sport smart country
+a newsboy cap: street work rough
+a leather flying helmet with goggles pushed up: flying
+a silk top hat: formal
+a beret tilted to one side: street sport smart
+a pith helmet: expedition
+a headscarf knotted under the chin: work country street rough
+a battered trilby: smart rough street
+a peaked police cap: uniform
+a wide-brimmed sun hat with a ribbon: country sport expedition smart
+"""),
+    "cloak": _kinds("""
+a belted trench coat: smart street
+a long wool overcoat: smart formal uniform street
+a fur-collared evening coat: formal
+a leather motoring duster: country flying
+a rubberised mackintosh: smart work country uniform street expedition sport
+a sheepskin flying jacket: flying
+a short evening cape lined with silk: formal
+a shabby greatcoat two sizes too big: rough street work
+"""),
+    "surcoat": _kinds("""
+a knitted sleeveless pullover: smart sport street country rough
+a buttoned waistcoat with a watch chain: smart formal
+a shopkeeper's long apron: work street
+a mechanic's oil-stained apron: work
+a fur stole: formal
+a cardigan worn unbuttoned: smart country street rough sport
+"""),
+    "pawwraps": _kinds("""
+kid leather gloves: smart formal uniform country
+long satin evening gloves: formal
+fingerless wool gloves: rough street work
+leather driving gauntlets: country flying work
+"""),
+}
+
+ERAS["Modern"]["style_kinds"] = _kinds("""
+modern streetwear: street
+modern business suit: smart
+modern office casual: smart casual
+modern denim and tee: casual street
+modern athletic kit: sport
+modern hiking gear: outdoor
+modern hi-vis workwear: work
+modern biker leathers: biker
+modern evening wear: night
+modern festival wear: festival
+modern hospital scrubs: medical
+modern police uniform: uniform
+modern skater layers: street
+modern loungewear: home
+""")
+ERAS["Modern"]["gear_kinds"] = {
+    "headgear": _kinds("""
+a baseball cap: street casual sport work festival outdoor
+a knitted beanie: street casual outdoor work home
+a bucket hat: street festival casual outdoor
+a bicycle helmet: sport
+a hard hat: work
+a motorcycle helmet with the visor up: biker
+a pair of over-ear headphones: street casual sport home smart
+a sun visor: sport festival
+a woolly bobble hat: casual outdoor home
+a backwards snapback cap: street festival
+a hooded sweatshirt hood pulled up: street home sport
+a wide-brimmed festival hat: festival
+"""),
+    "cloak": _kinds("""
+a padded parka with a fur-trimmed hood: street casual outdoor work
+a long puffer coat: street casual smart
+a waxed field jacket: outdoor casual smart
+a bright plastic rain poncho: festival outdoor
+a tailored wool overcoat: smart night
+a denim jacket covered in patches: street casual festival biker
+a lightweight running windbreaker: sport outdoor street
+a hooded duffle coat: casual smart
+"""),
+    "surcoat": _kinds("""
+a quilted gilet: smart casual outdoor
+a reflective safety vest: work uniform
+a barista's apron: casual work
+a zip-up fleece vest: outdoor casual home work medical
+an unbuttoned checked overshirt: casual street festival
+a sleeveless denim vest: biker street festival
+"""),
+    "pawwraps": _kinds("""
+fingerless cycling gloves: sport biker street
+touchscreen gloves: street casual smart outdoor
+padded work gloves: work biker outdoor
+a sweatband on each wrist: sport festival street
+nitrile disposable gloves: medical work
+"""),
+    "back_carried": _kinds("""
+a courier's insulated delivery box: street work casual
+a rolled sleeping mat and tent: outdoor festival
+a sports holdall on one shoulder: sport street casual home
+"""),
+}
+
+ERAS["Sci-fi"]["style_kinds"] = _kinds("""
+sci-fi starship crew uniform: fleet
+sci-fi spacer's flight suit: pilot spacer
+sci-fi colony workwear: frontier work
+sci-fi cyberpunk streetwear: street
+sci-fi corporate executive wear: corp
+sci-fi bounty hunter's gear: rogue
+sci-fi station mechanic's coveralls: work
+sci-fi lab cleansuit: lab
+sci-fi fleet officer's dress uniform: fleet officer
+sci-fi desert wanderer's wraps: desert frontier
+sci-fi pressure suit: vac
+sci-fi sleek bodysuit: sleek
+sci-fi smuggler's kit: rogue spacer
+sci-fi noble house finery: noble
+""")
+ERAS["Sci-fi"]["gear_kinds"] = {
+    "headgear": _kinds("""
+a clear bubble helmet: vac pilot
+a visored flight helmet: pilot rogue vac
+a pair of glowing data goggles: street work lab rogue sleek
+a sleek comm headset: fleet corp pilot lab sleek spacer
+a breathing mask with twin filters: frontier desert work street rogue
+a peaked fleet officer's cap: officer
+a hooded sand cowl with goggles: desert frontier
+a welding visor flipped up: work
+a cybernetic eyepiece: street rogue corp sleek lab
+a holographic visor: street corp sleek fleet lab
+a hardshell helmet with a cracked faceplate: vac rogue frontier
+a circlet of fine sensor wire: noble sleek corp
+"""),
+    "cloak": _kinds("""
+a long spacer's duster: rogue spacer frontier
+a hooded stealth cloak that bends the light: rogue street sleek
+a silver thermal survival cape: frontier vac desert pilot
+a high-collared officer's greatcoat: officer noble
+a transparent storm slicker: street frontier work
+a patched cargo-hauler's jacket: work spacer rogue frontier
+a sand-scoured desert mantle: desert
+a quilted cold-world parka with a sealed hood: frontier work lab
+"""),
+    "surcoat": _kinds("""
+a plated tactical vest: rogue fleet street
+a sleeveless engineer's utility vest: work spacer frontier pilot
+a long sleeveless over-robe with luminous trim: noble corp lab
+a padded thermal vest: frontier work spacer desert
+a rank tabard over the uniform: fleet officer noble
+a scavenger's poncho of patched solar cloth: desert frontier rogue
+"""),
+    "pawwraps": _kinds("""
+sealed pressure gloves: vac pilot lab
+fingerless tech gloves with contact pads: street work rogue spacer
+insulated reactor gauntlets: work
+holographic interface rings on the fingers: corp noble sleek lab fleet
+"""),
+}
+
 #: The ``era`` control's options, default first.
 ERA_OPTIONS: tuple[str, ...] = (ERA_DEFAULT, *ERAS, ERA_RANDOM)
 

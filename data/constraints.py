@@ -633,6 +633,25 @@ for _era in ERAS.values():
                 "type": "exclusion", "field": "garb_style", "value": _style,
                 "excludes_field": "garb_fabric", "excludes_values": _banned,
                 "reason": f"{_style} is cut from {', '.join(_cloth)}"})
+    # Gear by style: a style never rolls gear that shares no kind with it.
+    _style_kinds = _era.get("style_kinds", {})
+    if set(_style_kinds) - set(_era["garb"]) or (
+            _style_kinds and set(_era["garb"]) - set(_style_kinds)):
+        raise ValueError("style_kinds must name every style of its era, and only those")
+    _known_kinds = {k for kinds in _style_kinds.values() for k in kinds}
+    for _field, _by_value in _era.get("gear_kinds", {}).items():
+        _stray = set(_by_value) - set(_era["pools"].get(_field, ()))
+        _odd = {k for kinds in _by_value.values() for k in kinds} - _known_kinds
+        if _stray or _odd:
+            raise ValueError(f"gear_kinds[{_field!r}] names unknown {sorted(_stray | _odd)}")
+        for _style, _kinds in _style_kinds.items():
+            _banned = sorted(v for v, kinds in _by_value.items()
+                             if not set(kinds) & set(_kinds))
+            if _banned:
+                CONSTRAINT_RULES.append({
+                    "type": "exclusion", "field": "garb_style", "value": _style,
+                    "excludes_field": _field, "excludes_values": _banned,
+                    "reason": f"that {_field} does not go with {_style}"})
 
 #: Every garb style needs a pawwear allow-list. A missing key is not an error
 #: anywhere else -- it is simply no rule -- so the 1.0.3 style additions would

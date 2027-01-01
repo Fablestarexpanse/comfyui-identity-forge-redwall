@@ -222,6 +222,11 @@ class EveryEraTests(unittest.TestCase):
                 style, fabric = fields.get("garb_style"), fields.get("garb_fabric")
                 if style in cloth and fabric:
                     self.assertIn(fabric, cloth[style], (era, seed, style))
+                kinds = set(spec["style_kinds"].get(style, ()))
+                for field, by_value in spec["gear_kinds"].items():
+                    suits = by_value.get(fields.get(field))
+                    if suits is not None:
+                        self.assertTrue(kinds & set(suits), (era, seed, style, fields[field]))
 
     def test_every_era_place_and_style_is_reached(self):
         for era, spec in ERAS.items():
