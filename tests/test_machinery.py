@@ -738,6 +738,8 @@ class FieldHygieneTests(unittest.TestCase):
         for name, meta in FIELD_DEFINITIONS.items():
             if meta.get("control") or name in _HIDDEN_FIELDS:
                 continue
+            if name == "pawwear":
+                continue  # random footwear is always bare paws, by design
             pool = _pool(name)
             got = len(seen[name] & pool)
             if not pool:

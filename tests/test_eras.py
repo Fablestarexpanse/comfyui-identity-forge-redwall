@@ -180,5 +180,24 @@ class EraBannedTests(unittest.TestCase):
         self.assertEqual(_flat_document(document)["ears"], value)
 
 
+class UnshodTests(unittest.TestCase):
+    """Random footwear is always bare paws; a locked value is left alone."""
+
+    def test_no_random_roll_wears_footwear_in_any_era(self):
+        for era in (ERA_DEFAULT, "1930s"):
+            for seed in range(400):
+                (_prose, document, _), log = _roll(seed, era=era)
+                self.assertEqual(log, "", (era, seed))
+                self.assertIn(_flat_document(document).get("pawwear", "bare paws"),
+                              ("bare paws",), (era, seed))
+
+    def test_a_locked_boot_is_still_a_boot(self):
+        (prose, document, _), _log = _roll(4, species="searat",
+                                           garb_style="corsair plunder",
+                                           pawwear="tall sea boots")
+        self.assertEqual(_flat_document(document)["pawwear"], "tall sea boots")
+        self.assertIn("tall sea boots", prose)
+
+
 if __name__ == "__main__":
     unittest.main()

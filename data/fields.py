@@ -370,7 +370,7 @@ FIELD_HELP: dict[str, str] = {
     "garb_fabric": "Homespun, linen, sailcloth, oiled hide, ring-mail.",
     "cloak": "Cloak, mantle or plaid over the top.",
     "headgear": "Hood, cap, helm or nothing.",
-    "pawwear": "Bare paws, pawwraps, sandals, boots.",
+    "pawwear": "Footwear. Random always gives bare paws, because shoes render badly on paws; pick a value here to put one on.",
     "girdle": "Belt, rope girdle, sash or bandolier.",
     "weapon": "Main weapon. Constrained by species -- a mouse cannot swing a "
               "badger's battleaxe, and moles fight with their claws.",

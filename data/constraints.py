@@ -632,7 +632,10 @@ if _STYLES_WITHOUT_PAWWEAR:
         f"whole pawwear pool and pairs war boots with an Abbey habit.")
 _ALL_PAWWEAR = _pool("pawwear")
 for _style, _allowed_pw in sorted(PAWWEAR_BY_STYLE.items()):
-    _banned = sorted(_ALL_PAWWEAR - set(_allowed_pw))
+    # "bare paws" is never banned: it is what every random roll ends up in
+    # (see generate_character), so a style that banned it would be broken by
+    # its own beasts. The lists still decide which LOCKED footwear a style takes.
+    _banned = sorted(_ALL_PAWWEAR - set(_allowed_pw) - {"bare paws"})
     if _banned:
         CONSTRAINT_RULES.append({
             "type": "exclusion", "field": "garb_style", "value": _style,

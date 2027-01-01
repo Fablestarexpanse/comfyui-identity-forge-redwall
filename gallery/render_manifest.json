@@ -194,11 +194,11 @@
         "rendered": "pre-existing"
       },
       "Searat Bosun": {
-        "hash": "1f9be20a921a8c54",
+        "hash": "9b26559873f2898d",
         "rendered": "pre-existing"
       },
       "Searat Corsair": {
-        "hash": "1833c17e0dbb5656",
+        "hash": "f8777e925a179e7b",
         "rendered": "pre-existing"
       },
       "Shore Scavenger": {
@@ -1239,7 +1239,7 @@
       }
     }
   },
-  "generated": "2026-12-31T19:08:20",
+  "generated": "2026-12-31T21:21:04",
   "render": {
     "cfg": 1,
     "height": 1216,

@@ -989,6 +989,10 @@ def _presentation_mode(gender: str, wardrobe: str) -> str:
     return _WARDROBE_BY_GENDER.get(gender, "Any") if wardrobe == "Match gender" else wardrobe
 
 
+#: What random ``pawwear`` always resolves to. See ``generate_character``.
+UNSHOD = "bare paws"
+
+
 def era_filter(field_name: str, values: "list[str]", era: str) -> "list[str]":
     """Narrow ``values`` to what ``era`` allows for ``field_name``. See data/eras.py.
 
@@ -3035,6 +3039,15 @@ def generate_character(
             resolved.get("species"), pelt_rng)
         if pelt_pool:
             resolved["pelt_color"] = _weighted_choice(pelt_def, pelt_pool, gender, pelt_rng)
+
+    # No random footwear, in any era. A shoe on a digitigrade paw renders as one
+    # shoe and one bare foot, or claws bursting through the toe, on every model
+    # tried. The field is still DRAWN and solved as before and only then
+    # replaced, on purpose: narrowing its pool instead shifted the random
+    # stream and turned every existing seed into a different beast. The values
+    # stay in the dropdown, so a locked boot is still a boot.
+    if "pawwear" not in locked_clean and not _is_absent(resolved.get("pawwear")):
+        resolved["pawwear"] = UNSHOD
 
     # A costume override (outfit_description supplied by an archetype/cosplayer)
     # is already a complete outfit, so the separately-randomized garment fields

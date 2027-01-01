@@ -178,6 +178,8 @@ out). Two master buttons at the top of the node set every field at once.
   so the same character re-rendered as a single image gets its scene back.
   **Set a wide canvas for it** — 1536x768 or 1344x768. The node does not control
   image dimensions; that is your `EmptyLatentImage`.
+- **No random footwear.** `pawwear` always rolls `bare paws`, in every era: shoes and boots
+  on a paw render as one shoe and one bare foot. Pick a value in `pawwear` to put one on.
 - `era` — `Redwall` (the default) is the world of the books. `1930s` swaps the random
   clothing, headgear, footwear, weapons, carried gear, places and lighting for that
   decade's: a pinstriped stoat with a violin case in a speakeasy. Species, pelt, build,

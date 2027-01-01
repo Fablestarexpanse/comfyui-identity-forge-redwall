@@ -268,7 +268,7 @@ ARCHETYPES: dict[str, dict[str, str]] = {
         "species": "searat", "allegiance": "a corsair ship",
         "role": "searat corsair", "dialect": "searat cant",
         "garb_style": "corsair plunder", "weapon": "a cutlass",
-        "headgear": "a feathered corsair hat", "pawwear": "tall sea boots",
+        "headgear": "a feathered corsair hat",
         "location": "the deck of a corsair ship",
         "pelt_condition": "sea-salted",
         "temperament": ["greedy", "boisterous"],
@@ -505,7 +505,7 @@ ARCHETYPES: dict[str, dict[str, str]] = {
     "Searat Bosun": {
         "species": "searat", "allegiance": "a corsair ship", "role": "horde captain",
         "dialect": "searat cant", "garb_style": "corsair plunder",
-        "weapon": "a boarding pike", "pawwear": "tall sea boots",
+        "weapon": "a boarding pike",
         "pelt_condition": "sea-salted", "location": "a corsair ship's crowded hold",
         "temperament": ["cruel", "boisterous"],
     },

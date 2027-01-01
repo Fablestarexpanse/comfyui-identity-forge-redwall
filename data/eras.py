@@ -108,9 +108,9 @@ _1930S_GARB: "OrderedDict[str, dict[str, tuple[str, ...]]]" = OrderedDict([
                    "hand-me-down farm clothes washed thin"),
     }),
     ("1930s newsboy knits", {
-        "female": ("knitted jumper over a pleated skirt and wool stockings",
+        "female": ("knitted jumper over a pleated skirt",
                    "darned cardigan over a cotton frock"),
-        "male": ("knitted pullover, knee breeches and long socks",
+        "male": ("knitted pullover and knee breeches",
                  "shirt, braces and knickerbockers"),
         "unisex": ("1930s street urchin's knits",
                    "darned jumper and short trousers",
@@ -135,7 +135,7 @@ _1930S_GARB: "OrderedDict[str, dict[str, tuple[str, ...]]]" = OrderedDict([
         "female": ("tweed skirt suit with a fitted jacket",
                    "belted tweed jacket over a calf-length skirt"),
         "male": ("tweed jacket and plus-fours",
-                 "Norfolk jacket with knee breeches and long socks"),
+                 "Norfolk jacket with knee breeches"),
         "unisex": ("1930s country tweeds",
                    "heavy tweed suit smelling of petrol and dog",
                    "shooting tweeds with leather elbow patches",
@@ -206,7 +206,7 @@ _1930S_GARB: "OrderedDict[str, dict[str, tuple[str, ...]]]" = OrderedDict([
     ("1930s explorer's khakis", {
         "female": ("khaki shirt and a divided riding skirt",
                    "safari jacket over jodhpurs"),
-        "male": ("khaki bush shirt and shorts with long socks",
+        "male": ("khaki bush shirt and shorts",
                  "safari jacket over drill trousers"),
         "unisex": ("1930s expedition khakis",
                    "sweat-stained bush shirt and drill breeches",
@@ -229,40 +229,11 @@ _1930S_GARB: "OrderedDict[str, dict[str, tuple[str, ...]]]" = OrderedDict([
     }),
 ])
 
-#: Footwear each 1930s style goes with. Same contract as ``PAWWEAR_BY_STYLE``.
-_DRESS_SHOES = ("polished oxford shoes", "two-tone spectator shoes",
-                "brown leather brogues", "spats over black shoes",
-                "T-strap heeled shoes")
-_WORK_SHOES = ("scuffed work boots", "hobnailed boots", "rubber galoshes",
-               "canvas plimsolls")
+#: No footwear in this era: shoes on a digitigrade paw render as one shoe and one
+#: bare foot, or a paw bursting through the toe, so every style goes bare-pawed.
+#: Same contract as ``PAWWEAR_BY_STYLE``; a later era may fill it in.
 _1930S_PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
-    "1930s three-piece suit": _DRESS_SHOES,
-    "1930s evening dress": ("patent leather dancing pumps", "polished oxford shoes",
-                            "T-strap heeled shoes", "spats over black shoes"),
-    "1930s gangster pinstripes": ("two-tone spectator shoes", "spats over black shoes",
-                                  "polished oxford shoes", "T-strap heeled shoes"),
-    "1930s detective's plainclothes": ("brown leather brogues", "polished oxford shoes",
-                                       "scuffed work boots", "rubber galoshes"),
-    "1930s working overalls": _WORK_SHOES,
-    "1930s farmhand denims": _WORK_SHOES + ("bare paws",),
-    "1930s newsboy knits": ("scuffed work boots", "canvas plimsolls",
-                            "hobnailed boots", "bare paws"),
-    "1930s aviator's flying kit": ("lace-up aviator boots", "scuffed work boots"),
-    "1930s motoring tweeds": ("brown leather brogues", "lace-up aviator boots",
-                              "rubber galoshes", "two-tone spectator shoes"),
-    "1930s Sunday best": _DRESS_SHOES,
-    "1930s jazz club glad rags": ("patent leather dancing pumps",
-                                  "two-tone spectator shoes", "T-strap heeled shoes",
-                                  "spats over black shoes"),
-    "1930s police uniform": ("hobnailed boots", "polished oxford shoes",
-                             "scuffed work boots"),
-    "1930s mechanic's boiler suit": _WORK_SHOES,
-    "1930s sports flannels": ("canvas plimsolls", "two-tone spectator shoes",
-                              "brown leather brogues"),
-    "1930s explorer's khakis": ("lace-up aviator boots", "scuffed work boots",
-                                "canvas plimsolls"),
-    "1930s hobo's hand-me-downs": _WORK_SHOES + ("bare paws",),
-}
+    style: ("bare paws",) for style in _1930S_GARB}
 
 ERAS: "OrderedDict[str, dict]" = OrderedDict([
     ("1930s", {
@@ -289,12 +260,7 @@ ERAS: "OrderedDict[str, dict]" = OrderedDict([
                          "a pith helmet", "a headscarf knotted under the chin",
                          "a battered trilby", "a peaked police cap",
                          "a wide-brimmed sun hat with a ribbon"),
-            "pawwear": ("polished oxford shoes", "two-tone spectator shoes",
-                        "scuffed work boots", "patent leather dancing pumps",
-                        "lace-up aviator boots", "canvas plimsolls",
-                        "spats over black shoes", "rubber galoshes",
-                        "T-strap heeled shoes", "hobnailed boots",
-                        "brown leather brogues"),
+            "pawwear": (),
             "girdle": ("a narrow leather belt with a square buckle",
                        "a pair of button braces", "a silk cummerbund",
                        "a shoulder holster harness", "a Sam Browne belt",
@@ -314,7 +280,7 @@ ERAS: "OrderedDict[str, dict]" = OrderedDict([
                        "a baseball bat", "a police truncheon"),
             "sidearm": ("a derringer tucked in a sleeve", "a straight razor",
                         "a pocket pistol in a shoulder holster",
-                        "a flick knife in the sock", "a sap in the back pocket",
+                        "a flick knife up the sleeve", "a sap in the back pocket",
                         "a hatpin as long as a paw"),
             "armour": (),
             "shield": (),
