@@ -248,6 +248,7 @@ function applyGender(node, gender) {
  * and false when READING, and every existing Cosplayer node had to be recreated.
  */
 const FIELDS_ADDED_BY_RELEASE = [
+  ["era"], // 1.9.0 (a control: it sorts up with the other controls, not to the end)
   ["tattoos", "tattoo_placement", "legwear"], // 0.90.0
 ];
 

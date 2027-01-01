@@ -178,6 +178,12 @@ out). Two master buttons at the top of the node set every field at once.
   so the same character re-rendered as a single image gets its scene back.
   **Set a wide canvas for it** — 1536x768 or 1344x768. The node does not control
   image dimensions; that is your `EmptyLatentImage`.
+- `era` — `Redwall` (the default) is the world of the books. `1930s` swaps the random
+  clothing, headgear, footwear, weapons, carried gear, places and lighting for that
+  decade's: a pinstriped stoat with a violin case in a speakeasy. Species, pelt, build,
+  role, dialect and adornment do not change. `Any era` picks one per seed. A field you
+  lock keeps your value whatever the era. Nothing about a `Redwall` roll changed when
+  eras were added, so old seeds still give the same beast.
 
 Full walkthrough in [docs/usage.md](docs/usage.md).
 

@@ -32,6 +32,9 @@ const CONTROL_WIDGET_NAMES = [
   // append-only widgets_values rule. It is a control either way, so it is
   // never given a group header.
   "render_layout",
+  // era (1.9.0) is the last widget input in define_schema(), after every
+  // field. It is not a field, so setup sorts it up beside the other controls.
+  "era",
 ];
 
 test("registered as identity_forge.ui", () => {
@@ -145,4 +148,26 @@ test("switching gender is safe, and ships with no divergent pools to re-scope", 
     new URL("../../js/identity_forge.js", import.meta.url), "utf8");
   assert.match(source, /const GENDER_POOLS = \{\};/,
     "a gender-divergent pool now ships: restore the real re-scope test");
+});
+
+test("era sits with the controls, and a workflow saved before it keeps every value", async () => {
+  let seen = null;
+  class FakeType { configure(info) { seen = info.widgets_values; } }
+  await ext.beforeRegisterNodeDef(FakeType, { name: "IdentityForge" });
+  const node = await createNode(ext, "IdentityForge");
+
+  const eraAt = node.widgets.findIndex((w) => w.name === "era");
+  const firstHeader = node.widgets.findIndex((w) => w.type === "button" && /^[▾▸] /.test(w.name));
+  assert.ok(eraAt > -1 && eraAt < firstHeader, "era must sort above the first group header");
+
+  // What an older release wrote: one value per widget, with no era slot.
+  const names = node.widgets.map((w) => w.name);
+  const saved = names.filter((n) => n !== "era").map((n) => `saved-${n}`);
+  FakeType.prototype.configure.call(node, { widgets_values: saved });
+
+  assert.equal(seen.length, node.widgets.length);
+  names.forEach((name, i) => {
+    if (name === "era") assert.equal(seen[i], "Redwall", "the new slot takes the default");
+    else assert.equal(seen[i], `saved-${name}`, `${name} must keep its own saved value`);
+  });
 });

@@ -43,22 +43,24 @@ from __future__ import annotations
 
 try:
     from .fields import (
-        FIELD_DEFINITIONS, FIXTURE_LIGHTING, INDOOR_LOCATIONS,
+        ERA_ONLY_VALUES, FIELD_DEFINITIONS, FIXTURE_LIGHTING, INDOOR_LOCATIONS,
         INDOOR_ONLY_LIGHTING, OUTDOOR_LOCATIONS, OUTDOOR_ONLY_LIGHTING,
         STUDIO_BACKDROPS, VOID_ALLOWED_LIGHTING,
     )
     from .redwall_pools import SEASONS_BY_LIFE_STAGE
+    from .eras import ERAS
     from .species import (
         SCALE_BY_SPECIES, SIDE_BY_SPECIES, SPECIES, WEAPON_BY_SPECIES,
         dialects_for,
     )
 except ImportError:  # pragma: no cover -- standalone/test context
     from data.fields import (
-        FIELD_DEFINITIONS, FIXTURE_LIGHTING, INDOOR_LOCATIONS,
+        ERA_ONLY_VALUES, FIELD_DEFINITIONS, FIXTURE_LIGHTING, INDOOR_LOCATIONS,
         INDOOR_ONLY_LIGHTING, OUTDOOR_LOCATIONS, OUTDOOR_ONLY_LIGHTING,
         STUDIO_BACKDROPS, VOID_ALLOWED_LIGHTING,
     )
     from data.redwall_pools import SEASONS_BY_LIFE_STAGE
+    from data.eras import ERAS
     from data.species import (
         SCALE_BY_SPECIES, SIDE_BY_SPECIES, SPECIES, WEAPON_BY_SPECIES,
         dialects_for,
@@ -101,7 +103,10 @@ for _species, _allowed in sorted(WEAPON_BY_SPECIES.items()):
     # an unarmed beast of that species a constraint violation, which is both
     # wrong and unreachable-by-design: _maybe_absent and the optional fallback
     # can both put it there after the solver has run.
-    _banned = sorted(_ALL_WEAPONS - _allowed_set - {"no weapon"})
+    # Era weapons (data/eras.py) are nobody's by tradition, so no species bans
+    # them: the ``era`` control decides whether they are in the pool at all.
+    _banned = sorted(_ALL_WEAPONS - _allowed_set - {"no weapon"}
+                     - ERA_ONLY_VALUES.get("weapon", frozenset()))
     if _banned:
         CONSTRAINT_RULES.append({
             "type": "exclusion", "field": "species", "value": _species,
@@ -612,6 +617,9 @@ PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
                                "a single boot and one bare paw",
                                "waxed fisher's boots"),
 }
+for _era in ERAS.values():
+    PAWWEAR_BY_STYLE.update(_era["pawwear_by_style"])
+
 #: Every garb style needs a pawwear allow-list. A missing key is not an error
 #: anywhere else -- it is simply no rule -- so the 1.0.3 style additions would
 #: have shipped with war boots under an infirmary smock and nothing would have

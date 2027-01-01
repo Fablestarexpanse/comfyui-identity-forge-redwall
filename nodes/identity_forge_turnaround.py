@@ -126,6 +126,9 @@ _NEUTRAL_POSES: "tuple[str, ...]" = (
 _REPLAYED_STEERING: "dict[str, str]" = {
     "wardrobe": "Match gender",
     "pelt_color_scope": "Natural only",
+    # Recorded only for a non-default era. Without it a sheet that releases a
+    # field would redraw it from the Redwall pools for a 1930s beast.
+    "era": "Redwall",
 }
 
 #: Rotations where the camera is behind the head, so the face is out of frame.

@@ -48,14 +48,20 @@ except ImportError:  # pragma: no cover — exercised only outside ComfyUI
 
 try:
     from ..data.constraints import lock_clash
-    from ..data.fields import FIELD_DEFINITIONS, FIELD_FAMILIES
+    from ..data.fields import (
+        ERA_DEFAULT, ERA_ONLY_VALUES, ERA_POOLS, FIELD_DEFINITIONS, FIELD_FAMILIES,
+    )
+    from .identity_forge import era_filter
     from .identity_forge_turnaround import (
         _FRAMINGS, character_seed, document_fields, parse_document,
         release_fields, render, replay_base,
     )
 except ImportError:  # pragma: no cover — standalone/test context
     from data.constraints import lock_clash
-    from data.fields import FIELD_DEFINITIONS, FIELD_FAMILIES
+    from data.fields import (
+        ERA_DEFAULT, ERA_ONLY_VALUES, ERA_POOLS, FIELD_DEFINITIONS, FIELD_FAMILIES,
+    )
+    from nodes.identity_forge import era_filter
     from nodes.identity_forge_turnaround import (
         _FRAMINGS, character_seed, document_fields, parse_document,
         release_fields, render, replay_base,
@@ -67,10 +73,25 @@ _LOG = logging.getLogger(__name__)
 _KEEP_FRAMING = "Keep the character's framing"
 
 
-def _options(field: str) -> "list[str]":
-    """A field's pool, both sexes, in pool order."""
+def _options(field: str, era: str = ERA_DEFAULT) -> "list[str]":
+    """A field's pool for ``era``, both sexes, in pool order."""
     definition = FIELD_DEFINITIONS[field]
-    return list(dict.fromkeys(definition["female_options"] + definition["male_options"]))
+    values = list(dict.fromkeys(definition["female_options"] + definition["male_options"]))
+    return era_filter(field, values, era)
+
+
+def _era_of(document: "dict[str, Any]") -> str:
+    """The era a resolved document was rolled in."""
+    meta = document.get("_meta")
+    era = meta.get("era") if isinstance(meta, dict) else None
+    return era if era in ERA_POOLS else ERA_DEFAULT
+
+
+def _era_of_place(location: str, fallback: str) -> str:
+    """The era that owns ``location``, so a place is lit by its own period."""
+    if location not in ERA_ONLY_VALUES.get("location", ()):
+        return fallback if location in _options("location", fallback) else ERA_DEFAULT
+    return next(era for era, pools in ERA_POOLS.items() if location in pools["location"])
 
 
 def _slug(text: str) -> str:
@@ -183,8 +204,11 @@ _TOUR = "Tour of Mossflower country"
 
 #: Sheet name -> locations. Built from the location families, so a place added
 #: to the data joins its family's sheet without anyone editing this file.
+_REDWALL_PLACES = set(_options("location"))
+_TOUR_STOPS = [v[0] for v in _LOCATION_FAMILIES.values() if v[0] in _REDWALL_PLACES]
 _SCENE_SHEETS: "dict[str, list[str]]" = {
-    f"{_TOUR} ({len(_LOCATION_FAMILIES)})": [v[0] for v in _LOCATION_FAMILIES.values()],
+    # The tour stays in Mossflower: an era's families get sheets of their own.
+    f"{_TOUR} ({len(_TOUR_STOPS)})": _TOUR_STOPS,
     **{f"{name} (6)": _spread(variants, 6) for name, variants in _LOCATION_FAMILIES.items()},
 }
 _DEFAULT_SCENE_SHEET = next(iter(_SCENE_SHEETS))
@@ -211,10 +235,11 @@ def resolve_scene_sheet(
             continue
         # Each released field is picked here, from the values this place and
         # everything already picked allow, with a draw of its own per place.
-        pins = {**framing, "location": location}
+        era = _era_of_place(location, _era_of(document))
+        pins = {**framing, "location": location, "era": era}
         rng = random.Random(f"{seed}|{location}")
         for name in _SCENE_RELEASED:
-            allowed = [value for value in _options(name)
+            allowed = [value for value in _options(name, era)
                        if not lock_clash(name, value, {**context, **pins})
                        and (name != "lighting" or _suits_season(value, pins.get("season")))]
             if allowed:
@@ -251,7 +276,7 @@ def wearable_styles(document: "dict[str, Any]") -> "list[str]":
     own = fields.get("garb_style")
     context = {name: value for name, value in fields.items()
                if name != "garb_style" and name not in _GARB_FIELDS}
-    allowed = [style for style in _options("garb_style")
+    allowed = [style for style in _options("garb_style", _era_of(document))
                if not lock_clash("garb_style", style, context)]
     if own in allowed:
         allowed.remove(own)

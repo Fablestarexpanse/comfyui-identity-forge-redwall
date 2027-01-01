@@ -1,0 +1,154 @@
+"""The ``era`` control: another period's clothes, gear and places, on request.
+
+Two promises are pinned here. The default era is invisible: same seed, same
+beast, same document as before eras existed. And another era is closed: no
+value from the old world leaks into a field that era owns, and the solver
+never has to print a complaint to get there.
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import unittest
+
+from data.eras import ERA_DEFAULT, ERA_OPTIONS, ERA_RANDOM, ERAS
+from data.fields import ERA_ONLY_VALUES, ERA_POOLS, FIELD_DEFINITIONS
+from nodes.identity_forge import IdentityForge, _is_absent, era_filter
+from nodes.identity_forge_sheets import (
+    _SCENE_SHEETS, _TOUR, resolve_outfit_sheet, resolve_scene_sheet,
+    wearable_styles,
+)
+from tests.support import _flat_document
+
+SEEDS = range(120)
+
+
+def _roll(seed: int, **widgets) -> tuple[tuple[str, ...], str]:
+    """One run of the real node: its outputs and whatever the solver printed."""
+    log = io.StringIO()
+    with contextlib.redirect_stdout(log):
+        out = IdentityForge.execute(seed=seed, **widgets)
+    return tuple(out.args), log.getvalue()
+
+
+class DefaultEraTests(unittest.TestCase):
+    def test_the_default_era_changes_nothing(self) -> None:
+        for seed in SEEDS:
+            self.assertEqual(_roll(seed)[0], _roll(seed, era=ERA_DEFAULT)[0])
+
+    def test_a_redwall_beast_never_draws_an_era_value(self) -> None:
+        for seed in SEEDS:
+            (prose, document, _), _log = _roll(seed)
+            for field, value in _flat_document(document).items():
+                self.assertNotIn(value, ERA_ONLY_VALUES.get(field, ()), field)
+            self.assertNotIn("era", json.loads(document)["_meta"])
+            self.assertNotIn("1930s", prose)
+
+    def test_the_default_filter_returns_the_old_pool_in_order(self) -> None:
+        for field, foreign in ERA_ONLY_VALUES.items():
+            pool = FIELD_DEFINITIONS[field]["female_options"]
+            kept = era_filter(field, pool, ERA_DEFAULT)
+            self.assertEqual(kept, [v for v in pool if v not in foreign])
+            self.assertTrue(kept, f"{field} has no Redwall value left")
+
+    def test_an_unknown_era_falls_back_to_the_default(self) -> None:
+        self.assertEqual(_roll(7, era="the Bronze Age")[0], _roll(7)[0])
+
+
+class EraRollTests(unittest.TestCase):
+    def test_every_era_field_holds_an_era_value(self) -> None:
+        for era, pools in ERA_POOLS.items():
+            for seed in SEEDS:
+                (_prose, document, _), log = _roll(seed, era=era)
+                self.assertEqual(log, "", f"{era} seed {seed}: the solver complained")
+                fields = _flat_document(document)
+                for field, allowed in pools.items():
+                    value = fields.get(field)
+                    if value is None or _is_absent(value):
+                        continue
+                    self.assertIn(value, allowed, f"{era} seed {seed}: {field}")
+
+    def test_an_empty_era_pool_means_none_of_that_kind(self) -> None:
+        for seed in SEEDS:
+            fields = _flat_document(_roll(seed, era="1930s")[0][1])
+            for field in ("armour", "shield"):
+                self.assertTrue(_is_absent(fields.get(field, "None")), fields.get(field))
+
+    def test_the_prose_and_the_document_name_the_era(self) -> None:
+        for era, spec in ERAS.items():
+            (prose, document, subject), _log = _roll(3, era=era)
+            self.assertIn(spec["note"], prose)
+            self.assertIn(spec["note"], subject)
+            self.assertEqual(json.loads(document)["_meta"]["era"], era)
+
+    def test_a_locked_value_survives_any_era(self) -> None:
+        (_prose, document, _), _log = _roll(5, era="1930s", cloak="a clan-checked plaid")
+        self.assertEqual(_flat_document(document)["cloak"], "a clan-checked plaid")
+
+    def test_the_random_era_is_seeded_and_reaches_every_era(self) -> None:
+        seen = set()
+        for seed in SEEDS:
+            first, _ = _roll(seed, era=ERA_RANDOM)
+            self.assertEqual(first, _roll(seed, era=ERA_RANDOM)[0])
+            seen.add(json.loads(first[1])["_meta"].get("era", ERA_DEFAULT))
+        self.assertEqual(seen, set(ERA_OPTIONS) - {ERA_RANDOM})
+
+
+class EraDataTests(unittest.TestCase):
+    def test_every_era_value_is_a_real_pool_value(self) -> None:
+        for era, pools in ERA_POOLS.items():
+            for field, allowed in pools.items():
+                pool = set(FIELD_DEFINITIONS[field]["female_options"])
+                self.assertLessEqual(allowed, pool, f"{era}: {field}")
+
+    def test_every_era_style_has_footwear_from_its_own_era(self) -> None:
+        for era, spec in ERAS.items():
+            self.assertEqual(set(spec["garb"]), set(spec["pawwear_by_style"]))
+            for style, shoes in spec["pawwear_by_style"].items():
+                self.assertLessEqual(set(shoes), ERA_POOLS[era]["pawwear"], style)
+
+    def test_the_control_is_the_last_widget_input(self) -> None:
+        # widgets_values is positional; only an append is safe.
+        inputs = [spec.id for spec in IdentityForge.define_schema().inputs]
+        self.assertEqual(inputs[-2:], ["era", "archetype_json"])
+
+
+class EraSheetTests(unittest.TestCase):
+    def test_an_outfit_sheet_stays_in_the_beasts_era(self) -> None:
+        for seed in range(12):
+            document = _roll(seed, era="1930s")[0][1]
+            styles = wearable_styles(json.loads(document))
+            self.assertTrue(styles)
+            self.assertLessEqual(set(styles), ERA_POOLS["1930s"]["garb_style"])
+            log = io.StringIO()
+            with contextlib.redirect_stdout(log):
+                prompts, _labels = resolve_outfit_sheet(document)
+            self.assertEqual(log.getvalue(), "")
+            self.assertTrue(all(ERAS["1930s"]["note"] in p for p in prompts))
+
+    def test_a_redwall_outfit_sheet_offers_no_era_style(self) -> None:
+        styles = wearable_styles(json.loads(_roll(1)[0][1]))
+        self.assertFalse(set(styles) & ERA_ONLY_VALUES["garb_style"])
+
+    def test_the_tour_stays_in_mossflower(self) -> None:
+        tour = next(places for name, places in _SCENE_SHEETS.items()
+                    if name.startswith(_TOUR))
+        self.assertFalse(set(tour) & ERA_ONLY_VALUES["location"])
+
+    def test_an_era_place_is_lit_by_its_own_era(self) -> None:
+        document = _roll(2)[0][1]                    # a Redwall beast
+        sheet = next(name for name in _SCENE_SHEETS if name.startswith("1930s interiors"))
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            prompts, _labels = resolve_scene_sheet(document, sheet)
+        self.assertEqual(log.getvalue(), "")
+        self.assertTrue(prompts)
+        old_light = (set(FIELD_DEFINITIONS["lighting"]["female_options"])
+                     - ERA_POOLS["1930s"]["lighting"])
+        for prompt in prompts:
+            self.assertFalse([light for light in old_light if light in prompt], prompt)
+
+
+if __name__ == "__main__":
+    unittest.main()

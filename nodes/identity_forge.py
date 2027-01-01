@@ -33,6 +33,7 @@ try:
     from ..data.fields import (
         FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
         OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
+        ERA_DEFAULT, ERA_NOTES, ERA_ONLY_VALUES, ERA_OPTIONS, ERA_POOLS, ERA_RANDOM,
         WEAPON_DEPENDENT_POSES, FACE_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
         FURNITURE_DEPENDENT_POSES,
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
@@ -49,6 +50,7 @@ except ImportError:  # pragma: no cover — standalone/test context
     from data.fields import (
         FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
         OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
+        ERA_DEFAULT, ERA_NOTES, ERA_ONLY_VALUES, ERA_OPTIONS, ERA_POOLS, ERA_RANDOM,
         WEAPON_DEPENDENT_POSES, FACE_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
         FURNITURE_DEPENDENT_POSES,
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
@@ -451,6 +453,8 @@ _PLAN_STREAM = 0x504C414E
 #: generate_character): its own stream, so the re-draw moves the pelt and
 #: nothing else.
 _PELT_STREAM = 0x50454C54
+#: XORed into the seed for the ``era`` control's "Random" pick ("ERA_").
+_ERA_STREAM = 0x4552415F
 
 
 def _check_prose_plans() -> None:
@@ -983,6 +987,22 @@ def _presentation_mode(gender: str, wardrobe: str) -> str:
     return _WARDROBE_BY_GENDER.get(gender, "Any") if wardrobe == "Match gender" else wardrobe
 
 
+def era_filter(field_name: str, values: "list[str]", era: str) -> "list[str]":
+    """Narrow ``values`` to what ``era`` allows for ``field_name``. See data/eras.py.
+
+    Under the default era every era-owned value goes, which leaves a pool as it
+    was before eras existed, in the same order, so a Redwall seed draws what it
+    always drew. Under another era a field that era names keeps its own values,
+    the older ones it shares and the field's absent value; any other field only
+    loses what belongs to a different era.
+    """
+    allowed = ERA_POOLS.get(era, {}).get(field_name)
+    if allowed is not None:
+        return [v for v in values if v in allowed or _is_absent(v)]
+    foreign = ERA_ONLY_VALUES.get(field_name)
+    return [v for v in values if v not in foreign] if foreign else values
+
+
 def _build_option_pool(
     field_name: str,
     field_def: dict,
@@ -999,6 +1019,8 @@ def _build_option_pool(
         base = list(field_def["male_options"])
     else:  # "Any" — union of both genders' pools
         base = _dedupe(field_def["female_options"] + field_def["male_options"])
+
+    base = era_filter(field_name, base, resolved.get("era", ERA_DEFAULT))
 
     if field_name == "pelt_color" and resolved.get("pelt_color_scope") == "Natural only":
         natural = set(field_def.get("natural_pelt_colors", base))
@@ -1551,6 +1573,7 @@ def _randomize_fields(
     covers_body: bool = False,
     covers_hair: bool = False,
     scale_class: str = "",
+    era: str = ERA_DEFAULT,
 ) -> dict[str, str]:
     """Fill every unlocked, non-control field from its option pool.
 
@@ -1570,6 +1593,8 @@ def _randomize_fields(
         "gender": gender,
         "pelt_color_scope": pelt_color_scope,
         "location_setting": location_setting,
+        # Read by _build_option_pool on every draw and every solver re-pick.
+        "era": era,
     }
     resolved.update(locked)
 
@@ -2352,6 +2377,11 @@ def _format_prose(
                 continue
             worn.append(value)
         emit("garb", f"{subj} {wears} {_join(worn)}")
+        # The garment phrases are period clothes but rarely say so; one clause
+        # gives the image model the decade. Never emitted for the default era.
+        era_note = ERA_NOTES.get(resolved.get("era", ""))
+        if era_note:
+            emit("garb", f"{subj} {'are' if gender == 'Any' else 'is'} {era_note}")
 
     # --- 10. Adornment ----------------------------------------------------
     adornment = [v for v in (g("medallion"), g("badge"), g("ear_rings"),
@@ -2686,6 +2716,10 @@ def _format_json(
     meta["pelt_color_scope"] = pelt_color_scope
     meta["render_layout"] = render_layout
     meta["wardrobe"] = wardrobe
+    # Only when not the default, so a Redwall document is byte-identical to
+    # earlier releases. The sheet nodes read it back to replay in the same era.
+    if resolved.get("era", ERA_DEFAULT) != ERA_DEFAULT:
+        meta["era"] = resolved["era"]
     # Only emitted when actually in play, so an ordinary character's document is
     # byte-identical to previous releases.
     if covers_face:
@@ -2788,6 +2822,7 @@ def generate_character(
     mask_text: str | None = None,
     render_layout: str = _LAYOUT_SINGLE,
     with_subject: bool = False,
+    era: str = ERA_DEFAULT,
 ) -> tuple[str, ...]:
     """Engine entry point. Returns ``(prose, json_output)``.
 
@@ -2951,10 +2986,19 @@ def generate_character(
         print(f"[IdentityForge] '{name}={value}' is not valid for gender "
               f"'{gender}'; re-randomizing within the {gender} pool.")
 
+    # "Random" picks an era per seed on a stream of its own, so choosing it
+    # cannot shift a field draw. An unknown value (a hand-edited document) falls
+    # back to the default rather than emptying every era-sensitive pool.
+    if era == ERA_RANDOM:
+        era = random.Random(seed ^ _ERA_STREAM).choice(
+            [o for o in ERA_OPTIONS if o != ERA_RANDOM])
+    elif era not in ERA_OPTIONS:
+        era = ERA_DEFAULT
+
     resolved = _randomize_fields(
         locked_clean, gender, pelt_color_scope, accessory_density, location_setting, rng,
         covers_face=covers_face, covers_body=covers_body, covers_hair=covers_hair,
-        scale_class=scale_class,
+        scale_class=scale_class, era=era,
     )
     drawn_species = resolved.get("species")
 
@@ -3567,6 +3611,26 @@ if _COMFY_AVAILABLE:
                     )
                 )
 
+            # APPENDED after every field, never beside the other controls: the
+            # frontend restores widgets_values by position. The JS moves it up
+            # with the controls and pads older saves (FIELDS_ADDED_BY_RELEASE).
+            inputs.append(
+                io.Combo.Input(
+                    "era",
+                    options=list(ERA_OPTIONS),
+                    default=ERA_DEFAULT,
+                    tooltip="Which period the beast is dressed and placed in. "
+                            f"'{ERA_DEFAULT}' (default) is the world of the "
+                            "books and rolls exactly as before. Another era "
+                            "swaps the random clothing, headgear, footwear, "
+                            "weapons, carried gear, places and lighting for "
+                            "that period's; species, pelt, build, role and "
+                            f"temperament are unchanged. '{ERA_RANDOM}' picks "
+                            "an era per seed. A field you lock keeps your "
+                            "value whatever the era.",
+                )
+            )
+
             # Optional archetype JSON input socket (wire IdentityForgeArchetype's
             # character_json here). force_input makes it a connectable socket
             # rather than a text widget.
@@ -3680,5 +3744,6 @@ if _COMFY_AVAILABLE:
                 render_layout=kwargs.get("render_layout", _LAYOUT_SINGLE),
                 mask_text=mask_text,
                 with_subject=True,
+                era=kwargs.get("era", ERA_DEFAULT),
             )
             return io.NodeOutput(prose, json_output, subject)

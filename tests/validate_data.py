@@ -31,6 +31,7 @@ from data.templates import ARCHETYPES, COSTUME_SLOTS
 from data.cosplayers import COSPLAYERS
 from data.creatures import CREATURES, CREATURE_CLASSES, CREATURE_SLOTS
 from data.user_options import USER_ADDED_FIELD_VALUES, USER_ADDED_OUTFIT_STYLES
+from data.eras import ERAS
 
 _EXPECTED_GROUPS = {
     "Beast", "Species & Anatomy", "Bearing", "Head & Features", "Garb",
@@ -61,6 +62,8 @@ _EXPECTED_OUTFIT_STYLES = {
     "desert traveller's wraps", "fisher's oilskins", "highland tartan",
     "Southsward court dress", "horde captain's coat", "corsair captain's coat",
 }
+# Era styles are data-driven (data/eras.py); the list above pins the Redwall set.
+_EXPECTED_OUTFIT_STYLES |= {style for era in ERAS.values() for style in era["garb"]}
 #: Hidden fields whose values are free-form prose (a costume override, a held
 #: prop), so their values are not validated against an option pool — and they are
 #: not allowed in a cosplayer's signature/physique maps.

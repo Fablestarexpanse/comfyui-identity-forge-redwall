@@ -1,0 +1,427 @@
+"""Eras: the same beasts in another period's clothes, gear and places.
+
+The ``era`` control on the main node defaults to :data:`ERA_DEFAULT`, under
+which nothing in this file is ever drawn, so every seed rolls exactly what it
+rolled before eras existed.
+
+**How an era works.** Each era owns a set of values per field. They are appended
+to the ordinary option pools (``data/redwall_pools.py`` does that), so they are
+real dropdown values and can be locked like any other. The engine's pool builder
+then filters by era *before* drawing:
+
+* under the default era, every era-owned value is removed, leaving the pool as
+  it was;
+* under another era, a field the era names keeps only that era's own values,
+  the older values it lists under ``shared``, and the field's "absent" value
+  (``no cloak``); a field the era does not name is left alone.
+
+An empty tuple under ``pools`` means "nothing of this kind in this era": the
+field resolves to its absent value (no shields in the 1930s).
+
+**Adding an era** is one more entry in :data:`ERAS`, with the same keys. Append
+it after the existing ones: the order feeds the dropdown order of every field.
+
+This module imports nothing from the pack, so the pools can import it.
+"""
+from __future__ import annotations
+
+from collections import OrderedDict
+
+#: The control's default. Not an entry in :data:`ERAS`: it is the absence of one.
+ERA_DEFAULT = "Redwall"
+#: Control value that picks an era per seed, the default included. Not
+#: "Random": that word is the field widgets' reserved sentinel and the
+#: validator rejects it in any pool.
+ERA_RANDOM = "Any era"
+
+_1930S_GARB: "OrderedDict[str, dict[str, tuple[str, ...]]]" = OrderedDict([
+    ("1930s three-piece suit", {
+        "female": ("tailored skirt suit with a nipped waist",
+                   "fitted jacket over a long bias-cut skirt"),
+        "male": ("three-piece suit with wide lapels",
+                 "double-breasted suit with a folded pocket square"),
+        "unisex": ("well-cut 1930s three-piece suit",
+                   "business suit worn shiny at the elbows",
+                   "sober office suit with a stiff collar and tie",
+                   "suit a size too generous, neatly pressed",
+                   "chalk-striped suit with a watch pocket",
+                   "travelling suit creased from a long train ride"),
+    }),
+    ("1930s evening dress", {
+        "female": ("floor-length bias-cut satin evening gown",
+                   "backless evening gown with a beaded bodice"),
+        "male": ("tailcoat, starched shirt front and bow tie",
+                 "dinner jacket with satin lapels and a bow tie"),
+        "unisex": ("formal 1930s evening dress",
+                   "evening clothes with a flower in the buttonhole",
+                   "supper-club finery, a little crumpled by midnight",
+                   "opera-night evening dress",
+                   "evening dress hired for the night and not quite fitting",
+                   "immaculate evening clothes with mother-of-pearl studs"),
+    }),
+    ("1930s gangster pinstripes", {
+        "female": ("pinstriped skirt suit with sharp padded shoulders",
+                   "slinky dress under a pinstriped jacket"),
+        "male": ("wide-shouldered pinstriped suit and a loud silk tie",
+                 "double-breasted pinstriped suit with a carnation"),
+        "unisex": ("flashy 1930s pinstriped suit",
+                   "mobster's suit cut wide at the shoulder",
+                   "pinstriped suit with a bulge under one arm",
+                   "expensive suit worn with a silk shirt and a loud tie",
+                   "racketeer's suit with a diamond tie-pin",
+                   "loud striped suit that cost someone else a month's wages"),
+    }),
+    ("1930s detective's plainclothes", {
+        "female": ("plain skirt suit and a sensible blouse",
+                   "rumpled blouse and a long plain skirt"),
+        "male": ("rumpled suit with the tie pulled loose",
+                 "shirtsleeves, loosened tie and suit trousers"),
+        "unisex": ("private eye's rumpled 1930s suit",
+                   "cheap suit slept in at the office",
+                   "plain suit with a notebook in the breast pocket",
+                   "shabby suit with frayed cuffs and a crooked tie",
+                   "working detective's plainclothes",
+                   "creased suit smelling of stale coffee"),
+    }),
+    ("1930s working overalls", {
+        "female": ("bib overalls over a rolled-sleeve work shirt",
+                   "factory smock over a plain cotton dress"),
+        "male": ("bib overalls over a collarless shirt",
+                 "work shirt with rolled sleeves and heavy trousers"),
+        "unisex": ("1930s factory overalls",
+                   "dockworker's overalls stiff with grease",
+                   "patched overalls over a vest",
+                   "work clothes dusted with coal",
+                   "faded overalls with a rule pocket on the leg",
+                   "foundry clothes scorched at the cuffs"),
+    }),
+    ("1930s farmhand denims", {
+        "female": ("faded cotton print dress, mended at the hem",
+                   "feed-sack dress with a worn pinafore front"),
+        "male": ("faded denim dungarees and a work shirt",
+                 "patched denim trousers and a collarless shirt"),
+        "unisex": ("dust-bowl farm clothes",
+                   "sun-bleached denim dungarees",
+                   "work shirt and denims pale with road dust",
+                   "threadbare farm clothes patched at both knees",
+                   "denims held up with one working strap",
+                   "hand-me-down farm clothes washed thin"),
+    }),
+    ("1930s newsboy knits", {
+        "female": ("knitted jumper over a pleated skirt and wool stockings",
+                   "darned cardigan over a cotton frock"),
+        "male": ("knitted pullover, knee breeches and long socks",
+                 "shirt, braces and knickerbockers"),
+        "unisex": ("1930s street urchin's knits",
+                   "darned jumper and short trousers",
+                   "paper-seller's hand-me-down woollens",
+                   "patched knickerbockers and a knitted vest",
+                   "outgrown jumper with the elbows out",
+                   "shirt two sizes too big with the sleeves rolled"),
+    }),
+    ("1930s aviator's flying kit", {
+        "female": ("leather flying jacket over jodhpurs",
+                   "one-piece flying suit zipped to the chin"),
+        "male": ("leather flying jacket over wool breeches",
+                 "one-piece flying suit with map pockets"),
+        "unisex": ("1930s aviator's flying suit",
+                   "sheepskin-lined flying jacket and breeches",
+                   "oil-spotted flying suit with a silk scarf",
+                   "barnstormer's leathers",
+                   "flying kit with a map stuffed in the knee pocket",
+                   "weather-cracked leather flying jacket and whipcord breeches"),
+    }),
+    ("1930s motoring tweeds", {
+        "female": ("tweed skirt suit with a fitted jacket",
+                   "belted tweed jacket over a calf-length skirt"),
+        "male": ("tweed jacket and plus-fours",
+                 "Norfolk jacket with knee breeches and long socks"),
+        "unisex": ("1930s country tweeds",
+                   "heavy tweed suit smelling of petrol and dog",
+                   "shooting tweeds with leather elbow patches",
+                   "weekend tweeds worn for the open road",
+                   "hairy tweed suit in a loud check",
+                   "well-worn tweeds with a driving scarf"),
+    }),
+    ("1930s Sunday best", {
+        "female": ("floral tea dress with a lace collar",
+                   "print day dress with puffed sleeves and a cardigan"),
+        "male": ("best suit, brushed and a little too tight",
+                 "pressed shirt, knitted tie and a sleeveless pullover"),
+        "unisex": ("1930s Sunday best",
+                   "churchgoing clothes kept for once a week",
+                   "best clothes, carefully mended",
+                   "neat day clothes with a starched collar",
+                   "respectable clothes smelling of mothballs",
+                   "good clothes saved for weddings and funerals"),
+    }),
+    ("1930s jazz club glad rags", {
+        "female": ("sequinned gown cut low at the back",
+                   "fringed satin dress made for dancing"),
+        "male": ("shawl-collared dinner jacket and dress trousers",
+                 "wide-legged suit with a bold tie and a gardenia"),
+        "unisex": ("1930s nightclub stage clothes",
+                   "bandleader's sharp suit with satin stripes",
+                   "glittering stage clothes under a spotlight",
+                   "dance-hall finery damp from the floor",
+                   "show clothes sewn with sequins",
+                   "musician's suit with the collar undone"),
+    }),
+    ("1930s police uniform", {
+        "female": ("police tunic with a long serge skirt",
+                   "matron's uniform tunic buttoned to the throat"),
+        "male": ("police tunic with brass buttons and serge trousers",
+                 "beat constable's high-collared tunic"),
+        "unisex": ("1930s police uniform",
+                   "patrol uniform with a whistle chain at the breast",
+                   "serge uniform tunic with a numbered collar",
+                   "uniform pressed sharp enough to cut",
+                   "rain-darkened constable's uniform",
+                   "desk sergeant's uniform with worn cuffs"),
+    }),
+    ("1930s mechanic's boiler suit", {
+        "female": ("boiler suit with the sleeves tied at the waist",
+                   "oil-stained coveralls over a cotton vest"),
+        "male": ("boiler suit unbuttoned to the chest",
+                 "oil-stained coveralls with a rag in the pocket"),
+        "unisex": ("1930s mechanic's boiler suit",
+                   "garage coveralls oily to the elbow",
+                   "boiler suit with a name stitched on the breast",
+                   "grease-stiff coveralls",
+                   "coveralls with a spanner in every pocket",
+                   "boiler suit patched at the knees"),
+    }),
+    ("1930s sports flannels", {
+        "female": ("pleated tennis dress and a knitted cardigan",
+                   "wide-legged beach pyjamas and a striped top"),
+        "male": ("cricket flannels and a cable-knit sweater",
+                 "striped blazer over flannel trousers"),
+        "unisex": ("1930s sports flannels",
+                   "tennis flannels and an open-necked shirt",
+                   "golfing plus-fours and a patterned pullover",
+                   "boating blazer and flannel trousers",
+                   "club sweater draped over the shoulders, flannels below",
+                   "seaside clothes with a striped jersey"),
+    }),
+    ("1930s explorer's khakis", {
+        "female": ("khaki shirt and a divided riding skirt",
+                   "safari jacket over jodhpurs"),
+        "male": ("khaki bush shirt and shorts with long socks",
+                 "safari jacket over drill trousers"),
+        "unisex": ("1930s expedition khakis",
+                   "sweat-stained bush shirt and drill breeches",
+                   "khaki drill suit with four bellows pockets",
+                   "expedition clothes bleached by a long season out",
+                   "bush jacket with cartridge loops at the chest",
+                   "dusty khakis with a neckerchief"),
+    }),
+    ("1930s hobo's hand-me-downs", {
+        "female": ("two thin dresses worn one over the other",
+                   "man's jacket over a faded cotton dress"),
+        "male": ("ragged jacket over a collarless shirt",
+                 "threadbare suit held shut with a safety pin"),
+        "unisex": ("rail-rider's layered hand-me-downs",
+                   "patched jacket and trousers tied at the ankle",
+                   "three worn shirts one over another",
+                   "drifter's clothes stiff with road dust",
+                   "threadbare suit that was good ten years ago",
+                   "mismatched jacket and trousers from a mission barrel"),
+    }),
+])
+
+#: Footwear each 1930s style goes with. Same contract as ``PAWWEAR_BY_STYLE``.
+_DRESS_SHOES = ("polished oxford shoes", "two-tone spectator shoes",
+                "brown leather brogues", "spats over black shoes",
+                "T-strap heeled shoes")
+_WORK_SHOES = ("scuffed work boots", "hobnailed boots", "rubber galoshes",
+               "canvas plimsolls")
+_1930S_PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
+    "1930s three-piece suit": _DRESS_SHOES,
+    "1930s evening dress": ("patent leather dancing pumps", "polished oxford shoes",
+                            "T-strap heeled shoes", "spats over black shoes"),
+    "1930s gangster pinstripes": ("two-tone spectator shoes", "spats over black shoes",
+                                  "polished oxford shoes", "T-strap heeled shoes"),
+    "1930s detective's plainclothes": ("brown leather brogues", "polished oxford shoes",
+                                       "scuffed work boots", "rubber galoshes"),
+    "1930s working overalls": _WORK_SHOES,
+    "1930s farmhand denims": _WORK_SHOES + ("bare paws",),
+    "1930s newsboy knits": ("scuffed work boots", "canvas plimsolls",
+                            "hobnailed boots", "bare paws"),
+    "1930s aviator's flying kit": ("lace-up aviator boots", "scuffed work boots"),
+    "1930s motoring tweeds": ("brown leather brogues", "lace-up aviator boots",
+                              "rubber galoshes", "two-tone spectator shoes"),
+    "1930s Sunday best": _DRESS_SHOES,
+    "1930s jazz club glad rags": ("patent leather dancing pumps",
+                                  "two-tone spectator shoes", "T-strap heeled shoes",
+                                  "spats over black shoes"),
+    "1930s police uniform": ("hobnailed boots", "polished oxford shoes",
+                             "scuffed work boots"),
+    "1930s mechanic's boiler suit": _WORK_SHOES,
+    "1930s sports flannels": ("canvas plimsolls", "two-tone spectator shoes",
+                              "brown leather brogues"),
+    "1930s explorer's khakis": ("lace-up aviator boots", "scuffed work boots",
+                                "canvas plimsolls"),
+    "1930s hobo's hand-me-downs": _WORK_SHOES + ("bare paws",),
+}
+
+ERAS: "OrderedDict[str, dict]" = OrderedDict([
+    ("1930s", {
+        #: One clause for the prose, so the image model reads the period even
+        #: when the garment phrase does not spell it out.
+        "note": "dressed in the fashion of the 1930s",
+        "garb": _1930S_GARB,
+        "pawwear_by_style": _1930S_PAWWEAR_BY_STYLE,
+        #: New values per field. ``()`` = nothing of this kind in this era.
+        "pools": {
+            "garb_color": ("navy", "camel", "oxblood", "bottle green",
+                           "dove blue", "tobacco brown"),
+            "garb_fabric": ("tweed", "pinstripe", "flannel", "serge",
+                            "gabardine", "corduroy", "herringbone", "worn denim"),
+            "cloak": ("a belted trench coat", "a long wool overcoat",
+                      "a fur-collared evening coat", "a leather motoring duster",
+                      "a rubberised mackintosh", "a sheepskin flying jacket",
+                      "a short evening cape lined with silk",
+                      "a shabby greatcoat two sizes too big"),
+            "headgear": ("a fedora pulled low", "a flat tweed cap", "a bowler hat",
+                         "a cloche hat", "a straw boater", "a newsboy cap",
+                         "a leather flying helmet with goggles pushed up",
+                         "a silk top hat", "a beret tilted to one side",
+                         "a pith helmet", "a headscarf knotted under the chin",
+                         "a battered trilby", "a peaked police cap",
+                         "a wide-brimmed sun hat with a ribbon"),
+            "pawwear": ("polished oxford shoes", "two-tone spectator shoes",
+                        "scuffed work boots", "patent leather dancing pumps",
+                        "lace-up aviator boots", "canvas plimsolls",
+                        "spats over black shoes", "rubber galoshes",
+                        "T-strap heeled shoes", "hobnailed boots",
+                        "brown leather brogues"),
+            "girdle": ("a narrow leather belt with a square buckle",
+                       "a pair of button braces", "a silk cummerbund",
+                       "a shoulder holster harness", "a Sam Browne belt",
+                       "a length of twine for a belt"),
+            "surcoat": ("a knitted sleeveless pullover",
+                        "a buttoned waistcoat with a watch chain",
+                        "a shopkeeper's long apron",
+                        "a mechanic's oil-stained apron", "a fur stole",
+                        "a cardigan worn unbuttoned"),
+            "pawwraps": ("kid leather gloves", "long satin evening gloves",
+                         "fingerless wool gloves", "leather driving gauntlets",
+                         "a wristwatch on a leather strap"),
+            "weapon": ("a snub-nosed revolver", "a tommy gun",
+                       "a pump-action shotgun", "a bolt-action rifle",
+                       "a blackjack", "a switchblade", "a set of brass knuckles",
+                       "a sawn-off shotgun", "a tyre iron", "a sword cane",
+                       "a baseball bat", "a police truncheon"),
+            "sidearm": ("a derringer tucked in a sleeve", "a straight razor",
+                        "a pocket pistol in a shoulder holster",
+                        "a flick knife in the sock", "a sap in the back pocket",
+                        "a hatpin as long as a paw"),
+            "armour": (),
+            "shield": (),
+            "carried_item": ("a folded newspaper", "a battered suitcase",
+                             "a violin case", "a pocket watch on a chain",
+                             "a press camera with a flashbulb", "a lunch pail",
+                             "a bunch of flowers wrapped in paper",
+                             "a walking cane with a silver top", "a saxophone",
+                             "a black umbrella", "a ledger and a pencil",
+                             "a wrench and an oily rag",
+                             "a wicker shopping basket", "a hip flask",
+                             "a stack of newspapers under one arm"),
+            "back_carried": ("a canvas rucksack", "a bedroll tied with string",
+                             "a guitar slung on a strap", "a parachute pack",
+                             "a mail sack"),
+        },
+        #: ``garb_fabric`` value -> the tail after a garment phrase.
+        "fabric_tails": {
+            "tweed": " in tweed", "pinstripe": " in pinstriped wool",
+            "flannel": " in flannel", "serge": " in serge",
+            "gabardine": " in gabardine", "corduroy": " in corduroy",
+            "herringbone": " in herringbone wool", "worn denim": " in worn denim",
+        },
+        #: Older values this era keeps, per field.
+        "shared": {
+            "garb_color": ("grey", "charcoal", "black", "cream", "brown",
+                           "dark brown", "mustard", "plum", "deep red",
+                           "forest green", "slate blue", "walnut brown",
+                           "dove grey", "chalk white"),
+            "weapon": ("a dagger", "a cudgel", "bare paws"),
+            "pawwear": ("bare paws",),
+        },
+        #: Families whose every older value this era keeps, per family-weighted
+        #: field. Daylight is daylight in any century; firelight is not listed.
+        "shared_families": {
+            "lighting": ("Daylight", "Edge of day", "Shaped light"),
+        },
+        "location_families": OrderedDict([
+            ("1930s city streets", {"weight": 4, "indoor": False, "variants": [
+                "a rain-slicked city street at night",
+                "a cobbled alley behind a jazz club",
+                "a newsstand on a busy street corner",
+                "a dockside wharf among crates and cranes",
+                "a railway platform wreathed in steam",
+                "an elevated train trestle above the street",
+                "a market street hung with striped awnings",
+                "a breadline outside a soup kitchen",
+                "a rooftop among water tanks and chimneys",
+                "a petrol station on a dusty highway",
+                "a fairground midway strung with bulbs",
+                "a tram stop under a street lamp",
+            ]}),
+            ("1930s interiors", {"weight": 4, "indoor": True, "variants": [
+                "a smoky speakeasy behind a false wall",
+                "a detective's office with slatted blinds",
+                "a diner counter with chrome stools",
+                "a hotel lobby with a revolving door",
+                "a picture palace foyer",
+                "a newspaper pressroom",
+                "a jazz club stage",
+                "a barbershop with a row of leather chairs",
+                "a boarding-house kitchen",
+                "a garage workshop with a motorcar on blocks",
+                "a railway dining car",
+                "a bank vault with the door standing open",
+                "a radio studio with a hanging microphone",
+                "a ballroom under a chandelier",
+            ]}),
+            ("1930s open country", {"weight": 2, "indoor": False, "variants": [
+                "a dust-blown farm road beside a broken fence",
+                "a grass airfield beside a biplane",
+                "a hobo camp beside the rail yard",
+                "a seaside pier with a helter-skelter",
+                "a country lane beside a parked roadster",
+                "a wheat field under a wide sky",
+            ]}),
+        ]),
+        "lighting_families": OrderedDict([
+            ("Electric light", {"weight": 4, "variants": [
+                "neon sign glow", "a bare hanging bulb",
+                "gaslight from a street lamp", "green-shaded desk lamp light",
+                "motorcar headlamps cutting through fog",
+                "flickering picture-house projector light",
+                "a single stage spotlight", "warm tungsten lamplight",
+                "shop-window light spilling onto wet pavement",
+                "slatted light through window blinds",
+            ]}),
+        ]),
+        "indoor_only_lighting": (
+            "a bare hanging bulb", "green-shaded desk lamp light",
+            "flickering picture-house projector light", "a single stage spotlight",
+            "warm tungsten lamplight", "slatted light through window blinds"),
+        "outdoor_only_lighting": (
+            "gaslight from a street lamp", "motorcar headlamps cutting through fog",
+            "shop-window light spilling onto wet pavement"),
+    }),
+])
+
+#: The ``era`` control's options, default first.
+ERA_OPTIONS: tuple[str, ...] = (ERA_DEFAULT, *ERAS, ERA_RANDOM)
+
+
+def era_additions(key: str) -> "list":
+    """Every era's entry under ``key``, in era order. For the pools to append."""
+    return [era[key] for era in ERAS.values() if key in era]
+
+
+def era_pool_values(field: str) -> tuple[str, ...]:
+    """Values every era adds to ``field``, in era order, for appending to its pool."""
+    return tuple(v for era in ERAS.values() for v in era["pools"].get(field, ()))

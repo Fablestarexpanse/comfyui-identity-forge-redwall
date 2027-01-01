@@ -118,7 +118,7 @@ class ControlFieldTests(unittest.TestCase):
         self.assertEqual(
             _CONTROL_FIELDS,
             frozenset({"gender", "pelt_color_scope", "location_setting",
-                       "render_layout"}))
+                       "render_layout", "era"}))
 
 
 # =========================================================================

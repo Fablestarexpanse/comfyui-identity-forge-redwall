@@ -20,6 +20,7 @@ their toggle, never randomized, and never described in the output.
 | `pelt_color_scope` | Natural only | `Natural only` keeps to born colours. `Full spectrum` also allows the dyed and daubed pelts — Marlfox grey, Juska warpaint, Doomwyte chalk. |
 | `accessory_density` | Balanced | How often adornment and gear appear: `None` (bare), `Minimal`, `Balanced`, `Maximal`. Drop it for clean portraits without locking fields by hand. |
 | `location_setting` | Any indoor/outdoor | Restrict the random scene. `Indoor`/`Outdoor` narrow to real places; `Plain backdrop` forces a limewashed wall or undyed linen plus neutral light, for a reference sheet. A locked location wins. |
+| `era` | Redwall | Which period the random clothes, gear, places and lighting come from. `1930s` is the first other era; `Any era` picks per seed. Locked fields are never changed by it. It is the last control in the list, because controls are saved by position. |
 | `set_all_fields` | Off | `All to None` blanks every field still on `Random`, so only what you lock appears — a one-click "start from nothing". A wired costume and a canon beast's signature look are kept. |
 
 ## How locking works

@@ -27,6 +27,8 @@ from __future__ import annotations
 
 from collections import OrderedDict
 
+from .eras import era_additions, era_pool_values
+
 # ---------------------------------------------------------------------------
 # Species-adjacent vocabulary
 # ---------------------------------------------------------------------------
@@ -431,6 +433,10 @@ GARB_STYLES: tuple[str, ...] = (
     "horde captain's coat",
     "corsair captain's coat",
 )
+
+#: Era styles (``data/eras.py``) come after every Redwall one. The ``era``
+#: control keeps them out of a Redwall roll.
+GARB_STYLES += tuple(style for garb in era_additions("garb") for style in garb)
 
 #: Garment corpus per style, split into a female bucket, a male bucket and a
 #: unisex bucket that both draw from. Redwall garb is barely gendered -- a habit
@@ -1096,6 +1102,9 @@ GARB_DESCRIPTIONS: dict[str, dict[str, tuple[str, ...]]] = {
     },
 }
 
+for _era_garb in era_additions("garb"):
+    GARB_DESCRIPTIONS.update(_era_garb)
+
 #: ``garb_color`` value -> the adjective form used in front of a garment phrase.
 #: Every option needs an entry: a missing key silently drops the colour from the
 #: prose, which is the exact bug class the human pack's PALETTE_ADJECTIVES exists
@@ -1130,6 +1139,9 @@ GARB_COLOR_ADJECTIVES: dict[str, str] = {
     "dove grey": "dove-grey",
 }
 
+for _colour in era_pool_values("garb_color"):
+    GARB_COLOR_ADJECTIVES[_colour] = _colour.replace(" ", "-")
+
 GARB_COLORS: tuple[str, ...] = tuple(GARB_COLOR_ADJECTIVES)
 
 #: ``garb_fabric`` value -> the tail appended after a garment phrase, already
@@ -1161,6 +1173,9 @@ GARB_FABRIC_TAILS: dict[str, str] = {
     "worn velvet": " in worn velvet",
     "checked weave": " in checked weave",
 }
+
+for _era_tails in era_additions("fabric_tails"):
+    GARB_FABRIC_TAILS.update(_era_tails)
 
 GARB_FABRICS: tuple[str, ...] = tuple(GARB_FABRIC_TAILS)
 
@@ -1689,6 +1704,16 @@ LOCATION_FAMILIES: "OrderedDict[str, dict]" = OrderedDict([
     ]}),
 ])
 
+#: Era places (``data/eras.py``) join as families of their own, after the
+#: Redwall ones, so family-weighted picking and the Scene Sheet both see them.
+ERA_INDOOR_LOCATIONS: list[str] = []
+for _era_families in era_additions("location_families"):
+    for _family_name, _family in _era_families.items():
+        LOCATION_FAMILIES[_family_name] = {
+            "weight": _family["weight"], "variants": list(_family["variants"])}
+        if _family["indoor"]:
+            ERA_INDOOR_LOCATIONS += _family["variants"]
+
 #: Flat view of every location, in family order.
 LOCATIONS: tuple[str, ...] = tuple(
     v for fam in LOCATION_FAMILIES.values() for v in fam["variants"]
@@ -1701,6 +1726,7 @@ INDOOR_LOCATIONS: frozenset[str] = frozenset(
     + LOCATION_FAMILIES["Salamandastron"]["variants"]
     + ["a warlord's tent hung with trophies", "a cave mouth stinking of smoke",
        "the ruined nave of St. Ninian's church", "a sea cave with the swell booming"]
+    + ERA_INDOOR_LOCATIONS
 )
 
 OUTDOOR_LOCATIONS: frozenset[str] = frozenset(LOCATIONS) - INDOOR_LOCATIONS
@@ -1751,6 +1777,11 @@ LIGHTING_FAMILIES: "OrderedDict[str, dict]" = OrderedDict([
         "fog-diffused half-light",
     ]}),
 ])
+
+for _era_families in era_additions("lighting_families"):
+    for _family_name, _family in _era_families.items():
+        LIGHTING_FAMILIES[_family_name] = {
+            "weight": _family["weight"], "variants": list(_family["variants"])}
 
 LIGHTING: tuple[str, ...] = tuple(
     v for fam in LIGHTING_FAMILIES.values() for v in fam["variants"]
@@ -1979,3 +2010,22 @@ COSTUME_SLOTS: dict[str, list[str]] = {
                "carved bone toggles", "knotwork stitching"],
     "warpaint": ["ochre", "chalk white", "soot black", "blood red", "woad blue"],
 }
+
+
+# ---------------------------------------------------------------------------
+# Era values (data/eras.py)
+# ---------------------------------------------------------------------------
+# Appended to the flat pools last of all, so nothing above that is derived from
+# a Redwall pool (the weapon families, the pose gates) ever sees an era value.
+CLOAKS += era_pool_values("cloak")
+HEADGEAR += era_pool_values("headgear")
+PAWWEAR += era_pool_values("pawwear")
+GIRDLES += era_pool_values("girdle")
+SURCOATS += era_pool_values("surcoat")
+PAWWRAPS += era_pool_values("pawwraps")
+WEAPONS += era_pool_values("weapon")
+SIDEARMS += era_pool_values("sidearm")
+ARMOUR += era_pool_values("armour")
+SHIELDS += era_pool_values("shield")
+CARRIED_ITEMS += era_pool_values("carried_item")
+BACK_CARRIED += era_pool_values("back_carried")

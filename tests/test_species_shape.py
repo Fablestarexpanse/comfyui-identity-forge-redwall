@@ -32,6 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from data import redwall_pools as pools
+from data.eras import ERAS
 from data.species import (
     SPECIES, SPECIES_SLOTS, REQUIRED_SLOTS, SPECIES_NOUNS, WEAPON_BY_SPECIES,
     DIALECT_BY_SPECIES, SCALE_BY_SPECIES, SIDE_BY_SPECIES, creatures_view,
@@ -149,7 +150,10 @@ class WeaponAndDialectTests(unittest.TestCase):
         # A weapon no species allows is a dead option: it can be picked from the
         # widget and then immediately excluded by whatever species rolled.
         reachable = {w for ws in WEAPON_BY_SPECIES.values() for w in ws}
-        dead = set(pools.WEAPONS) - reachable
+        # Era weapons are exempt from the species allow-lists altogether
+        # (data/constraints.py), so no species needs to list them.
+        era_weapons = {w for era in ERAS.values() for w in era["pools"]["weapon"]}
+        dead = set(pools.WEAPONS) - reachable - era_weapons
         self.assertFalse(dead, f"unreachable weapon(s): {sorted(dead)}")
 
     def test_weapon_allow_lists_cannot_deadlock_the_solver(self) -> None:

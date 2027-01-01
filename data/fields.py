@@ -62,6 +62,7 @@ from .redwall_pools import (
     OUTDOOR_LOCATIONS as _OUTDOOR_LOCATIONS,
 )
 from .species import SPECIES_NAMES
+from .eras import ERA_DEFAULT, ERA_OPTIONS, ERA_RANDOM, ERAS
 
 # Re-exported under the engine's expected name.
 OUTDOOR_LOCATIONS: frozenset[str] = _OUTDOOR_LOCATIONS
@@ -311,6 +312,11 @@ _FIELDS: list[tuple[str, dict]] = [
     # widget after it in every saved workflow, which is exactly the breakage
     # the 1.0.0 reset was allowed to cause once and not again.
     ("render_layout", _f("Setting & Shot", RENDER_LAYOUTS, control=True)),
+
+    # -- Era (1.9.0) ----------------------------------------------------------
+    # APPENDED. A control: it narrows the pools the fields above draw from and
+    # is never described itself. See data/eras.py.
+    ("era", _f("Setting & Shot", ERA_OPTIONS, control=True)),
 ]
 
 FIELD_DEFINITIONS: "OrderedDict[str, dict]" = OrderedDict(_FIELDS)
@@ -464,12 +470,18 @@ OUTDOOR_ONLY_LIGHTING: frozenset[str] = frozenset({
     "fog-diffused half-light",
 })
 
+OUTDOOR_ONLY_LIGHTING |= {
+    light for era in ERAS.values() for light in era.get("outdoor_only_lighting", ())}
+
 #: Light that needs a roof and a fixture.
 INDOOR_ONLY_LIGHTING: frozenset[str] = frozenset({
     "light through a narrow window slit", "light through stained glass casting colours",
     "soft window light from the side", "backlit against a bright doorway",
     "rushlight glow", "a single candle held close", "warm candlelight",
 })
+
+INDOOR_ONLY_LIGHTING |= {
+    light for era in ERAS.values() for light in era.get("indoor_only_lighting", ())}
 
 #: Locations with a hearth or a fire to justify firelight.
 HEARTH_LOCATIONS: frozenset[str] = frozenset({
@@ -574,7 +586,50 @@ PATTERN_WORD_RE = re.compile(
 LEADING_ARTICLE_RE = re.compile(r"^(?:a|an|the)\s+", re.IGNORECASE)
 
 
+# ---------------------------------------------------------------------------
+# Eras
+# ---------------------------------------------------------------------------
+
+def _era_added(era: dict) -> "dict[str, tuple[str, ...]]":
+    """Every value ``era`` adds, per field, folding in its structured parts."""
+    added = {field: tuple(values) for field, values in era["pools"].items()}
+    added["garb_style"] = tuple(era["garb"])
+    added["location"] = tuple(
+        v for fam in era.get("location_families", {}).values() for v in fam["variants"])
+    added["lighting"] = tuple(
+        v for fam in era.get("lighting_families", {}).values() for v in fam["variants"])
+    return added
+
+
+#: ``{field: values owned by some era}``. Under the default era the engine
+#: removes these from a pool before drawing, which leaves the pool exactly as
+#: it was before eras existed.
+ERA_ONLY_VALUES: dict[str, frozenset[str]] = {}
+#: ``{era: {field: every non-absent value that era allows}}``. A field missing
+#: from an era's map is not era-sensitive there and keeps its whole pool.
+ERA_POOLS: dict[str, dict[str, frozenset[str]]] = {}
+for _era_name, _era in ERAS.items():
+    _allowed: dict[str, set[str]] = {}
+    for _field, _values in _era_added(_era).items():
+        ERA_ONLY_VALUES[_field] = ERA_ONLY_VALUES.get(_field, frozenset()) | set(_values)
+        _allowed[_field] = set(_values)
+    for _field, _values in _era.get("shared", {}).items():
+        _allowed.setdefault(_field, set()).update(_values)
+    for _field, _families in _era.get("shared_families", {}).items():
+        for _family in _families:
+            _allowed.setdefault(_field, set()).update(
+                FIELD_FAMILIES[_field][_family]["variants"])
+    # A plain backdrop belongs to no period.
+    _allowed.setdefault("location", set()).update(STUDIO_BACKDROPS)
+    ERA_POOLS[_era_name] = {f: frozenset(v) for f, v in _allowed.items()}
+
+#: ``{era: prose clause}`` for the garb sentence.
+ERA_NOTES: dict[str, str] = {name: era["note"] for name, era in ERAS.items()}
+
+
 __all__ = [
+    "ERA_DEFAULT", "ERA_OPTIONS", "ERA_RANDOM", "ERA_ONLY_VALUES", "ERA_POOLS",
+    "ERA_NOTES",
     "FIELD_DEFINITIONS", "FIELD_HELP", "FIELD_FAMILIES", "OUTFIT_DESCRIPTIONS",
     "PALETTE_ADJECTIVES", "PATTERN_TAILS", "POSE_FAMILIES", "LIGHTING_FAMILIES",
     "LOCATION_FAMILIES", "OUTDOOR_LOCATIONS", "INDOOR_LOCATIONS",
