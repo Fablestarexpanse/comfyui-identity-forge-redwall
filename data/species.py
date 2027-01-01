@@ -1377,10 +1377,14 @@ SPECIES: dict[str, dict] = {
     },
     "seal": {
         "class": "Riverbeasts", "side": "goodbeast", "scale": "large",
+        # Fur, but `furred` False: the field-side head vocabulary gave a seal
+        # "tall upright ears" and "a great bushy brush", and the image model
+        # drew both. Its own head and tail slots describe it instead.
+        "furred": False, "pelt_noun": "pelt",
         "nouns": {"Female": "sealwife", "Male": "bull seal", "Any": "seal"},
         "palette": "silver grey",
         "palette_pool": ["silver grey", "slate grey", "dusty grey", "sooty black"],
-        "head": "a sleek round head with no ears to speak of",
+        "head": "a sleek round earless head with a whiskered dog-like muzzle",
         "eyes": "huge dark liquid eyes",
         "integument": "short dense fur over a thick layer of blubber",
         "arms": "short powerful forelimbs",

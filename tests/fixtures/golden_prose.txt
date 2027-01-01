@@ -9556,7 +9556,7 @@ A young anthropomorphic wildcat queen of ten seasons with a stooped build, long-
 }
 
 ### 1100 pelt_color_scope=Full spectrum
-A mature anthropomorphic sealwife of forty-six seasons with a wiry build, long-limbed, soft from Abbey living, and slouching. She wears a dark-brown smock with reinforced patches at both shoulders in coarse wool, a heraldic tabard, a short shoulder-cape of oiled hide, a crested parade helm, wraps stiff with dried blood, and mud-caked field boots. She has a bronze torc at the throat and a ring through the septum. She fights with bare paws, and bears a garrotte cord and a scavenged plank shield. She carries a pilgrim staff, with a pilgrim's shell-marked scrip. Her pelt is slate grey and singed along one side. She has storm grey round and bright eyes, tufted ears, a greying muzzle, a single crooked whisker, a single white brow-streak, a single long yellowed incisor, a delicate pointed head, a heavy jaw, and paws hardened by rope and oar. She also has short powerful forelimbs, paired hind flippers, and a scatter of darker spots across the back. She has a scarred and half-docked tail. She has a puckered arrow wound behind one ear. She is a travelling bard. She is vain. She speaks in old formal Abbey diction. She is kneeling. Her expression is a warm smile, set in a narrow stair down to the sea gate, under soft morning light, during spring, the framing is three-quarter angle facing right, composed with a tight crop and little headroom, and with a peaceful mood.
+A mature anthropomorphic sealwife of forty-six seasons with a wiry build, long-limbed, soft from Abbey living, and slouching. She wears a dark-brown smock with reinforced patches at both shoulders in coarse wool, a heraldic tabard, a short shoulder-cape of oiled hide, a crested parade helm, wraps stiff with dried blood, and mud-caked field boots. She has a bronze torc at the throat and a ring through the septum. She fights with bare paws, and bears a garrotte cord and a scavenged plank shield. She carries a pilgrim staff, with a pilgrim's shell-marked scrip. Her pelt is slate grey and singed along one side. She has a sleek round earless head with a whiskered dog-like muzzle, huge dark liquid eyes, short powerful forelimbs, broad clawed flippers, paired hind flippers, a stub of a tail between the flippers, and a scatter of darker spots across the back. She has a puckered arrow wound behind one ear. She is a travelling bard. She is vain. She speaks in old formal Abbey diction. She is kneeling. Her expression is a warm smile, set in a narrow stair down to the sea gate, under soft morning light, during spring, the framing is three-quarter angle facing right, composed with a tight crop and little headroom, and with a peaceful mood.
 --- json ---
 {
   "Adornment": {
@@ -9603,16 +9603,6 @@ A mature anthropomorphic sealwife of forty-six seasons with a wiry build, long-l
     "pawwraps": "wraps stiff with dried blood",
     "surcoat": "a heraldic tabard"
   },
-  "Head & Features": {
-    "brow": "a single white brow-streak",
-    "eye_color": "storm grey",
-    "eye_shape": "round and bright",
-    "head_shape": "a delicate pointed head",
-    "jaw": "a heavy jaw",
-    "muzzle": "a greying muzzle",
-    "teeth": "a single long yellowed incisor",
-    "whiskers": "a single crooked whisker"
-  },
   "Manner": {
     "dialect": "old formal Abbey diction",
     "expression": "a warm smile",
@@ -9630,15 +9620,16 @@ A mature anthropomorphic sealwife of forty-six seasons with a wiry build, long-l
   },
   "Species & Anatomy": {
     "arms": "short powerful forelimbs",
-    "ears": "tufted ears",
     "extras": "a scatter of darker spots across the back",
+    "eyes": "huge dark liquid eyes",
+    "hands": "broad clawed flippers",
+    "head": "a sleek round earless head with a whiskered dog-like muzzle",
     "legs_feet": "paired hind flippers",
     "markings": "no markings",
-    "paws_claws": "paws hardened by rope and oar",
     "pelt_color": "slate grey",
     "pelt_condition": "singed along one side",
     "pelt_pattern": "no pattern",
-    "tail": "a scarred and half-docked tail"
+    "tail": "a stub of a tail between the flippers"
   },
   "_meta": {
     "creature_class": "Riverbeasts",
@@ -9648,6 +9639,19 @@ A mature anthropomorphic sealwife of forty-six seasons with a wiry build, long-l
     "gender": "Female",
     "pelt_color_scope": "Full spectrum",
     "render_layout": "Single image",
+    "suppress_fields": [
+      "brow",
+      "ears",
+      "eye_color",
+      "eye_shape",
+      "head_shape",
+      "jaw",
+      "muzzle",
+      "paws_claws",
+      "tail",
+      "teeth",
+      "whiskers"
+    ],
     "wardrobe": "Match gender"
   }
 }
