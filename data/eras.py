@@ -846,12 +846,15 @@ ERAS["Modern"] = {
     },
     "fabric_by_style": _MODERN_FABRIC_BY_STYLE,
     "banned": ERAS["1930s"]["banned"],
-    "absence": {"battle_scars": 0.9},
+    #: Peacetime: a check render put a hunting rifle and a riot helmet on a
+    #: hare in a nightclub. Most present-day beasts carry no weapon at all.
+    "absence": {"battle_scars": 0.9, "weapon": 0.8, "sidearm": 0.85,
+                "armour": 0.93, "shield": 0.95},
     "shared": dict(_TIMELESS_ADORNMENT, **{
         "garb_color": ("grey", "charcoal", "black", "cream", "brown", "mustard",
                        "plum", "deep red", "forest green", "slate blue",
                        "chalk white", "navy", "camel", "bottle green"),
-        "weapon": ("a dagger", "a cudgel", "bare paws", "a switchblade",
+        "weapon": ("a dagger", "a cudgel", "a switchblade",
                    "a tyre iron", "a baseball bat"),
         "carried_item": ("a black umbrella", "a folded newspaper"),
         "lighting": ("neon sign glow", "a bare hanging bulb", "a single stage spotlight",
@@ -1003,7 +1006,7 @@ ERAS["Sci-fi"] = {
     "shared": {
         "garb_color": ("grey", "charcoal", "black", "cream", "deep red",
                        "slate blue", "chalk white", "navy", "teal"),
-        "weapon": ("a dagger", "bare paws"),
+        "weapon": ("a dagger",),
         "medallion": ("a tiny iron key worn at the neck",),
         "ear_rings": ("a thin silver ring",),
         "piercings": ("studs along one ear",),

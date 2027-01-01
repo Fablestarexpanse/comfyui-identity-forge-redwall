@@ -760,10 +760,17 @@ def _maybe_absent(
     :data:`_EXTRA_ABSENCE` fields.
     """
     info = _EXTRA_ABSENCE.get(field_name)
+    era_base = ERA_ABSENCE.get(era, {}).get(field_name)
     if info is None:
-        return None
+        # ``weapon`` has no absence roll of its own (most Redwall beasts are
+        # armed, and adding one would shift every seed), but an era may ask
+        # for one: most present-day beasts carry nothing.
+        if era_base is None or field_name != "weapon":
+            return None
+        info = ("no weapon", era_base)
     absent_value, base = info
-    base = ERA_ABSENCE.get(era, {}).get(field_name, base)
+    if era_base is not None:
+        base = era_base
     if absent_value not in pool:
         return None
     scale = _DENSITY_SCALE.get(density, 1.0)

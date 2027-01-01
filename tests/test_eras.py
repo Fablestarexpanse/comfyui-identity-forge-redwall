@@ -234,6 +234,15 @@ class EveryEraTests(unittest.TestCase):
             self.assertFalse(set(spec["garb"]) - seen_styles, era)
 
 
+class EraAbsenceTests(unittest.TestCase):
+    def test_most_modern_beasts_are_unarmed_and_a_lock_still_arms_one(self):
+        armed = sum(_flat_document(_roll(seed, era="Modern")[0][1]).get("weapon", "no weapon") != "no weapon"
+                    for seed in range(400))
+        self.assertLess(armed, 140)
+        fields = _flat_document(_roll(3, era="Modern", weapon="a crowbar")[0][1])
+        self.assertEqual(fields["weapon"], "a crowbar")
+
+
 class EraClothTests(unittest.TestCase):
     """An era style is cut only from the cloth its era lists for it."""
 
