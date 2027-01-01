@@ -933,8 +933,16 @@
         "hash": "061944877f963e9c",
         "rendered": "pre-existing"
       },
+      "arctic fox": {
+        "hash": "8a4a4f7232740e46",
+        "rendered": "pre-existing"
+      },
       "badger": {
         "hash": "b132666512c95595",
+        "rendered": "pre-existing"
+      },
+      "barn owl": {
+        "hash": "05392a5a9c901473",
         "rendered": "pre-existing"
       },
       "bat": {
@@ -955,6 +963,10 @@
       },
       "buzzard": {
         "hash": "f9ab01fac0a1860e",
+        "rendered": "pre-existing"
+      },
+      "cormorant": {
+        "hash": "e9752498806de350",
         "rendered": "pre-existing"
       },
       "crow": {
@@ -993,6 +1005,14 @@
         "hash": "b2e3052178761747",
         "rendered": "pre-existing"
       },
+      "golden eagle": {
+        "hash": "cf006d5000972533",
+        "rendered": "pre-existing"
+      },
+      "goose": {
+        "hash": "8b7074a55c3f97fe",
+        "rendered": "pre-existing"
+      },
       "goshawk": {
         "hash": "9de8622907c55f75",
         "rendered": "pre-existing"
@@ -1003,6 +1023,10 @@
       },
       "gull": {
         "hash": "27db8569c3be6239",
+        "rendered": "pre-existing"
+      },
+      "hamster": {
+        "hash": "7eea8b2e051d5b5a",
         "rendered": "pre-existing"
       },
       "hare": {
@@ -1033,6 +1057,10 @@
         "hash": "25477011e967fb21",
         "rendered": "pre-existing"
       },
+      "lynx": {
+        "hash": "b1cbf0a662a60333",
+        "rendered": "pre-existing"
+      },
       "magpie": {
         "hash": "3226606acebae35b",
         "rendered": "pre-existing"
@@ -1061,6 +1089,10 @@
         "hash": "d959247d535327b4",
         "rendered": "pre-existing"
       },
+      "osprey": {
+        "hash": "3362eb0bc3dfdc51",
+        "rendered": "pre-existing"
+      },
       "otter": {
         "hash": "f719c4c8a3f018f8",
         "rendered": "2026-08-22"
@@ -1083,6 +1115,14 @@
       },
       "polecat": {
         "hash": "fc466231b47be3d4",
+        "rendered": "pre-existing"
+      },
+      "puffin": {
+        "hash": "d3232e7a5fabda23",
+        "rendered": "pre-existing"
+      },
+      "pygmy shrew": {
+        "hash": "a50e0359ba729c24",
         "rendered": "pre-existing"
       },
       "rabbit": {
@@ -1117,6 +1157,10 @@
         "hash": "80f8d49a938127cc",
         "rendered": "pre-existing"
       },
+      "seal": {
+        "hash": "78bff5fa6a9d5a8a",
+        "rendered": "pre-existing"
+      },
       "searat": {
         "hash": "ffd382130de5bd70",
         "rendered": "pre-existing"
@@ -1129,8 +1173,16 @@
         "hash": "1194bfeb400fbe37",
         "rendered": "pre-existing"
       },
+      "slow-worm": {
+        "hash": "fd57b9e673fd40a7",
+        "rendered": "pre-existing"
+      },
       "sparrow": {
         "hash": "dd6dfc42125ade04",
+        "rendered": "pre-existing"
+      },
+      "sparrowhawk": {
+        "hash": "1128ea7be78b96b0",
         "rendered": "pre-existing"
       },
       "squirrel": {
@@ -1139,6 +1191,14 @@
       },
       "stoat": {
         "hash": "b8e26a011cc05b40",
+        "rendered": "pre-existing"
+      },
+      "swan": {
+        "hash": "4273cafa0ceae66c",
+        "rendered": "pre-existing"
+      },
+      "terrapin": {
+        "hash": "5bdec309b76b7976",
         "rendered": "pre-existing"
       },
       "toad": {
@@ -1165,6 +1225,10 @@
         "hash": "32095a03ba84c247",
         "rendered": "pre-existing"
       },
+      "wolf": {
+        "hash": "4e9bb91af8d53138",
+        "rendered": "pre-existing"
+      },
       "wolverine": {
         "hash": "f1329662fc5de5b7",
         "rendered": "pre-existing"
@@ -1175,7 +1239,7 @@
       }
     }
   },
-  "generated": "2026-08-22T11:29:15",
+  "generated": "2026-12-31T19:04:20",
   "render": {
     "cfg": 1,
     "height": 1216,

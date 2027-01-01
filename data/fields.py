@@ -182,6 +182,24 @@ _FIELDS: list[tuple[str, dict]] = [
         # See the 1.0.2 note in data/species.py.
         "brown bear": 0.15,
         "black bear": 0.15,
+        # -- 1.6.0 additions ------------------------------------------------
+        "seal": 0.8,
+        "goose": 0.6,
+        "pygmy shrew": 0.6,
+        "golden eagle": 0.5,
+        "barn owl": 0.5,
+        "osprey": 0.4,
+        "swan": 0.4,
+        "puffin": 0.4,
+        "cormorant": 0.4,
+        "sparrowhawk": 0.4,
+        # Not canon; same treatment as the bears. See data/species.py.
+        "hamster": 0.15,
+        "lynx": 0.15,
+        "wolf": 0.15,
+        "arctic fox": 0.15,
+        "terrapin": 0.15,
+        "slow-worm": 0.15,
     })),
     ("gender", _f("Beast", ["Female", "Male", "Any"], control=True)),
     ("life_stage", _f("Beast", LIFE_STAGES, weights={

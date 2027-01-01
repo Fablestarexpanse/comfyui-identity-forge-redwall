@@ -44,7 +44,8 @@ from data.species import (
 #: instead, which the solver handles far more cheaply.
 _MIN_WEAPON_CHOICES = 3
 _SINGLE_WEAPON_SPECIES = frozenset({"pike", "giant adder", "Deepcoiler",
-                                    "grass snake", "eel", "Gloomer"})
+                                    "grass snake", "eel", "Gloomer",
+                                    "slow-worm"})
 
 #: Every flat string pool that will become a field option list at Phase 4.
 _STRING_POOLS = {

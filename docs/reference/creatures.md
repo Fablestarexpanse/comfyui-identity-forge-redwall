@@ -3,42 +3,50 @@
 
 # Creature reference
 
-**66 creatures.** Each fills a hybrid's anatomy slots; the default colour palette is shown in parentheses.
+**82 creatures.** Each fills a hybrid's anatomy slots; the default colour palette is shown in parentheses.
 
-## Woodlanders (10)
+## Woodlanders (12)
 
 - **bat** (coal black)
 - **dormouse** (golden brown)
+- **hamster** (golden brown)
 - **harvest mouse** (pale gold)
 - **hedgehog** (warm brown)
 - **mole** (coal black)
 - **mouse** (warm brown)
+- **pygmy shrew** (dusty grey)
 - **rabbit** (dusty grey)
 - **shrew** (dusty grey)
 - **squirrel** (foxy red)
 - **vole** (chestnut)
 
-## Riverbeasts (5)
+## Riverbeasts (6)
 
 - **beaver** (dark brown)
 - **otter** (russet brown)
 - **sea otter** (sea-bleached tan)
+- **seal** (silver grey)
 - **water shrew** (sooty black)
 - **watervole** (warm brown)
 
-## Warriors of the Mountain (5)
+## Warriors of the Mountain (6)
 
 - **badger** (black-and-white)
 - **hare** (sandy fawn)
+- **lynx** (tawny)
 - **mountain hare** (snow white)
 - **pine marten** (warm brown)
 - **wildcat** (grizzled grey-and-brown)
 
-## Birds (17)
+## Birds (25)
 
+- **barn owl** (pale gold)
 - **buzzard** (warm brown)
+- **cormorant** (coal black)
 - **crow** (coal black)
 - **falcon** (slate grey)
+- **golden eagle** (golden brown)
+- **goose** (dusty grey)
 - **goshawk** (iron grey)
 - **gull** (salt-and-pepper)
 - **heron** (dusty grey)
@@ -46,16 +54,21 @@
 - **kestrel** (rust red)
 - **kingfisher** (kingfisher blue)
 - **magpie** (black-and-white)
+- **osprey** (dark brown)
 - **owl** (tawny)
+- **puffin** (black-and-white)
 - **raven** (coal black)
 - **robin** (rust red)
 - **rook** (coal black)
 - **shrike** (slate grey)
 - **sparrow** (moss-stained brown)
+- **sparrowhawk** (slate grey)
+- **swan** (snow white)
 - **wood pigeon** (dusty grey)
 
-## Vermin (12)
+## Vermin (13)
 
+- **arctic fox** (snow white)
 - **ermine** (snow white)
 - **ferret** (cream)
 - **fox** (foxy red)
@@ -69,7 +82,7 @@
 - **weasel** (sandy fawn)
 - **wolverine** (sooty black)
 
-## Coldbloods (9)
+## Coldbloods (11)
 
 - **adder** (dusty grey)
 - **eel** (sooty black)
@@ -79,9 +92,11 @@
 - **newt** (black-and-white)
 - **pike** (moss-stained brown)
 - **sand lizard** (sandy fawn)
+- **slow-worm** (golden brown)
+- **terrapin** (moss-stained brown)
 - **toad** (moss-stained brown)
 
-## Legends & Monsters (8)
+## Legends & Monsters (9)
 
 - **Bloodwrath badger** (black-and-white)
 - **Deepcoiler** (smoke grey)
@@ -91,3 +106,4 @@
 - **black bear** (coal black)
 - **brown bear** (warm brown)
 - **giant adder** (moss-stained brown)
+- **wolf** (iron grey)
