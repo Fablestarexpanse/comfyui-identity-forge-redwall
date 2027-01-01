@@ -361,6 +361,23 @@ _GARB_BANNED_BY_ALLEGIANCE: dict[str, list[str]] = {
                       "Long Patrol mess dress", "Guosim river rig",
                       "Salamandastron forge gear"],
 }
+#: 1.7.0 styles, each banned wherever the older style it dresses like is banned.
+#: Written as "dresses like" rather than sixteen more entries per allegiance so
+#: a new allegiance list only has to think about the original thirty.
+_GARB_BANNED_LIKE: dict[str, str] = {
+    "Abbey gatekeeper's coat": "Abbey habit",
+    "beekeeper's smock": "Abbey working dress",
+    "orchard harvest dress": "Abbey working dress",
+    "miller's whites": "Abbey working dress",
+    "pilgrim's robe": "infirmary dress",
+    "Southsward court dress": "festival best",
+    "horde captain's coat": "horde war gear",
+    "corsair captain's coat": "corsair plunder",
+}
+for _new_style, _like in _GARB_BANNED_LIKE.items():
+    for _banned_garb in _GARB_BANNED_BY_ALLEGIANCE.values():
+        if _like in _banned_garb and _new_style not in _banned_garb:
+            _banned_garb.append(_new_style)
 for _allegiance, _banned_garb in sorted(_GARB_BANNED_BY_ALLEGIANCE.items()):
     _banned = sorted(set(_banned_garb) & _pool("garb_style"))
     if _banned:
@@ -375,7 +392,12 @@ _UNARMOURED_GARB = ["Abbey habit", "Abbey working dress", "bardic motley",
                     "slave rags", "Recorder's robe", "infirmary dress",
                     "Friar's kitchen dress", "festival best",
                     "mole tunnelling smock", "herbalist's gathering gear",
-                    "Long Patrol mess dress", "Rhulain sea dress"]
+                    "Long Patrol mess dress", "Rhulain sea dress",
+                    # 1.7.0
+                    "beekeeper's smock", "orchard harvest dress",
+                    "miller's whites", "pilgrim's robe",
+                    "Southsward court dress", "seer's tatters",
+                    "marsh reed-weave", "desert traveller's wraps"]
 #: Anything that reads as a war-fitting rather than a working layer. Kept as an
 #: explicit list rather than "everything but no armour" because a padded arming
 #: coat under a habit is merely odd, while a cuirass under one is wrong. Every
@@ -440,11 +462,12 @@ for _sp, _tier in sorted(SCALE_BY_SPECIES.items()):
 #: The two shoe families every garb style draws from.
 _SOFT_SHOE = ("bare paws", "soft hide pawwraps", "woven grass sandals",
               "cloth bindings", "rope-soled slippers", "felted overshoes",
-              "worn deck shoes")
+              "worn deck shoes", "soft felt house-shoes")
 _HARD_SHOE = ("stout travelling boots", "studded war boots",
               "mud-caked field boots", "buckled marching boots",
               "fur-lined winter boots", "clogs of carved beech",
-              "a single boot and one bare paw", "sandals cut from old harness leather")
+              "a single boot and one bare paw", "sandals cut from old harness leather",
+              "wooden pattens")
 
 #: Pawwear by garb style. An allow-list, inverted: war boots under an Abbey
 #: habit, or tall sea boots on a mole in a tunnel, both read wrong.
@@ -507,6 +530,51 @@ PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
     "Northlands furs": ("fur-lined winter boots", "stout travelling boots",
                         "studded war boots", "felted overshoes",
                         "cloth bindings"),
+    # -- 1.7.0 additions ----------------------------------------------------
+    "Abbey gatekeeper's coat": _SOFT_SHOE + ("stout travelling boots",
+                                             "clogs of carved beech"),
+    "beekeeper's smock": _SOFT_SHOE + ("clogs of carved beech", "wooden pattens",
+                                       "mud-caked field boots"),
+    "orchard harvest dress": _SOFT_SHOE + ("clogs of carved beech",
+                                           "wooden pattens",
+                                           "mud-caked field boots"),
+    "miller's whites": ("clogs of carved beech", "wooden pattens", "bare paws",
+                        "cloth bindings", "soft felt house-shoes",
+                        "rope-soled slippers"),
+    "squirrel treetop gear": ("bare paws", "bark-soled treetop slippers",
+                              "soft hide pawwraps", "cloth bindings",
+                              "woven grass sandals"),
+    "tinker's pack-coat": _SOFT_SHOE + _HARD_SHOE,
+    "pilgrim's robe": ("bare paws", "woven grass sandals", "cloth bindings",
+                       "rope-soled slippers", "wrapped desert sandals",
+                       "sandals cut from old harness leather",
+                       "stout travelling boots"),
+    "winter wools": ("fur-lined winter boots", "felted overshoes",
+                     "stout travelling boots", "soft felt house-shoes",
+                     "clogs of carved beech", "wooden pattens"),
+    "marsh reed-weave": ("bare paws", "woven grass sandals", "cloth bindings",
+                         "soft hide pawwraps", "wooden pattens"),
+    "seer's tatters": ("bare paws", "cloth bindings", "soft hide pawwraps",
+                       "woven grass sandals", "rope-soled slippers",
+                       "a single boot and one bare paw"),
+    "desert traveller's wraps": ("wrapped desert sandals", "woven grass sandals",
+                                 "cloth bindings", "soft hide pawwraps",
+                                 "sandals cut from old harness leather",
+                                 "bare paws"),
+    "fisher's oilskins": ("waxed fisher's boots", "tall sea boots", "bare paws",
+                          "worn deck shoes", "rope-soled slippers",
+                          "wooden pattens"),
+    "highland tartan": ("laced highland brogues", "bare paws",
+                       "stout travelling boots", "soft hide pawwraps",
+                       "buckled marching boots", "fur-lined winter boots"),
+    "Southsward court dress": ("soft felt house-shoes", "rope-soled slippers",
+                               "buckled marching boots", "laced highland brogues",
+                               "soft hide pawwraps"),
+    "horde captain's coat": _HARD_SHOE + ("tall sea boots", "bare paws"),
+    "corsair captain's coat": ("tall sea boots", "buckled marching boots",
+                               "worn deck shoes", "bare paws",
+                               "a single boot and one bare paw",
+                               "waxed fisher's boots"),
 }
 #: Every garb style needs a pawwear allow-list. A missing key is not an error
 #: anywhere else -- it is simply no rule -- so the 1.0.3 style additions would

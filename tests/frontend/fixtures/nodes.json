@@ -855,6 +855,22 @@
         "plundered finery",
         "Northlands furs",
         "slave rags",
+        "Abbey gatekeeper's coat",
+        "beekeeper's smock",
+        "orchard harvest dress",
+        "miller's whites",
+        "squirrel treetop gear",
+        "tinker's pack-coat",
+        "pilgrim's robe",
+        "winter wools",
+        "marsh reed-weave",
+        "seer's tatters",
+        "desert traveller's wraps",
+        "fisher's oilskins",
+        "highland tartan",
+        "Southsward court dress",
+        "horde captain's coat",
+        "corsair captain's coat",
         "None"
       ]
     },
@@ -882,6 +898,14 @@
         "mustard",
         "plum",
         "sea-bleached",
+        "heather purple",
+        "saffron",
+        "madder red",
+        "slate blue",
+        "sage green",
+        "chalk white",
+        "walnut brown",
+        "dove grey",
         "None"
       ]
     },
@@ -903,6 +927,12 @@
         "patched",
         "embroidered",
         "fur-trimmed",
+        "waxed canvas",
+        "felted wool",
+        "heavy knit",
+        "hessian",
+        "worn velvet",
+        "checked weave",
         "None"
       ]
     },
@@ -929,6 +959,14 @@
         "a wolfskin thrown across the shoulders",
         "a cloak of woven reeds",
         "a hooded mantle of undyed wool",
+        "a feathered cloak of gull plumage",
+        "a cloak of stitched leaves",
+        "a hooded cloak of mole-grey felt",
+        "a boat-cloak of tarred canvas",
+        "a half-cloak fastened with a bone toggle",
+        "a quilted winter cloak",
+        "a threadbare cloak gone green with age",
+        "a short riding cape with a stand collar",
         "None"
       ]
     },
@@ -959,6 +997,14 @@
         "a garland of dried flowers",
         "a hood thrown back on the shoulders",
         "a rusted pot worn as a helmet",
+        "a beekeeper's veiled hat",
+        "a flat baker's cap dusted with flour",
+        "a highland bonnet with a sprig pinned to it",
+        "a tarred sou'wester",
+        "a tricorne gone soft with sea-spray",
+        "a wreath of autumn leaves",
+        "a quilted arming cap",
+        "a headcloth hung with charms",
         "None"
       ]
     },
@@ -984,6 +1030,12 @@
         "worn deck shoes",
         "buckled marching boots",
         "felted overshoes",
+        "wooden pattens",
+        "waxed fisher's boots",
+        "soft felt house-shoes",
+        "laced highland brogues",
+        "wrapped desert sandals",
+        "bark-soled treetop slippers",
         "None"
       ]
     },
@@ -1010,6 +1062,12 @@
         "a cord strung with small bones",
         "a sash of stolen brocade",
         "a plain hemp rope knotted at the hip",
+        "a tool belt hung with hammers",
+        "a fisher's belt strung with cork floats",
+        "a sash of clan plaid",
+        "a belt of knotted bowstrings",
+        "a cord hung with dried herbs",
+        "a wide baldric with a brass buckle",
         "None"
       ]
     },
@@ -1887,6 +1945,12 @@
         "a ragged over-tunic",
         "a herald's parti-coloured tabard",
         "an infirmary apron hung with pouches",
+        "a fisher's oilskin over-smock",
+        "a flour-sack apron",
+        "a quilted winter waistcoat",
+        "a plaid over-wrap pinned at the chest",
+        "a hide jerkin sewn with pockets",
+        "a long sleeveless coat of patchwork",
         "None"
       ]
     },
@@ -1907,6 +1971,10 @@
         "tar-blackened rope wraps",
         "studded leather paw-guards",
         "wraps of dyed clan cloth",
+        "knitted wrist-warmers",
+        "wraps of waxed fishing line",
+        "long gauntlets of soft hide",
+        "cuffs of clan plaid",
         "None"
       ]
     },

@@ -54,6 +54,12 @@ _EXPECTED_OUTFIT_STYLES = {
     # Vermin
     "vermin rags", "horde war gear", "corsair plunder", "Juska tribal dress",
     "plundered finery", "Northlands furs", "slave rags",
+    # 1.7.0
+    "Abbey gatekeeper's coat", "beekeeper's smock", "orchard harvest dress",
+    "miller's whites", "squirrel treetop gear", "tinker's pack-coat",
+    "pilgrim's robe", "winter wools", "marsh reed-weave", "seer's tatters",
+    "desert traveller's wraps", "fisher's oilskins", "highland tartan",
+    "Southsward court dress", "horde captain's coat", "corsair captain's coat",
 }
 #: Hidden fields whose values are free-form prose (a costume override, a held
 #: prop), so their values are not validated against an option pool — and they are
