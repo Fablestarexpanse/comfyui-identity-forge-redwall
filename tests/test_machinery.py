@@ -740,7 +740,9 @@ class FieldHygieneTests(unittest.TestCase):
                 continue
             if name == "pawwear":
                 continue  # random footwear is always bare paws, by design
-            pool = _pool(name)
+            # Era values are never drawn under the default era.
+            from data.fields import ERA_ONLY_VALUES
+            pool = _pool(name) - ERA_ONLY_VALUES.get(name, frozenset())
             got = len(seen[name] & pool)
             if not pool:
                 continue

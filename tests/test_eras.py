@@ -199,6 +199,41 @@ class UnshodTests(unittest.TestCase):
         self.assertIn("tall sea boots", prose)
 
 
+class EveryEraTests(unittest.TestCase):
+    """What the 1930s taught, held for every era in the table."""
+
+    def test_every_era_rolls_only_its_own_values_quietly(self):
+        for era, spec in ERAS.items():
+            allowed, banned = ERA_POOLS[era], ERA_BANNED.get(era, {})
+            cloth = spec.get("fabric_by_style", {})
+            self.assertEqual(set(cloth), set(spec["garb"]), era)
+            for seed in range(300):
+                (prose, document, _), log = _roll(seed, era=era)
+                self.assertEqual(log, "", (era, seed))
+                self.assertIn(spec["note"], prose, (era, seed))
+                fields = _flat_document(document)
+                for field, value in fields.items():
+                    if not isinstance(value, str) or _is_absent(value):
+                        continue
+                    if field in allowed:
+                        self.assertIn(value, allowed[field], (era, seed, field))
+                    self.assertNotIn(value, banned.get(field, ()), (era, seed, field))
+                self.assertEqual(fields.get("pawwear", "bare paws"), "bare paws", (era, seed))
+                style, fabric = fields.get("garb_style"), fields.get("garb_fabric")
+                if style in cloth and fabric:
+                    self.assertIn(fabric, cloth[style], (era, seed, style))
+
+    def test_every_era_place_and_style_is_reached(self):
+        for era, spec in ERAS.items():
+            places = {v for fam in spec["location_families"].values() for v in fam["variants"]}
+            seen_places, seen_styles = set(), set()
+            for seed in range(1500):
+                fields = _flat_document(_roll(seed, era=era)[0][1])
+                seen_places.add(fields.get("location")); seen_styles.add(fields.get("garb_style"))
+            self.assertFalse(places - seen_places, era)
+            self.assertFalse(set(spec["garb"]) - seen_styles, era)
+
+
 class EraClothTests(unittest.TestCase):
     """An era style is cut only from the cloth its era lists for it."""
 
