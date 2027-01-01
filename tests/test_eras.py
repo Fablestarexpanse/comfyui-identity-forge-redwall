@@ -199,5 +199,18 @@ class UnshodTests(unittest.TestCase):
         self.assertIn("tall sea boots", prose)
 
 
+class EraClothTests(unittest.TestCase):
+    """An era style is cut only from the cloth its era lists for it."""
+
+    def test_no_style_rolls_a_fabric_outside_its_list(self):
+        cloth = ERAS["1930s"]["fabric_by_style"]
+        self.assertEqual(set(cloth), set(ERAS["1930s"]["garb"]))
+        for seed in range(600):
+            fields = _flat_document(_roll(seed, era="1930s")[0][1])
+            style, fabric = fields.get("garb_style"), fields.get("garb_fabric")
+            if style in cloth and fabric:
+                self.assertIn(fabric, cloth[style], (seed, style))
+
+
 if __name__ == "__main__":
     unittest.main()

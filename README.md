@@ -181,9 +181,9 @@ out). Two master buttons at the top of the node set every field at once.
 - **No random footwear.** `pawwear` always rolls `bare paws`, in every era: shoes and boots
   on a paw render as one shoe and one bare foot. Pick a value in `pawwear` to put one on.
 - `era` — `Redwall` (the default) is the world of the books. `1930s` swaps the random
-  clothing, headgear, footwear, weapons, carried gear, places and lighting for that
+  clothing, headgear, adornment, weapons, carried gear, places and lighting for that
   decade's: a pinstriped stoat with a violin case in a speakeasy. Species, pelt, build,
-  role, dialect and adornment do not change. `Any era` picks one per seed. A field you
+  role and dialect do not change. `Any era` picks one per seed. A field you
   lock keeps your value whatever the era. Nothing about a `Redwall` roll changed when
   eras were added, so old seeds still give the same beast.
 

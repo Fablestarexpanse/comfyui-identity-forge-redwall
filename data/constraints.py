@@ -619,6 +619,20 @@ PAWWEAR_BY_STYLE: dict[str, tuple[str, ...]] = {
 }
 for _era in ERAS.values():
     PAWWEAR_BY_STYLE.update(_era["pawwear_by_style"])
+    # An era's cloth by style, inverted into exclusions like every allow-list
+    # here. Only the era's own fabrics are excluded: a Redwall fabric is
+    # already out of an era roll's pool.
+    _era_fabrics = set(_era["pools"].get("garb_fabric", ()))
+    for _style, _cloth in _era.get("fabric_by_style", {}).items():
+        _unknown = set(_cloth) - _era_fabrics
+        if _unknown or _style not in _era["garb"]:
+            raise ValueError(f"fabric_by_style[{_style!r}] names unknown {sorted(_unknown)}")
+        _banned = sorted(_era_fabrics - set(_cloth))
+        if _banned:
+            CONSTRAINT_RULES.append({
+                "type": "exclusion", "field": "garb_style", "value": _style,
+                "excludes_field": "garb_fabric", "excludes_values": _banned,
+                "reason": f"{_style} is cut from {', '.join(_cloth)}"})
 
 #: Every garb style needs a pawwear allow-list. A missing key is not an error
 #: anywhere else -- it is simply no rule -- so the 1.0.3 style additions would

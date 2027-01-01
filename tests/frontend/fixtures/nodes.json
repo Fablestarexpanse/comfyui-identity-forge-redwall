@@ -963,6 +963,9 @@
         "corduroy",
         "herringbone",
         "worn denim",
+        "satin",
+        "velvet",
+        "crepe de chine",
         "None"
       ]
     },
@@ -1479,6 +1482,12 @@
         "a clan token of plaited hair",
         "a tiny iron key worn at the neck",
         "a pendant of green sea-glass",
+        "a pocket watch on a chain",
+        "a cameo brooch at the throat",
+        "a string of pearls",
+        "a saint's medal on a fine chain",
+        "a small enamelled locket",
+        "a whistle on a lanyard",
         "None"
       ]
     },
@@ -1500,6 +1509,9 @@
         "a single pearl drop",
         "rings enough to weigh the ear down",
         "a red bead on a hook",
+        "a pair of clip-on pearl ear-rings",
+        "small paste-diamond ear studs",
+        "long art deco drop ear-rings",
         "None"
       ]
     },
@@ -1521,6 +1533,12 @@
         "bracers scored with tally-marks",
         "a beaded wrist-cord",
         "a splint-bracer of bound withies",
+        "a slim gold bangle",
+        "a stack of celluloid bangles",
+        "sleeve garters at the elbow",
+        "a charm bracelet",
+        "a mourning band on the sleeve",
+        "cufflinks at the wrist",
         "None"
       ]
     },
@@ -1540,6 +1558,8 @@
         "a copper spiral down the tail",
         "a leather sheath on the tail-tip",
         "clan beads worked into the brush",
+        "a silk ribbon tied at the tail-tip",
+        "a neat bow on the tail",
         "None"
       ]
     },
@@ -1566,6 +1586,12 @@
         "a shard of mirror on a thong",
         "a tiny carved figure of Martin",
         "a knot of red thread at the wrist",
+        "a pair of dice on a key chain",
+        "a carnation in the buttonhole",
+        "a silver cigarette case",
+        "a press card tucked in the breast pocket",
+        "a fountain pen clipped in the pocket",
+        "a lucky silver dollar",
         "None"
       ]
     },
@@ -2211,6 +2237,12 @@
         "a Sparra feather-token",
         "a mole crew's dig-mark",
         "a plain wooden pilgrim token",
+        "a union button on the lapel",
+        "a tin sheriff's star",
+        "a brass lodge pin",
+        "a veteran's ribbon bar",
+        "a club crest on the breast pocket",
+        "a railway porter's number badge",
         "None"
       ]
     },

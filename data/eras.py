@@ -229,6 +229,28 @@ _1930S_GARB: "OrderedDict[str, dict[str, tuple[str, ...]]]" = OrderedDict([
     }),
 ])
 
+_SUITING = ("tweed", "pinstripe", "flannel", "serge", "gabardine", "herringbone")
+_WORKWEAR = ("worn denim", "corduroy", "serge", "flannel", "tweed")
+_FINERY = ("satin", "velvet", "crepe de chine")
+_1930S_FABRIC_BY_STYLE: dict[str, tuple[str, ...]] = {
+    "1930s three-piece suit": _SUITING,
+    "1930s evening dress": _FINERY,
+    "1930s gangster pinstripes": ("pinstripe", "serge", "gabardine"),
+    "1930s detective's plainclothes": _SUITING,
+    "1930s working overalls": _WORKWEAR,
+    "1930s farmhand denims": _WORKWEAR,
+    "1930s newsboy knits": _WORKWEAR + ("herringbone",),
+    "1930s aviator's flying kit": ("gabardine", "corduroy", "serge"),
+    "1930s motoring tweeds": ("tweed", "herringbone", "corduroy", "gabardine"),
+    "1930s Sunday best": _SUITING + ("crepe de chine",),
+    "1930s jazz club glad rags": _FINERY + ("pinstripe",),
+    "1930s police uniform": ("serge", "gabardine"),
+    "1930s mechanic's boiler suit": _WORKWEAR,
+    "1930s sports flannels": ("flannel", "gabardine", "tweed"),
+    "1930s explorer's khakis": ("gabardine", "corduroy", "flannel"),
+    "1930s hobo's hand-me-downs": _WORKWEAR + ("herringbone",),
+}
+
 #: No footwear in this era: shoes on a digitigrade paw render as one shoe and one
 #: bare foot, or a paw bursting through the toe, so every style goes bare-pawed.
 #: Same contract as ``PAWWEAR_BY_STYLE``; a later era may fill it in.
@@ -247,7 +269,34 @@ ERAS: "OrderedDict[str, dict]" = OrderedDict([
             "garb_color": ("navy", "camel", "oxblood", "bottle green",
                            "dove blue", "tobacco brown"),
             "garb_fabric": ("tweed", "pinstripe", "flannel", "serge",
-                            "gabardine", "corduroy", "herringbone", "worn denim"),
+                            "gabardine", "corduroy", "herringbone", "worn denim",
+                            "satin", "velvet", "crepe de chine"),
+            # Adornment. A horde beast wears a rat-skull fetish and a nose
+            # ring; a 1930s one wears a pocket watch and a lodge pin.
+            "medallion": ("a pocket watch on a chain",
+                          "a cameo brooch at the throat", "a string of pearls",
+                          "a saint's medal on a fine chain",
+                          "a small enamelled locket", "a whistle on a lanyard"),
+            "ear_rings": ("a pair of clip-on pearl ear-rings",
+                          "small paste-diamond ear studs",
+                          "long art deco drop ear-rings"),
+            "arm_ring": ("a slim gold bangle", "a stack of celluloid bangles",
+                         "sleeve garters at the elbow", "a charm bracelet",
+                         "a mourning band on the sleeve",
+                         "cufflinks at the wrist"),
+            "tail_ring": ("a silk ribbon tied at the tail-tip",
+                          "a neat bow on the tail"),
+            "charm": ("a pair of dice on a key chain",
+                      "a carnation in the buttonhole",
+                      "a silver cigarette case",
+                      "a press card tucked in the breast pocket",
+                      "a fountain pen clipped in the pocket",
+                      "a lucky silver dollar"),
+            "piercings": (),
+            "badge": ("a union button on the lapel", "a tin sheriff's star",
+                      "a brass lodge pin", "a veteran's ribbon bar",
+                      "a club crest on the breast pocket",
+                      "a railway porter's number badge"),
             "cloak": ("a belted trench coat", "a long wool overcoat",
                       "a fur-collared evening coat", "a leather motoring duster",
                       "a rubberised mackintosh", "a sheepskin flying jacket",
@@ -303,7 +352,12 @@ ERAS: "OrderedDict[str, dict]" = OrderedDict([
             "flannel": " in flannel", "serge": " in serge",
             "gabardine": " in gabardine", "corduroy": " in corduroy",
             "herringbone": " in herringbone wool", "worn denim": " in worn denim",
+            "satin": " in satin", "velvet": " in velvet",
+            "crepe de chine": " in crepe de chine",
         },
+        #: Cloth each style may be cut from; the rest of the era's fabrics are
+        #: excluded for it. Without this an evening dress rolled worn denim.
+        "fabric_by_style": _1930S_FABRIC_BY_STYLE,
         #: Older values this era never rolls in a field it does not otherwise
         #: own: the war damage and clan marks of a beast raised in a horde. The
         #: pools were written for Mossflower, where a torn ear is local colour;
@@ -359,6 +413,19 @@ ERAS: "OrderedDict[str, dict]" = OrderedDict([
                            "forest green", "slate blue", "walnut brown",
                            "dove grey", "chalk white"),
             "weapon": ("a dagger", "a cudgel", "bare paws"),
+            "medallion": ("a plain pewter medallion", "a pierced coin on a cord",
+                          "a tiny iron key worn at the neck",
+                          "a tarnished medal won long ago"),
+            "ear_rings": ("a single brass ear-ring", "a thin silver ring",
+                          "a single pearl drop", "a pair of small copper hoops"),
+            "arm_ring": ("twisted silver wire at the wrist",
+                         "a beaded wrist-cord"),
+            "tail_ring": ("a brass ring on the tail",
+                          "a silver band near the root of the tail"),
+            "charm": ("a knotted luck-cord",
+                      "a sprig of rowan pinned at the breast",
+                      "a knot of red thread at the wrist"),
+            "piercings": ("studs along one ear",),
             "pawwear": ("bare paws",),
         },
         #: Families whose every older value this era keeps, per family-weighted
