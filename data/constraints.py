@@ -425,7 +425,25 @@ _HEAVY_ARMOUR = ["ring-mail", "a scavenged breastplate", "banded plate",
                  "a corselet of dark green enamelled scales",
                  "a chest-plate beaten flat and left unpolished",
                  "a mail shirt worn under a plain tunic",
-                 "a great plate harness sized for a badger"]
+                 "a great plate harness sized for a badger",
+                 # 1.8.0. Left out on purpose, as working layers: the aketon,
+                 # buff coat, rope vest, rush cuirass, eelskin and shell
+                 # jerkins, sailcloth vest, single pauldron, thong corselet,
+                 # fleece war-coat, driftwood breastplate, gorget and spaulders.
+                 "a laminated cuirass of lacquered hide strips",
+                 "a mirror-plate harness of four polished discs",
+                 "a mail byrnie with a gilded collar",
+                 "a corselet of overlapping iron leaves",
+                 "a sea-raider's cuirass crusted with barnacles",
+                 "a cuirass of hammered copper gone green",
+                 "a full harness of fluted plate",
+                 "a moulded bronze cuirass",
+                 "a coat of horn scales sewn to leather",
+                 "a splinted hauberk with plate shoulders",
+                 "a coat of layered hardened-leather scales",
+                 "an officer's gorget and polished breastplate",
+                 "a rusted breast-and-back strapped at the sides",
+                 "a coat of plates riveted inside heavy cloth"]
 for _style in _UNARMOURED_GARB:
     CONSTRAINT_RULES.append({
         "type": "exclusion", "field": "garb_style", "value": _style,
@@ -439,11 +457,17 @@ for _style in _UNARMOURED_GARB:
 _OVERSIZED_ARMOUR = ["a great plate harness sized for a badger", "banded plate",
                      "a half-suit of blackened plate",
                      "plate greaves and a plain cuirass",
-                     "a knee-length mail hauberk"]
+                     "a knee-length mail hauberk",
+                     "a full harness of fluted plate",
+                     "a splinted hauberk with plate shoulders"]
 #: The inverse: armour written small. On a Badger Lord it reads as a scrap.
 _UNDERSIZED_ARMOUR = ["a corselet of woven willow withies",
                       "a shoulder-guard of layered bark",
-                      "a hardened clay-and-hide vest", "bark-and-hide armour"]
+                      "a hardened clay-and-hide vest", "bark-and-hide armour",
+                      "a vest of knotted rope",
+                      "a cuirass of woven rushes and pitch",
+                      "a breastplate of carved driftwood",
+                      "a jerkin sewn with river-mussel shells"]
 for _sp, _tier in sorted(SCALE_BY_SPECIES.items()):
     if _tier in ("tiny", "small"):
         _banned = sorted(set(_OVERSIZED_ARMOUR) & _pool("armour"))
@@ -458,6 +482,18 @@ for _sp, _tier in sorted(SCALE_BY_SPECIES.items()):
             "type": "exclusion", "field": "species", "value": _sp,
             "excludes_field": "armour", "excludes_values": _banned,
             "reason": _why})
+
+#: A shield taller than its bearer. Same rule as oversized armour; before
+#: 1.8.0 a mouse could roll the tower shield.
+_OVERSIZED_SHIELDS = ["a tall pavise propped on a spike",
+                      "a great tower shield of lashed planks"]
+for _sp, _tier in sorted(SCALE_BY_SPECIES.items()):
+    _banned = sorted(set(_OVERSIZED_SHIELDS) & _pool("shield"))
+    if _tier in ("tiny", "small") and _banned:
+        CONSTRAINT_RULES.append({
+            "type": "exclusion", "field": "species", "value": _sp,
+            "excludes_field": "shield", "excludes_values": _banned,
+            "reason": f"a {_tier} beast cannot lift a shield that size"})
 
 #: The two shoe families every garb style draws from.
 _SOFT_SHOE = ("bare paws", "soft hide pawwraps", "woven grass sandals",
