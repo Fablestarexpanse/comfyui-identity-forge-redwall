@@ -338,6 +338,54 @@ ERAS: "OrderedDict[str, dict]" = OrderedDict([
             "gabardine": " in gabardine", "corduroy": " in corduroy",
             "herringbone": " in herringbone wool", "worn denim": " in worn denim",
         },
+        #: Older values this era never rolls in a field it does not otherwise
+        #: own: the war damage and clan marks of a beast raised in a horde. The
+        #: pools were written for Mossflower, where a torn ear is local colour;
+        #: on a hare in an evening gown it reads as a mistake. A user can still
+        #: lock any of them.
+        "banned": {
+            "battle_scars": (
+                "a single old sword scar", "a web of thin blade scars",
+                "deep claw-rakes", "a puckered arrow wound", "burn scarring",
+                "a broken and reset limb", "rope scars from the slave benches",
+                "a spear-wound puckered white", "a crosshatch of whip marks",
+                "a crushed and mended shoulder", "powder-burn speckling",
+                "a wound still bound in stained linen"),
+            "markings": (
+                "an old scar across the muzzle",
+                "a white streak where a wound healed",
+                "a missing eye", "burn scarring along one flank",
+                "clan tattoos on the forearms", "a brand on the shoulder",
+                "warpaint daubed across the face",
+                "a crooked, badly-set foreleg",
+                "ink-blue tribal whorls on the arms",
+                "a slave brand burned into the shoulder",
+                "a torn and mended lip", "one forepaw missing two claws",
+                "soot rubbed into the fur in bands",
+                "a knotted rope-scar at the throat",
+                "an eye clouded milky white",
+                "a stump where a tail-tip was taken",
+                "a row of small clan nicks along one arm"),
+            "tail": (
+                "a scarred and half-docked tail", "a ragged, half-chewed brush",
+                "a tail kinked by an old break", "a stub bandaged at the tip"),
+            "ears": ("ragged torn ears", "a shredded ear-tip",
+                     "one ear half bitten away"),
+            "paws_claws": ("scarred and thickened paws",),
+            "brow": ("a scarred brow",),
+            "whiskers": ("one side of the whiskers burned short",),
+            "head_shape": ("a blocky scarred head",
+                           "a lopsided head, healed crooked"),
+            "jaw": ("a scarred jaw", "a jaw wired crooked by an old break"),
+            "teeth": ("broken yellow teeth", "teeth filed to points",
+                      "teeth crusted and neglected"),
+            "muzzle": ("a scarred and crooked muzzle",
+                       "a muzzle seamed by an old blade",
+                       "a broken and badly-set muzzle"),
+        },
+        #: ``{field: chance the field is rolled absent}``, replacing the engine's
+        #: own figure for this era. Scars are rare in peacetime.
+        "absence": {"battle_scars": 0.9},
         #: Older values this era keeps, per field.
         "shared": {
             "garb_color": ("grey", "charcoal", "black", "cream", "brown",

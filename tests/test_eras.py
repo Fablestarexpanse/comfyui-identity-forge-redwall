@@ -13,7 +13,7 @@ import json
 import unittest
 
 from data.eras import ERA_DEFAULT, ERA_OPTIONS, ERA_RANDOM, ERAS
-from data.fields import ERA_ONLY_VALUES, ERA_POOLS, FIELD_DEFINITIONS
+from data.fields import ERA_BANNED, ERA_ONLY_VALUES, ERA_POOLS, FIELD_DEFINITIONS
 from nodes.identity_forge import IdentityForge, _is_absent, era_filter
 from nodes.identity_forge_sheets import (
     _SCENE_SHEETS, _TOUR, resolve_outfit_sheet, resolve_scene_sheet,
@@ -148,6 +148,36 @@ class EraSheetTests(unittest.TestCase):
                      - ERA_POOLS["1930s"]["lighting"])
         for prompt in prompts:
             self.assertFalse([light for light in old_light if light in prompt], prompt)
+
+
+class EraBannedTests(unittest.TestCase):
+    """An era can refuse older values in fields it does not own."""
+
+    def test_a_banned_value_is_never_rolled_and_the_solver_stays_quiet(self):
+        banned = ERA_BANNED["1930s"]
+        scarred = 0
+        for seed in range(600):
+            (_prose, document, _), log = _roll(seed, era="1930s")
+            self.assertEqual(log, "", seed)
+            fields = _flat_document(document)
+            for field, values in banned.items():
+                self.assertNotIn(fields.get(field), values, (seed, field))
+            scarred += not _is_absent(fields.get("battle_scars"))
+        # Rare, not gone: the era's absence figure is 0.9 against the engine's 0.6.
+        self.assertTrue(0 < scarred < 600 * 0.2, scarred)
+
+    def test_the_default_era_still_rolls_them(self):
+        banned = ERA_BANNED["1930s"]
+        seen = set()
+        for seed in range(600):
+            fields = _flat_document(_roll(seed)[0][1])
+            seen.update(f for f, values in banned.items() if fields.get(f) in values)
+        self.assertEqual(seen, set(banned))
+
+    def test_a_locked_banned_value_survives(self):
+        value = "a shredded ear-tip"
+        (_prose, document, _), _log = _roll(3, era="1930s", species="fox", ears=value)
+        self.assertEqual(_flat_document(document)["ears"], value)
 
 
 if __name__ == "__main__":

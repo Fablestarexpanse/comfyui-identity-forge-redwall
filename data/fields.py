@@ -623,13 +623,28 @@ for _era_name, _era in ERAS.items():
     _allowed.setdefault("location", set()).update(STUDIO_BACKDROPS)
     ERA_POOLS[_era_name] = {f: frozenset(v) for f, v in _allowed.items()}
 
+#: ``{era: {field: older values that era never rolls}}``, for fields the era
+#: does not own. A misspelt value would ban nothing, so each is checked.
+ERA_BANNED: dict[str, dict[str, frozenset[str]]] = {}
+for _era_name, _era in ERAS.items():
+    for _field, _values in _era.get("banned", {}).items():
+        _pool = set(FIELD_DEFINITIONS[_field]["female_options"]) | set(
+            FIELD_DEFINITIONS[_field]["male_options"])
+        _unknown = set(_values) - _pool
+        if _unknown:
+            raise ValueError(f"era {_era_name!r} bans unknown {_field} values: {sorted(_unknown)}")
+        ERA_BANNED.setdefault(_era_name, {})[_field] = frozenset(_values)
+#: ``{era: {field: absence chance}}``, overriding the engine's own per field.
+ERA_ABSENCE: dict[str, dict[str, float]] = {
+    name: dict(era.get("absence", {})) for name, era in ERAS.items()}
+
 #: ``{era: prose clause}`` for the garb sentence.
 ERA_NOTES: dict[str, str] = {name: era["note"] for name, era in ERAS.items()}
 
 
 __all__ = [
     "ERA_DEFAULT", "ERA_OPTIONS", "ERA_RANDOM", "ERA_ONLY_VALUES", "ERA_POOLS",
-    "ERA_NOTES",
+    "ERA_NOTES", "ERA_BANNED", "ERA_ABSENCE",
     "FIELD_DEFINITIONS", "FIELD_HELP", "FIELD_FAMILIES", "OUTFIT_DESCRIPTIONS",
     "PALETTE_ADJECTIVES", "PATTERN_TAILS", "POSE_FAMILIES", "LIGHTING_FAMILIES",
     "LOCATION_FAMILIES", "OUTDOOR_LOCATIONS", "INDOOR_LOCATIONS",

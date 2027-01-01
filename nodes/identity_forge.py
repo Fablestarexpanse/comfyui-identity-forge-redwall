@@ -33,7 +33,7 @@ try:
     from ..data.fields import (
         FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
         OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
-        ERA_DEFAULT, ERA_NOTES, ERA_ONLY_VALUES, ERA_OPTIONS, ERA_POOLS, ERA_RANDOM,
+        ERA_ABSENCE, ERA_BANNED, ERA_DEFAULT, ERA_NOTES, ERA_ONLY_VALUES, ERA_OPTIONS, ERA_POOLS, ERA_RANDOM,
         WEAPON_DEPENDENT_POSES, FACE_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
         FURNITURE_DEPENDENT_POSES,
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
@@ -50,7 +50,7 @@ except ImportError:  # pragma: no cover — standalone/test context
     from data.fields import (
         FIELD_DEFINITIONS, FIELD_FAMILIES, FIELD_HELP, OUTFIT_DESCRIPTIONS,
         OUTDOOR_LOCATIONS, STUDIO_BACKDROPS,
-        ERA_DEFAULT, ERA_NOTES, ERA_ONLY_VALUES, ERA_OPTIONS, ERA_POOLS, ERA_RANDOM,
+        ERA_ABSENCE, ERA_BANNED, ERA_DEFAULT, ERA_NOTES, ERA_ONLY_VALUES, ERA_OPTIONS, ERA_POOLS, ERA_RANDOM,
         WEAPON_DEPENDENT_POSES, FACE_DEPENDENT_POSES, HAND_OCCUPIED_POSES,
         FURNITURE_DEPENDENT_POSES,
         PALETTE_ADJECTIVES, PATTERN_TAILS, WORN_ITEM_RES,
@@ -751,7 +751,8 @@ _DENSITY_SCALE: dict[str, float | None] = {
 
 
 def _maybe_absent(
-    field_name: str, pool: list[str], density: str, rng: random.Random
+    field_name: str, pool: list[str], density: str, rng: random.Random,
+    era: str = ERA_DEFAULT,
 ) -> str | None:
     """Return the field's "absent" value if accessory density says to drop it.
 
@@ -762,6 +763,7 @@ def _maybe_absent(
     if info is None:
         return None
     absent_value, base = info
+    base = ERA_ABSENCE.get(era, {}).get(field_name, base)
     if absent_value not in pool:
         return None
     scale = _DENSITY_SCALE.get(density, 1.0)
@@ -994,8 +996,11 @@ def era_filter(field_name: str, values: "list[str]", era: str) -> "list[str]":
     was before eras existed, in the same order, so a Redwall seed draws what it
     always drew. Under another era a field that era names keeps its own values,
     the older ones it shares and the field's absent value; any other field only
-    loses what belongs to a different era.
+    loses what belongs to a different era and what this era bans outright.
     """
+    banned = ERA_BANNED.get(era, {}).get(field_name)
+    if banned:
+        values = [v for v in values if v not in banned]
     allowed = ERA_POOLS.get(era, {}).get(field_name)
     if allowed is not None:
         return [v for v in values if v in allowed or _is_absent(v)]
@@ -1405,7 +1410,8 @@ def _resolve_deferred_fields(
             # Never return empty: an over-tight rule set should cost variety,
             # not crash the draw. Same posture as _performable_poses.
             pool = [v for v in pool if v not in banned] or pool
-        forced_absent = _maybe_absent(field_name, pool, accessory_density, rng)
+        forced_absent = _maybe_absent(field_name, pool, accessory_density, rng,
+                                      resolved.get("era", ERA_DEFAULT))
         if forced_absent is not None:
             resolved[field_name] = forced_absent
         elif pool:
@@ -1613,7 +1619,8 @@ def _randomize_fields(
             pool = _performable_poses(pool, resolved, covers_face, covers_body, covers_hair)
         if scale_class:
             pool = _scale_coherent_pool(field_name, pool, scale_class)
-        forced_absent = _maybe_absent(field_name, pool, accessory_density, rng)
+        forced_absent = _maybe_absent(field_name, pool, accessory_density, rng,
+                                      resolved.get("era", ERA_DEFAULT))
         if forced_absent is not None:
             resolved[field_name] = forced_absent
         elif field_name in FIELD_FAMILIES and pool:
