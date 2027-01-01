@@ -374,6 +374,10 @@ _SHEET_SUPPRESSED: frozenset[str] = frozenset({
     "pose",
 })
 
+#: Prose blocks the ``subject_text`` output leaves out. Everything else describes
+#: the beast and what it wears and carries, which is true in any scene.
+_SUBJECT_DROPPED: frozenset[str] = frozenset({"scene", "layout"})
+
 #: The sheet instruction itself. Stated plainly and stated EARLY -- the age A/B
 #: run during the pivot showed this model ignores a structural fact buried late
 #: and obeys the same fact given as its own clause up front. The five views are
@@ -2129,8 +2133,13 @@ def _format_prose(
     species: dict | None = None, hands_visible: bool = True,
     mask_text: str | None = None, plan: str = "portrait",
     render_layout: str = _LAYOUT_SINGLE,
+    subject_only: bool = False,
 ) -> str:
     """Build a natural-language description of a beast from resolved fields.
+
+    ``subject_only`` is the ``subject_text`` output: the same sentences without
+    the ``scene`` block (pose, expression, place, light, framing, mood) and
+    without the sheet ``layout`` clause, for a graph that brings its own scene.
 
     Thirteen steps, in this order. The ordering is not cosmetic -- it is what
     the human pack learned the hard way and the pivot preserves:
@@ -2429,6 +2438,8 @@ def _format_prose(
     # Order the blocks by the plan. A STABLE sort by block position keeps the
     # within-block order the builders emitted, which `arms` and `manner` rely
     # on -- each emits two or three sentences that read in sequence.
+    if subject_only:
+        sentences = [kv for kv in sentences if kv[0] not in _SUBJECT_DROPPED]
     order = _PROSE_PLANS.get(plan) or _PROSE_PLANS["portrait"]
     rank = {block: i for i, block in enumerate(order)}
     ordered = sorted(sentences, key=lambda kv: rank.get(kv[0], len(rank)))
@@ -2776,8 +2787,12 @@ def generate_character(
     # tolerate appends and nothing else.
     mask_text: str | None = None,
     render_layout: str = _LAYOUT_SINGLE,
-) -> tuple[str, str]:
+    with_subject: bool = False,
+) -> tuple[str, ...]:
     """Engine entry point. Returns ``(prose, json_output)``.
+
+    ``with_subject`` appends a third value, the ``subject_text`` prose (see
+    ``_format_prose``). It is opt-in so every existing caller keeps its pair.
 
     ``locked`` maps field_name → chosen value for every user-locked field
     (control fields excluded). A locked ``outfit_description`` is honoured as a
@@ -3196,6 +3211,12 @@ def generate_character(
         omitted=omitted,
         render_layout=render_layout,
     )
+    if with_subject:
+        subject = _format_prose(resolved, gender, cosplay_label, species,
+                                hands_visible=not hands_covered, mask_text=mask_text,
+                                plan=plan, render_layout=render_layout,
+                                subject_only=True)
+        return prose, json_output, subject
     return prose, json_output
 
 
@@ -3574,6 +3595,13 @@ if _COMFY_AVAILABLE:
                 outputs=[
                     io.String.Output(display_name="prompt_text"),
                     io.String.Output(display_name="prompt_json"),
+                    # Appended last so links on slots 0 and 1 stay intact. The
+                    # original pack has it in this slot, and a workflow that
+                    # links it fails validation without it.
+                    io.String.Output(
+                        display_name="subject_text",
+                        tooltip="The beast and its kit only, without pose, "
+                                "expression, place, lighting or framing."),
                 ],
             )
 
@@ -3642,7 +3670,7 @@ if _COMFY_AVAILABLE:
                 and kwargs.get(name, "Random") != "Random"
             )
 
-            prose, json_output = generate_character(
+            prose, json_output, subject = generate_character(
                 seed, gender, locked, pelt_color_scope, wardrobe,
                 accessory_density, location_setting, cosplay_label, covers_face,
                 covers_body, covers_hair, modifiers, species, gender_variants,
@@ -3651,5 +3679,6 @@ if _COMFY_AVAILABLE:
                 widget_locked=widget_locked,
                 render_layout=kwargs.get("render_layout", _LAYOUT_SINGLE),
                 mask_text=mask_text,
+                with_subject=True,
             )
-            return io.NodeOutput(prose, json_output)
+            return io.NodeOutput(prose, json_output, subject)

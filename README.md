@@ -154,6 +154,8 @@ the pack uses only the Python standard library plus the ComfyUI V3 API that ship
 
 Wire the main node's `prompt_text` output into a CLIP Text Encode. `prompt_json` carries the same
 character as structured data, which is what the vault stores and what an LLM chain can read.
+`subject_text` is the beast and its kit only, with no pose, expression, place, lighting or
+framing, for a workflow that writes its own scene.
 
 Every field widget offers **Random** (roll it), a concrete value (lock it) or **None** (leave it
 out). Two master buttons at the top of the node set every field at once.
